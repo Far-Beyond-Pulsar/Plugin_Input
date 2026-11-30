@@ -24,6 +24,7 @@ use super::assets::{Assets, Stamps};
 use super::events::{Command, HubBinding, Inbox, Raw};
 use super::gamepad::{self, Gamepads};
 use super::raw::RawInput;
+use super::settings::InputSettings;
 use super::system::{ContextHandle, InputSystem};
 
 /// How often files are checked for edits.
@@ -57,6 +58,8 @@ pub struct Driver {
     raw: RawInput,
     binding: Option<HubBinding>,
     pads: Option<Gamepads>,
+    /// Whether this session reads controllers when the project allows them.
+    wants_pads: bool,
     /// Mappings the world wants, by holder.
     attached: HashMap<u64, Attachment>,
     /// Mappings scripts added, by (mapping, owner).
@@ -78,11 +81,28 @@ impl Driver {
             raw: RawInput::new(),
             binding: None,
             pads: pads.then(Gamepads::spawn),
+            wants_pads: pads,
             attached: HashMap::new(),
             commanded: HashMap::new(),
             last_watch: Instant::now(),
             reported: Default::default(),
             suppressed: false,
+        }
+    }
+
+    /// Read the devices as the project says. Controllers turned off are let go
+    /// of, so nothing they held stays down.
+    pub fn configure(&mut self, settings: &InputSettings) {
+        self.raw
+            .set_stick_direction(settings.stick_direction_threshold);
+        let read_pads = self.wants_pads && settings.gamepad;
+        if !read_pads && self.pads.take().is_some() {
+            gamepad::apply(
+                &mut self.raw,
+                crate::keys::Pad::ALL.iter().map(|pad| (*pad, 0.0)),
+            );
+        } else if read_pads && self.pads.is_none() {
+            self.pads = Some(Gamepads::spawn());
         }
     }
 
@@ -495,14 +515,26 @@ mod tests {
         frame(&mut driver, &hub, &wanted(7));
         driver.set_suppressed(true);
         frame(&mut driver, &hub, &wanted(7));
-        assert_eq!(completed.lock().unwrap().len(), 1, "the held jump completes");
+        assert_eq!(
+            completed.lock().unwrap().len(),
+            1,
+            "the held jump completes"
+        );
         press();
         frame(&mut driver, &hub, &wanted(7));
-        assert_eq!(triggered.lock().unwrap().len(), 1, "nothing is read in a menu");
+        assert_eq!(
+            triggered.lock().unwrap().len(),
+            1,
+            "nothing is read in a menu"
+        );
         driver.set_suppressed(false);
         press();
         frame(&mut driver, &hub, &wanted(7));
-        assert_eq!(triggered.lock().unwrap().len(), 2, "the game reads it again");
+        assert_eq!(
+            triggered.lock().unwrap().len(),
+            2,
+            "the game reads it again"
+        );
         assert_eq!(driver.active_mappings(), 1);
     }
 

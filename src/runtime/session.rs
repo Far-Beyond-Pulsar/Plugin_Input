@@ -20,6 +20,7 @@ use pulsar_world_registry::pulsar_scene_model::attachments::NewInstance;
 use pulsar_world_registry::{attach_component, ComponentPayload};
 
 use super::component::PLAYER_INPUT_CLASS_NAME;
+use super::settings::InputSettings;
 
 /// Key in the level's `world_settings` holding the project-relative path of
 /// the `.inputmap` the local player's controller brings to its pawn. A level
@@ -49,18 +50,25 @@ pub fn begin(hub: &EventHub, project_root: &Path) {
     tracing::debug!(actions, "Declared the project's input action events");
 }
 
-/// Put the level's input mapping to work on the possessed `pawn`: attach a
-/// `PlayerInputComponent` for it. `None` when the level names no mapping:
-/// not a failure, a level may possess a pawn nothing steers.
+/// The mapping a player gets: the level's, else the project's default.
+fn mapping_or_default(level: Option<String>, project: &InputSettings) -> Option<String> {
+    level.or_else(|| Some(project.default_player_mapping.clone()).filter(|path| !path.is_empty()))
+}
+
+/// Put the level's input mapping (or the project's default) to work on the
+/// possessed `pawn`: attach a `PlayerInputComponent` for it. `None` when
+/// neither names one: not a failure, a level may possess a pawn nothing
+/// steers.
 pub fn possess(
     world: &mut World,
     pawn: Entity,
     context: &PossessionContext<'_>,
 ) -> Result<Option<Entity>, String> {
-    let Some(mapping) = player_input_mapping(context) else {
+    let project = InputSettings::from_config(engine_state::settings::global_config());
+    let Some(mapping) = mapping_or_default(player_input_mapping(context), &project) else {
         tracing::warn!(
-            "No Player Input Mapping is set for this level: the player character receives no \
-             input (World Settings, Input)"
+            "No Player Input Mapping is set for this level or as the project's default: the \
+             player character receives no input (World Settings, Input; Project Settings, Input)"
         );
         return Ok(None);
     };
@@ -82,4 +90,25 @@ pub fn possess(
     })?;
     tracing::info!(%mapping, "Player input routed to the possessed pawn");
     Ok(Some(instance))
+}
+
+#[cfg(test)]
+mod default_mapping_tests {
+    use super::*;
+
+    #[test]
+    fn a_level_naming_no_mapping_gets_the_projects() {
+        let none = InputSettings::default();
+        let project = InputSettings {
+            default_player_mapping: "input/default.inputmap".into(),
+            ..InputSettings::default()
+        };
+        let level = Some("input/level.inputmap".to_owned());
+        assert_eq!(mapping_or_default(None, &none), None);
+        assert_eq!(
+            mapping_or_default(None, &project).as_deref(),
+            Some("input/default.inputmap")
+        );
+        assert_eq!(mapping_or_default(level.clone(), &project), level);
+    }
 }

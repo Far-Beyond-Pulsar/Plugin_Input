@@ -44,6 +44,9 @@ pulsar_world_registry = { workspace = true }
 # The game session hook (`engine_backend::scene::game_hooks`).
 engine_backend = { path = "../../../crates/core/engine_backend", default-features = false, features = ["render"] }
 pulsar_events = { workspace = true }
+# The `project.input` settings.
+pulsar_settings = { workspace = true }
+engine_state = { workspace = true }
 profiling = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

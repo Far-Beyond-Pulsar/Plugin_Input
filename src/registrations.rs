@@ -56,6 +56,15 @@ pub(crate) fn build(p: &mut pulsar_plugins::PluginBuilder) {
     p.add(crate::event_source::source(p.origin()));
     p.add(crate::event_source::mapping_slot(p.origin()));
 
+    // ── Settings ────────────────────────────────────────────────────────────
+
+    // The project's `input` settings (devices, the default player mapping).
+    p.add(pulsar_settings::project::ProjectSettingsRegistration {
+        origin: p.origin(),
+        name: "input.devices",
+        register: crate::runtime::settings::register,
+    });
+
     // ── Files ───────────────────────────────────────────────────────────────
 
     // The plugin's `examples/` folder: example actions and mappings, read-only

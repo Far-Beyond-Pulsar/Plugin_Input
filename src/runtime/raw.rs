@@ -15,8 +15,9 @@
 use crate::keys::{catalog, MouseAxis, Pad, Source};
 use crate::model::behavior::Value3;
 
-/// How far a stick must be pushed for its direction buttons to read as down.
-const STICK_DIRECTION: f32 = 0.5;
+/// How far a stick must be pushed for its direction buttons to read as down,
+/// unless the project says otherwise.
+pub const DEFAULT_STICK_DIRECTION: f32 = 0.5;
 
 #[derive(Clone)]
 pub struct RawInput {
@@ -25,6 +26,7 @@ pub struct RawInput {
     /// Keys that hold a per-frame total rather than a state.
     per_frame: Vec<bool>,
     derived: Derived,
+    stick_direction: f32,
 }
 
 #[derive(Clone)]
@@ -104,7 +106,14 @@ impl RawInput {
                 .map(|k| matches!(k.source, Source::MouseAxis(_)))
                 .collect(),
             derived: Derived::new(),
+            stick_direction: DEFAULT_STICK_DIRECTION,
         }
+    }
+
+    /// How far a stick must be pushed for its direction buttons to read as
+    /// down.
+    pub fn set_stick_direction(&mut self, threshold: f32) {
+        self.stick_direction = threshold;
     }
 
     // ── Feeding ────────────────────────────────────────────────────────────
@@ -217,10 +226,10 @@ impl RawInput {
             let (x, y) = (self.values[stick.x][0], self.values[stick.y][0]);
             self.values[stick.xy] = [x, y, 0.0];
             let flags = [
-                y > STICK_DIRECTION,
-                y < -STICK_DIRECTION,
-                x < -STICK_DIRECTION,
-                x > STICK_DIRECTION,
+                y > self.stick_direction,
+                y < -self.stick_direction,
+                x < -self.stick_direction,
+                x > self.stick_direction,
             ];
             for (key, on) in stick.directions.iter().zip(flags) {
                 self.values[*key] = [if on { 1.0 } else { 0.0 }, 0.0, 0.0];
@@ -360,5 +369,22 @@ mod tests {
         raw.key_code(100_000, true);
         raw.release_all();
         assert!(!raw.is_down(key("Mouse.Right")));
+    }
+}
+
+#[cfg(test)]
+mod settings_tests {
+    use super::*;
+
+    #[test]
+    fn the_projects_threshold_decides_when_a_stick_reads_as_a_direction() {
+        let up = index("Gamepad.LeftStickUp");
+        let mut raw = RawInput::new();
+        raw.pad(Pad::LeftStickY, 0.4);
+        raw.derive();
+        assert!(!raw.is_down(up));
+        raw.set_stick_direction(0.3);
+        raw.derive();
+        assert!(raw.is_down(up));
     }
 }

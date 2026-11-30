@@ -24,6 +24,7 @@ pub mod gamepad;
 pub mod modify;
 pub mod raw;
 pub mod session;
+pub mod settings;
 pub mod system;
 pub mod trigger;
 
@@ -33,6 +34,7 @@ use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 use pulsar_scenedb::World;
+use pulsar_settings::project::Watch;
 use pulsar_world_registry::pulsar_scene_model::ComponentOwner;
 use pulsar_world_registry::SystemContext;
 
@@ -48,6 +50,8 @@ static SESSIONS: LazyLock<Mutex<HashMap<usize, Session>>> = LazyLock::new(Mutex:
 
 struct Session {
     driver: Driver,
+    /// Reports a change of the project's input settings.
+    settings: Watch,
     last_tick: Instant,
 }
 
@@ -94,10 +98,11 @@ pub fn pointer_action_value(
 ) -> Option<[f32; 2]> {
     let key = world as *const World as usize;
     let sessions = SESSIONS.lock().unwrap_or_else(|p| p.into_inner());
-    let value = sessions
-        .get(&key)?
-        .driver
-        .pointer_value(pawn.bits(), action, [motion[0], -motion[1]])?;
+    let value =
+        sessions
+            .get(&key)?
+            .driver
+            .pointer_value(pawn.bits(), action, [motion[0], -motion[1]])?;
     Some([value[0], value[1]])
 }
 
@@ -138,9 +143,17 @@ pub(crate) fn run(ctx: &mut SystemContext<'_>) {
         Session {
             driver,
             last_tick: now,
+            settings: Watch::new(engine_state::settings::global_config(), settings::OWNER),
         }
     });
     session.last_tick = now;
+    if session.settings.take() {
+        session
+            .driver
+            .configure(&settings::InputSettings::from_config(
+                engine_state::settings::global_config(),
+            ));
+    }
     if let Some(root) = root {
         session.driver.use_project_root(root);
     }

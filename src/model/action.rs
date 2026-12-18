@@ -121,6 +121,18 @@ pub fn to_identifier(text: &str) -> String {
 impl Asset for ActionAsset {
     const KIND: &'static str = "input action";
 
+    const SHARED_FIELDS: &'static [&'static str] = &[
+        "id",
+        "identifier",
+        "description",
+        "value_type/**",
+        "consume_input",
+        "trigger_when_paused",
+        "actuation_threshold",
+        "triggers/**",
+        "modifiers/**",
+    ];
+
     fn new_default() -> Self {
         Self::new()
     }

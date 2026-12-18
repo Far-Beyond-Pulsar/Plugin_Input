@@ -52,6 +52,7 @@ impl Render for TriggersPanel {
                 },
             ),
         };
+        self.fields.follow(self.ctx.doc.read(cx).link(), "");
         let list = behavior_list(
             "action-trigger",
             &mut self.fields,
@@ -109,6 +110,7 @@ impl Render for ModifiersPanel {
                 },
             ),
         };
+        self.fields.follow(self.ctx.doc.read(cx).link(), "");
         let list = behavior_list(
             "action-modifier",
             &mut self.fields,

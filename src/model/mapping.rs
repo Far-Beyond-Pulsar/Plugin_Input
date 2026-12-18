@@ -409,6 +409,9 @@ impl MappingAsset {
 impl Asset for MappingAsset {
     const KIND: &'static str = "input mapping";
 
+    const SHARED_FIELDS: &'static [&'static str] =
+        &["id", "description", "priority", "categories/**"];
+
     fn new_default() -> Self {
         Self::new()
     }

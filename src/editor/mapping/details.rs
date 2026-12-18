@@ -58,6 +58,17 @@ impl DetailsPanel {
     fn binding(&mut self, entry: Entry, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let theme = cx.theme().clone();
         let library = self.ctx.library(cx);
+        let category_id = self
+            .ctx
+            .doc
+            .read(cx)
+            .asset()
+            .category_of(entry.id)
+            .map_or(0, |c| c.id);
+        self.fields.follow(
+            self.ctx.doc.read(cx).link(),
+            format!("categories/@{category_id}/entries/@{}/", entry.id),
+        );
         let key = crate::keys::catalog().get(&entry.key);
         let info = entry
             .action_id()
@@ -309,6 +320,8 @@ impl DetailsPanel {
         let Some(category) = asset.category(id).cloned() else {
             return empty_message(IconName::Key, "Nothing selected", "", cx).into_any_element();
         };
+        self.fields
+            .follow(self.ctx.doc.read(cx).link(), format!("categories/@{id}/"));
         let name = self.fields.text(
             "category-name".into(),
             false,
@@ -376,6 +389,7 @@ impl DetailsPanel {
 
     fn mapping(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let asset = self.ctx.asset(cx);
+        self.fields.follow(self.ctx.doc.read(cx).link(), "");
         let priority = self.fields.number(
             "priority".into(),
             NumberSpec {

@@ -78,6 +78,8 @@ pub struct BindingsPanel {
     collapsed: HashSet<u32>,
     renaming: Option<u32>,
     rename: Entity<InputState>,
+    /// The document revision and category name the rename box last saw.
+    rename_seen: (u64, String),
     search: Entity<InputState>,
     hint: Option<Hint>,
     picker: Option<OpenPicker>,
@@ -171,6 +173,7 @@ impl BindingsPanel {
             collapsed: HashSet::new(),
             renaming: None,
             rename,
+            rename_seen: (0, String::new()),
             search,
             hint: None,
             picker: None,
@@ -227,11 +230,40 @@ impl BindingsPanel {
             .map(|c| c.name.clone())
             .unwrap_or_default();
         self.renaming = Some(category);
+        self.rename_seen = (self.ctx.doc.read(cx).link().revision, name.clone());
         self.rename
-            .update(cx, |i, cx| i.set_value(name, window, cx));
+            .update(cx, |i, cx| i.set_value_silent(name, window, cx));
         let handle = self.rename.read(cx).focus_handle(cx);
         window.focus(&handle, cx);
         cx.notify();
+    }
+
+    /// Keep the open rename box in step with others' renames and carets.
+    fn follow_rename(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(id) = self.renaming else {
+            return;
+        };
+        let doc = self.ctx.doc.read(cx);
+        let link = doc.link();
+        let Some(name) = doc.asset().category(id).map(|c| c.name.clone()) else {
+            return;
+        };
+        let (revision, was) = &self.rename_seen;
+        if *revision != link.revision
+            && *was != name
+            && self.rename.read(cx).value().as_ref() != name
+        {
+            let value = name.clone();
+            self.rename
+                .update(cx, |i, cx| i.set_value_silent(value, window, cx));
+        }
+        self.rename_seen = (link.revision, name);
+        link.caret(
+            &self.rename,
+            &format!("categories/@{id}/category-name"),
+            window,
+            cx,
+        );
     }
 
     // ── Drops ──────────────────────────────────────────────────────────────
@@ -828,7 +860,8 @@ fn category_hint(
 }
 
 impl Render for BindingsPanel {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.follow_rename(window, cx);
         let theme = cx.theme().clone();
         let library = self.ctx.library(cx);
         let (categories, total) = self.row_views(&library, cx);

@@ -93,6 +93,7 @@ impl Render for SettingsPanel {
         let asset = self.ctx.asset(cx);
         let stem = self.ctx.stem(cx);
         let name = asset.event_name(&stem);
+        self.fields.follow(self.ctx.doc.read(cx).link(), "");
 
         let identifier = self.fields.text(
             "identifier".into(),

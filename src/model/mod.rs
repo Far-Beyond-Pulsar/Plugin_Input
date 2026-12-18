@@ -78,6 +78,10 @@ pub trait Asset: Clone + PartialEq + Send + 'static {
     /// What the file type is called in messages.
     const KIND: &'static str;
 
+    /// The fields of the file that replicate between people editing it
+    /// (`*` is one path segment, `**` the rest).
+    const SHARED_FIELDS: &'static [&'static str];
+
     /// A fresh asset, as the "new file" template creates one.
     fn new_default() -> Self;
 
@@ -114,4 +118,29 @@ pub(crate) fn parse_object(text: &str) -> Result<serde_json::Value, String> {
 pub fn peek_id(text: &str) -> Option<AssetId> {
     let value: serde_json::Value = serde_json::from_str(text).ok()?;
     AssetId::parse(value.get("id")?.as_str()?)
+}
+
+#[cfg(test)]
+mod shared_fields_tests {
+    use super::*;
+
+    /// A field missing from `SHARED_FIELDS` would silently stay on one machine.
+    fn covers<A: Asset>() {
+        let json: serde_json::Value = serde_json::from_str(&A::new_default().to_text()).unwrap();
+        for key in json.as_object().unwrap().keys() {
+            assert!(
+                A::SHARED_FIELDS
+                    .iter()
+                    .any(|p| p.split('/').next() == Some(key.as_str())),
+                "{key} of {} does not replicate",
+                A::KIND
+            );
+        }
+    }
+
+    #[test]
+    fn every_saved_field_replicates() {
+        covers::<ActionAsset>();
+        covers::<MappingAsset>();
+    }
 }

@@ -134,6 +134,7 @@ impl ActionEditor {
             }
             doc
         });
+        doc.update(cx, |d, cx| d.share(window, cx));
         let lib = cx.new(|cx| LibraryModel::new(project_root, cx));
         let ctx = ActionCtx {
             doc: doc.clone(),

@@ -43,6 +43,17 @@
 //! `mapping` is the mapping's project-relative path or its id; `entity` is 0
 //! for a global mapping. They are queued and applied at the start of the
 //! next input update.
+//!
+//! A script rebinds one action's key while the game runs with:
+//!
+//! * `input::RebindAction { entity, action, key }`
+//!
+//! `action` is the action's event name (`Jump`), `key` a key id
+//! (`Keyboard.KeyJ`), `entity` the object whose mapping is rebound (0 for a
+//! global mapping). The action is bound to `key` from the next input update
+//! on, in every mapping of that object that has it; the change is the
+//! session's, so a game that keeps bindings between runs saves them itself
+//! and rebinds at start.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -174,6 +185,11 @@ pub enum Command {
         entity: u64,
         enabled: bool,
     },
+    Rebind {
+        entity: u64,
+        action: String,
+        key: String,
+    },
 }
 
 /// Input the devices produced since the last update, as the hub delivered it.
@@ -257,7 +273,7 @@ impl HubBinding {
         });
 
         // Commands.
-        let commands: [(&str, Vec<(&str, FieldType)>); 3] = [
+        let commands: [(&str, Vec<(&str, FieldType)>); 4] = [
             (
                 "AddMapping",
                 vec![
@@ -276,6 +292,14 @@ impl HubBinding {
                     ("mapping", FieldType::Str),
                     ("entity", FieldType::U64),
                     ("enabled", FieldType::Bool),
+                ],
+            ),
+            (
+                "RebindAction",
+                vec![
+                    ("entity", FieldType::U64),
+                    ("action", FieldType::Str),
+                    ("key", FieldType::Str),
                 ],
             ),
         ];
@@ -299,6 +323,13 @@ impl HubBinding {
                     lock(&inbox).commands.push(Command::Remove {
                         mapping: text(e, 0),
                         entity: unsigned(e, 1),
+                    })
+                }),
+                "RebindAction" => Box::new(move |e| {
+                    lock(&inbox).commands.push(Command::Rebind {
+                        entity: unsigned(e, 0),
+                        action: text(e, 1),
+                        key: text(e, 2),
                     })
                 }),
                 _ => Box::new(move |e| {
@@ -533,6 +564,16 @@ mod tests {
             ],
         )
         .unwrap();
+        hub.publish_named(
+            Channel::Global,
+            "input::RebindAction",
+            vec![
+                DynValue::U64(9),
+                DynValue::Str("Jump".into()),
+                DynValue::Str("Keyboard.KeyJ".into()),
+            ],
+        )
+        .unwrap();
         hub.flush(FlushPoint::Manual);
         assert_eq!(
             binding.drain().commands,
@@ -546,6 +587,11 @@ mod tests {
                     mapping: "x".into(),
                     entity: 0,
                     enabled: true
+                },
+                Command::Rebind {
+                    entity: 9,
+                    action: "Jump".into(),
+                    key: "Keyboard.KeyJ".into()
                 },
             ]
         );

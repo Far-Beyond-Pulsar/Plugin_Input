@@ -1,12 +1,14 @@
 //! Finding the project's input assets while the game runs, and noticing when
 //! they change on disk.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use crate::library::{project_root, Library, MappingEntry};
-use crate::model::AssetId;
+use crate::model::mapping::MAPPING_EXTENSION;
+use crate::model::{Asset, AssetId, MappingAsset};
 
 /// Look again for a mapping that isn't found at most this often.
 const RESCAN_MISSING: Duration = Duration::from_secs(1);
@@ -95,6 +97,12 @@ pub struct Assets {
     background: bool,
     /// A scan in flight, and when it was asked for.
     scan: Option<std::sync::mpsc::Receiver<Library>>,
+    /// Mappings read from files outside the project, by path and when they
+    /// were read: a game's key rebinding writes one wherever the game likes
+    /// (the user's settings folder), where the project scan never looks.
+    outside: HashMap<PathBuf, (Stamps, MappingEntry)>,
+    /// Absolute paths that were not found, and when: not read again every frame.
+    outside_missing: HashMap<PathBuf, Instant>,
 }
 
 impl Assets {
@@ -106,6 +114,8 @@ impl Assets {
             scanned: None,
             background: false,
             scan: None,
+            outside: HashMap::new(),
+            outside_missing: HashMap::new(),
         }
     }
 
@@ -220,6 +230,17 @@ impl Assets {
         if let Some(found) = find(&library) {
             return Some(found);
         }
+        // A mapping file outside the project: an absolute path to an
+        // `.inputmap` the scan never reads. A game's key rebinding writes one
+        // wherever the game likes (the user's settings folder), and the
+        // install folder need not be writable; the mapping's actions are the
+        // project's.
+        let path = Path::new(key);
+        if path.is_absolute() {
+            if let Some(entry) = self.outside_mapping(path) {
+                return Some(entry);
+            }
+        }
         if self.scanning() || self.scanned.is_some_and(|at| at.elapsed() < RESCAN_MISSING) {
             return None;
         }
@@ -233,6 +254,55 @@ impl Assets {
         self.rescan();
         let library = self.library();
         find(&library)
+    }
+
+    /// The mapping at an absolute `path` outside the project, read here
+    /// because the scan never sees it. Kept by when it was read, so an edit
+    /// is noticed (the driver re-attaches on the file's stamps) and a path
+    /// that is not there yet is not read again every frame.
+    fn outside_mapping(&mut self, path: &Path) -> Option<MappingEntry> {
+        let is_mapping = path
+            .extension()
+            .is_some_and(|extension| extension.eq_ignore_ascii_case(MAPPING_EXTENSION));
+        if !is_mapping {
+            return None;
+        }
+        if let Some((stamps, entry)) = self.outside.get(path) {
+            if !stamps.changed() {
+                return Some(entry.clone());
+            }
+            self.outside.remove(path);
+        } else if self
+            .outside_missing
+            .get(path)
+            .is_some_and(|at| at.elapsed() < RESCAN_MISSING)
+        {
+            return None;
+        }
+        let read = engine_fs::virtual_fs::read_to_string(path)
+            .ok()
+            .and_then(|text| MappingAsset::parse(&text).ok());
+        let Some((asset, _)) = read else {
+            self.outside_missing
+                .insert(path.to_path_buf(), Instant::now());
+            return None;
+        };
+        self.outside_missing.remove(path);
+        let entry = MappingEntry {
+            id: asset.id.clone(),
+            path: path.to_path_buf(),
+            relative: path.to_string_lossy().replace('\\', "/"),
+            stem: path
+                .file_stem()
+                .map(|stem| stem.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+            asset: Arc::new(asset),
+        };
+        self.outside.insert(
+            path.to_path_buf(),
+            (Stamps::of([path.to_path_buf()]), entry.clone()),
+        );
+        Some(entry)
     }
 
     /// The project root a mapping's library paths are relative to.
@@ -348,5 +418,75 @@ mod tests {
         std::fs::remove_file(&file).unwrap();
         assert!(stamps.changed(), "removed");
         std::fs::remove_dir_all(&root).ok();
+    }
+
+    /// A game's key rebinding writes a mapping wherever the game likes (the
+    /// user's settings folder, not the install folder): an absolute path
+    /// outside the project is read from there, not through the project scan,
+    /// and an edit to it is noticed.
+    #[test]
+    fn a_mapping_outside_the_project_is_read_from_its_path() {
+        let root = dir("outside");
+        let elsewhere =
+            std::env::temp_dir().join(format!("input_plugin_outside_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&elsewhere);
+        std::fs::create_dir_all(&elsewhere).unwrap();
+        let path = elsewhere.join("Rebind.inputmap");
+        let map = MappingAsset::new();
+        std::fs::write(&path, map.to_text()).unwrap();
+
+        let mut assets = Assets::new(Some(root.clone()));
+        assert_eq!(assets.mapping(path.to_str().unwrap()).unwrap().id, map.id);
+
+        // An edit is noticed: the stamps change, the next read takes it.
+        let mut edited = MappingAsset::new();
+        edited
+            .add_entry(edited.categories[0].id, "Keyboard.KeyJ", None)
+            .unwrap();
+        std::thread::sleep(Duration::from_millis(20));
+        std::fs::write(&path, edited.to_text()).unwrap();
+        assert_eq!(
+            assets.mapping(path.to_str().unwrap()).unwrap().id,
+            edited.id,
+            "the edited file is read again"
+        );
+
+        // A path that is not a mapping file, and one that is not absolute,
+        // are never read from outside the project.
+        let notes = elsewhere.join("notes.txt");
+        std::fs::write(&notes, map.to_text()).unwrap();
+        assert!(assets.mapping(notes.to_str().unwrap()).is_none());
+        assert!(assets.mapping("../outside/Rebind.inputmap").is_none());
+        std::fs::remove_dir_all(&root).ok();
+        std::fs::remove_dir_all(&elsewhere).ok();
+    }
+
+    /// A path the game has not written yet is not read again every frame:
+    /// the miss is throttled like a mapping the project scan has not found.
+    #[test]
+    fn a_mapping_path_that_is_not_there_is_not_read_every_frame() {
+        let root = dir("outside_missing");
+        let elsewhere = std::env::temp_dir().join(format!(
+            "input_plugin_outside_missing_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&elsewhere);
+        std::fs::create_dir_all(&elsewhere).unwrap();
+        let path = elsewhere.join("Later.inputmap");
+        let mut assets = Assets::new(Some(root.clone()));
+        assert!(assets.mapping(path.to_str().unwrap()).is_none());
+        // The game writes it: not read again until the throttle passes.
+        let map = MappingAsset::new();
+        std::fs::write(&path, map.to_text()).unwrap();
+        assert!(
+            assets.mapping(path.to_str().unwrap()).is_none(),
+            "a path that was not there is not read again at once"
+        );
+        assets
+            .outside_missing
+            .insert(path.to_path_buf(), Instant::now() - RESCAN_MISSING * 2);
+        assert_eq!(assets.mapping(path.to_str().unwrap()).unwrap().id, map.id);
+        std::fs::remove_dir_all(&root).ok();
+        std::fs::remove_dir_all(&elsewhere).ok();
     }
 }

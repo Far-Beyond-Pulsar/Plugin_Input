@@ -143,6 +143,23 @@ impl Driver {
         self.system.len()
     }
 
+    /// Bind `action` (its event name, `Jump`) of the mappings owned by
+    /// `owner` (`None`: the global ones) to `key`, a key id like
+    /// `Keyboard.KeyJ` ([`InputSystem::rebind`]). An error for a key that is
+    /// not known or an action no owned mapping binds.
+    pub fn rebind(&mut self, owner: Option<u64>, action: &str, key: &str) -> Result<usize, String> {
+        let Some(index) = crate::keys::catalog().index_of(key.trim()) else {
+            return Err(format!("`{}` isn't a known key", key.trim()));
+        };
+        self.system.rebind(owner, action, index)
+    }
+
+    /// The keys `action` (its event name) is bound to in the mappings owned
+    /// by `owner` (`None`: the global ones) ([`InputSystem::keys`]).
+    pub fn keys(&self, owner: Option<u64>, action: &str) -> Vec<String> {
+        self.system.keys(owner, action)
+    }
+
     /// What the player's input action `action` of the mapping attached to `owner`
     /// reads for `motion` of the pointer alone ([`InputSystem::pointer_value`]).
     pub fn pointer_value(&self, owner: u64, action: &str, motion: [f32; 2]) -> Option<[f32; 3]> {
@@ -284,6 +301,22 @@ impl Driver {
                         .and_then(|a| a.handle)
                     {
                         self.system.set_enabled(handle, enabled);
+                    }
+                }
+                Command::Rebind {
+                    entity,
+                    action,
+                    key,
+                } => {
+                    let owner = (entity != 0).then_some(entity);
+                    if let Err(error) = self.rebind(owner, &action, &key) {
+                        // Said once, like a mapping that can't be found.
+                        if self
+                            .reported
+                            .insert(format!("rebind:{entity}:{action}:{key}"))
+                        {
+                            tracing::warn!("input: {error}");
+                        }
                     }
                 }
             }
@@ -740,5 +773,120 @@ mod tests {
             b.descriptor_by_name("input::ActionTriggered").is_some(),
             "the new hub has the fixed events"
         );
+    }
+
+    /// The raw key code of a catalog key id.
+    fn code_of(key: &str) -> i64 {
+        match crate::keys::catalog().get(key).expect("a known key").source {
+            crate::keys::Source::Keyboard(code) => code,
+            other => panic!("{key} is not a keyboard key: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_script_rebinds_an_action_to_a_new_key() {
+        let project = Project::new("rebind");
+        let hub = EventHub::new();
+        let mut driver = Driver::new(Some(project.root.clone()), false);
+        frame(&mut driver, &hub, &wanted(7));
+        assert_eq!(driver.active_mappings(), 1);
+        assert_eq!(driver.keys(Some(7), "Jump"), ["Keyboard.Space"]);
+
+        hub.publish_named(
+            Channel::Global,
+            "input::RebindAction",
+            vec![
+                DynValue::U64(7),
+                DynValue::Str("Jump".into()),
+                DynValue::Str("Keyboard.KeyJ".into()),
+            ],
+        )
+        .unwrap();
+        frame(&mut driver, &hub, &wanted(7));
+        assert_eq!(driver.keys(Some(7), "Jump"), ["Keyboard.KeyJ"]);
+
+        let pressed = listen(&hub, "input::Jump.triggered", Channel::Entity(7));
+        hub.publish(
+            Channel::Global,
+            pulsar_events::builtin::KeyDown { key: SPACE },
+        );
+        frame(&mut driver, &hub, &wanted(7));
+        assert_eq!(pressed.lock().unwrap().len(), 0, "the old key does nothing");
+        hub.publish(
+            Channel::Global,
+            pulsar_events::builtin::KeyUp { key: SPACE },
+        );
+        frame(&mut driver, &hub, &wanted(7));
+        hub.publish(
+            Channel::Global,
+            pulsar_events::builtin::KeyDown {
+                key: code_of("Keyboard.KeyJ"),
+            },
+        );
+        frame(&mut driver, &hub, &wanted(7));
+        assert_eq!(pressed.lock().unwrap().len(), 1, "the new key fires");
+    }
+
+    #[test]
+    fn a_rebind_of_an_unknown_key_or_action_leaves_the_binding_alone() {
+        let project = Project::new("rebind_bad");
+        let hub = EventHub::new();
+        let mut driver = Driver::new(Some(project.root.clone()), false);
+        frame(&mut driver, &hub, &wanted(7));
+        hub.publish_named(
+            Channel::Global,
+            "input::RebindAction",
+            vec![
+                DynValue::U64(7),
+                DynValue::Str("Jump".into()),
+                DynValue::Str("Keyboard.Nope".into()),
+            ],
+        )
+        .unwrap();
+        frame(&mut driver, &hub, &wanted(7));
+        hub.publish_named(
+            Channel::Global,
+            "input::RebindAction",
+            vec![
+                DynValue::U64(7),
+                DynValue::Str("Dash".into()),
+                DynValue::Str("Keyboard.KeyJ".into()),
+            ],
+        )
+        .unwrap();
+        frame(&mut driver, &hub, &wanted(7));
+        assert_eq!(driver.keys(Some(7), "Jump"), ["Keyboard.Space"]);
+    }
+
+    #[test]
+    fn a_global_mapping_is_rebound_by_entity_zero() {
+        let project = Project::new("rebind_global");
+        let hub = EventHub::new();
+        let mut driver = Driver::new(Some(project.root.clone()), false);
+        frame(&mut driver, &hub, &[]);
+        hub.publish_named(
+            Channel::Global,
+            "input::AddMapping",
+            vec![
+                DynValue::Str("input/Game.inputmap".into()),
+                DynValue::I64(0),
+                DynValue::U64(0),
+            ],
+        )
+        .unwrap();
+        frame(&mut driver, &hub, &[]);
+        assert_eq!(driver.active_mappings(), 1);
+        hub.publish_named(
+            Channel::Global,
+            "input::RebindAction",
+            vec![
+                DynValue::U64(0),
+                DynValue::Str("Jump".into()),
+                DynValue::Str("Keyboard.KeyJ".into()),
+            ],
+        )
+        .unwrap();
+        frame(&mut driver, &hub, &[]);
+        assert_eq!(driver.keys(None, "Jump"), ["Keyboard.KeyJ"]);
     }
 }

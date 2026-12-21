@@ -59,6 +59,8 @@ gilrs = { version = "0.11.2", optional = true }
 [dev-dependencies]
 # Headless rendering of the editors (`gpui::TestAppContext`, `#[gpui::test]`).
 gpui-ce = { workspace = true, features = ["test-support"] }
+# The possession tests build a level's `WorldRoles`.
+pulsar_traits = { workspace = true }
 
 [lints]
 workspace = true

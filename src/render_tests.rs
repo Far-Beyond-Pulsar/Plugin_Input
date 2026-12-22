@@ -439,3 +439,41 @@ fn a_file_without_an_id_gets_one_when_opened(cx: &mut TestAppContext) {
         Some(id)
     );
 }
+
+#[gpui::test]
+fn reverting_unsaved_edits_asks_first(cx: &mut TestAppContext) {
+    cx.update(ui::init);
+    let (dir, _, _, _) = sample_project("revert_asks");
+    let path = dir.join("input/Jump.inputaction");
+    let (editor, cx) =
+        cx.add_window_view(|window, cx| ActionEditor::new(path.clone(), None, window, cx));
+    draw(cx);
+    let (doc, confirm) = editor.read_with(cx, |e, _| (e.ctx.doc.clone(), e.confirm.clone()));
+    let revert = |cx: &mut VisualTestContext| {
+        cx.update(|window, cx| doc.update(cx, |d, cx| d.request_revert(&confirm, window, cx)));
+        draw(cx);
+    };
+
+    doc.update(cx, |d, cx| {
+        d.edit("Change value type", None, cx, |a| {
+            a.value_type = ValueType::Axis1D
+        })
+    });
+    revert(cx);
+    assert!(cx.update(|_, cx| confirm.is_open(cx)));
+    cx.simulate_keystrokes("escape");
+    draw(cx);
+    assert!(
+        doc.read_with(cx, |d, _| d.is_dirty()),
+        "cancel keeps the edit"
+    );
+
+    revert(cx);
+    cx.simulate_keystrokes("enter");
+    draw(cx);
+    assert!(!doc.read_with(cx, |d, _| d.is_dirty()));
+    assert_eq!(
+        doc.read_with(cx, |d, _| d.asset().value_type),
+        ValueType::Bool
+    );
+}

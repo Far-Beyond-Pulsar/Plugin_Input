@@ -14,8 +14,8 @@
 //! | Field | Type | |
 //! |---|---|---|
 //! | `entity` | u64 | the object the mapping is attached to; 0 for a global mapping |
-//! | `value` | f64 | the value's size: 1 or 0 for a button, the number for a 1D axis, the length for 2D and 3D |
-//! | `x`, `y`, `z` | f64 | the value's components |
+//! | `value` | f64 | the value's magnitude, never negative: 1 or 0 for a button, the absolute number for a 1D axis, the length for 2D and 3D |
+//! | `x`, `y`, `z` | f64 | the value's signed components (a 1D axis is in `x`; `y` and `z` are 0) |
 //! | `elapsed` | f64 | seconds since the action left idle |
 //! | `triggered_for` | f64 | seconds it has been firing |
 //!

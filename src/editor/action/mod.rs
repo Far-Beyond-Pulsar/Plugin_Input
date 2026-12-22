@@ -15,6 +15,7 @@ use std::path::PathBuf;
 use gpui::*;
 use plugin_editor_api::{Redo, Undo, UndoService};
 use ui::button::{Button, ButtonVariants};
+use ui::confirm::ConfirmHost;
 use ui::dock::PanelEvent;
 use ui::tag::Tag;
 use ui::workspace::Workspace;
@@ -116,6 +117,7 @@ pub struct ActionEditor {
     pub(crate) ctx: ActionCtx,
     workspace: Entity<Workspace>,
     focus_handle: FocusHandle,
+    pub(crate) confirm: ConfirmHost,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -170,6 +172,7 @@ impl ActionEditor {
             ctx,
             workspace,
             focus_handle: cx.focus_handle(),
+            confirm: ConfirmHost::new(cx),
             _subscriptions: subscriptions,
         }
     }
@@ -195,7 +198,12 @@ impl ActionEditor {
             .bg(theme.secondary)
             .border_b_1()
             .border_color(theme.border)
-            .child(document_controls("action", &self.ctx.doc, cx))
+            .child(document_controls(
+                "action",
+                &self.ctx.doc,
+                &self.confirm,
+                cx,
+            ))
             .child(toolbar_divider(cx))
             .child(
                 Icon::new(IconName::Flash)
@@ -297,8 +305,10 @@ fn same_path(a: &std::path::Path, b: &std::path::Path) -> bool {
 impl EventEmitter<PanelEvent> for ActionEditor {}
 
 impl Focusable for ActionEditor {
-    fn focus_handle(&self, _cx: &App) -> FocusHandle {
-        self.focus_handle.clone()
+    fn focus_handle(&self, cx: &App) -> FocusHandle {
+        self.confirm
+            .focus_handle(cx)
+            .unwrap_or_else(|| self.focus_handle.clone())
     }
 }
 
@@ -335,7 +345,7 @@ impl Render for ActionEditor {
         let banners = file_banners("action", &self.ctx.doc, cx);
         let conflict = self.id_conflict_banner(cx);
 
-        div()
+        let content = div()
             .id("input-action-editor")
             .key_context("InputActionEditor")
             .track_focus(&self.focus_handle)
@@ -359,6 +369,7 @@ impl Render for ActionEditor {
             .child(toolbar)
             .children(banners)
             .children(conflict)
-            .child(div().flex_1().min_h_0().child(self.workspace.clone()))
+            .child(div().flex_1().min_h_0().child(self.workspace.clone()));
+        self.confirm.wrap(content)
     }
 }

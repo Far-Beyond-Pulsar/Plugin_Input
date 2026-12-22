@@ -20,7 +20,7 @@ use engine_backend::{
     AssetEventSource, AssetPathSlot, ComponentEventCatalog, EventFamily, FamilyOption, FamilyParam,
     ParamKind, ParamValues, ResolvedFamily, ResolvedOutput, SourceCx,
 };
-use pulsar_reflection::InputMapAssetKind;
+use pulsar_reflection::{AssetKind, InputActionAssetKind, InputMapAssetKind};
 
 use crate::library::{relative_path, Library};
 use crate::runtime::component::PLAYER_INPUT_CLASS_NAME;
@@ -65,6 +65,10 @@ fn declare(cx: &mut SourceCx<'_>, reference: &str) -> ComponentEventCatalog {
         return catalog;
     };
 
+    // A script that hears one of these actions depends on the mapping and on
+    // the action, whichever way the component names the mapping.
+    cx.depend_on_asset(InputMapAssetKind::KIND, mapping.asset.id.as_str());
+
     // The actions the mapping binds, once each, by name.
     let mut bound: BTreeMap<String, (String, &'static str)> = BTreeMap::new();
     for (_, entry) in mapping.asset.entries() {
@@ -72,6 +76,7 @@ fn declare(cx: &mut SourceCx<'_>, reference: &str) -> ComponentEventCatalog {
             continue;
         };
         if let Some(found) = library.action_entry(&action.id) {
+            cx.depend_on_asset(InputActionAssetKind::KIND, action.id.as_str());
             bound.insert(
                 found.event_name(),
                 (

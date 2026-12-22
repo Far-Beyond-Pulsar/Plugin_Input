@@ -106,6 +106,43 @@ pub fn pointer_action_value(
     Some([value[0], value[1]])
 }
 
+/// Rebind one action's key while the game runs: the action `action` (its
+/// event name, `Jump`) of the mapping attached to `owner` (the pawn's
+/// entity, 0 for a global mapping) is bound to `key` (a key id like
+/// `Keyboard.KeyJ`) from the next frame on, in every mapping of that owner
+/// that has the action. The entry's own modifiers and triggers went with the
+/// old key; the action's still shape it.
+///
+/// The change is the running session's, and nothing is written: a game that
+/// keeps bindings between runs saves them wherever it likes (the user's
+/// settings folder, not the install folder) and rebinds at start.
+/// [`action_keys`] reads the bindings back for a settings screen.
+pub fn rebind_action(world: &World, owner: u64, action: &str, key: &str) -> Result<(), String> {
+    let owner = (owner != 0).then_some(owner);
+    let world_key = world as *const World as usize;
+    let mut sessions = SESSIONS.lock().unwrap_or_else(|p| p.into_inner());
+    let session = sessions
+        .get_mut(&world_key)
+        .ok_or_else(|| "the input session is not running".to_string())?;
+    let changed = session.driver.rebind(owner, action, key)?;
+    tracing::debug!(%action, %key, changed, "Rebound an input action's key");
+    Ok(())
+}
+
+/// The keys the action `action` (its event name) is bound to in the mapping
+/// attached to `owner` (0 for a global mapping), in binding order; empty
+/// when the session is not running or nothing is bound. A settings screen
+/// reads them back to show what the player's keys are now.
+pub fn action_keys(world: &World, owner: u64, action: &str) -> Vec<String> {
+    let owner = (owner != 0).then_some(owner);
+    let world_key = world as *const World as usize;
+    let sessions = SESSIONS.lock().unwrap_or_else(|p| p.into_inner());
+    sessions
+        .get(&world_key)
+        .map(|session| session.driver.keys(owner, action))
+        .unwrap_or_default()
+}
+
 /// One frame of input over the whole `World`: every enabled
 /// `PlayerInputComponent`'s mapping evaluated and its actions published. The
 /// `pulsar.input.devices` system of the Player Input class.

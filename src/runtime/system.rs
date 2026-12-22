@@ -410,6 +410,60 @@ impl InputSystem {
             .map(|a| (a.state, a.value))
     }
 
+    /// Bind `action` (its event name, `Jump`) to `key` (an index into
+    /// [`catalog()`](crate::keys::catalog)) in every active mapping owned by
+    /// `owner` (`None`: the global mappings): the action's entries are
+    /// replaced by one entry for `key`, so an entry's own modifiers, triggers
+    /// and chords went with the old key while the action's still shape it.
+    /// How many mappings changed; an error when none of them binds the
+    /// action. The change is this session's: a game that keeps bindings
+    /// between runs saves them itself and rebinds at start.
+    pub fn rebind(
+        &mut self,
+        owner: Option<u64>,
+        action: &str,
+        key: usize,
+    ) -> Result<usize, String> {
+        let mut changed = 0;
+        for context in &mut self.contexts {
+            if context.owner != owner {
+                continue;
+            }
+            let Some(rt) = context.actions.iter_mut().find(|a| &*a.name == action) else {
+                continue;
+            };
+            rt.entries = vec![EntryRt {
+                key,
+                mods: Chain::new(Vec::new()),
+                triggers: Vec::new(),
+                gates: Vec::new(),
+            }];
+            changed += 1;
+        }
+        (changed > 0).then_some(changed).ok_or_else(|| match owner {
+            Some(owner) => format!("no mapping of owner {owner} binds `{action}`"),
+            None => format!("no global mapping binds `{action}`"),
+        })
+    }
+
+    /// The keys `action` (its event name) is bound to in the
+    /// highest-priority mapping owned by `owner` that has it, as key ids in
+    /// binding order; empty when no mapping of that owner has the action.
+    pub fn keys(&self, owner: Option<u64>, action: &str) -> Vec<String> {
+        let keys = catalog();
+        self.contexts
+            .iter()
+            .filter(|c| c.owner == owner)
+            .find_map(|c| c.actions.iter().find(|a| &*a.name == action))
+            .map_or_else(Vec::new, |action| {
+                action
+                    .entries
+                    .iter()
+                    .map(|entry| keys.at(entry.key).id.clone())
+                    .collect()
+            })
+    }
+
     /// The value `action` (by its event name) of a mapping attached to `owner` would
     /// take for `motion` of the pointer (`Mouse.XY`: x right, y up, device counts)
     /// alone, if that is known ahead of the frame that evaluates it: the action is
@@ -1154,5 +1208,89 @@ mod tests {
             rig.frame().is_empty(),
             "X was swizzled away, so there is nothing for a 1D action to read"
         );
+    }
+
+    /// The key id of a catalog name, as a raw key code.
+    fn code_of(key: &str) -> i64 {
+        match crate::keys::catalog().get(key).expect("a known key").source {
+            crate::keys::Source::Keyboard(code) => code,
+            other => panic!("{key} is not a keyboard key: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_rebound_action_fires_on_its_new_key_and_not_the_old() {
+        let mut rig = Rig::new();
+        let jump = rig.action("Jump", |_| {});
+        rig.bind("Keyboard.Space", &jump);
+        rig.start();
+        let index = crate::keys::catalog().index_of("Keyboard.KeyJ").unwrap();
+        assert_eq!(rig.system.rebind(None, "Jump", index), Ok(1));
+        assert_eq!(
+            rig.system.keys(None, "Jump"),
+            ["Keyboard.KeyJ"],
+            "the binding reads back as the new key"
+        );
+
+        rig.press(SPACE);
+        assert!(rig.frame().is_empty(), "the old key does nothing");
+        rig.release(SPACE);
+        rig.press(code_of("Keyboard.KeyJ"));
+        assert_eq!(rig.frame(), ["Jump.started", "Jump.triggered"]);
+    }
+
+    #[test]
+    fn a_rebind_replaces_every_entry_of_the_action() {
+        let mut rig = Rig::new();
+        let walk = rig.action("Walk", |_| {});
+        rig.bind("Keyboard.KeyW", &walk);
+        rig.bind("Keyboard.ArrowUp", &walk);
+        rig.start();
+        assert_eq!(
+            rig.system.keys(None, "Walk").len(),
+            2,
+            "both keys are bound before"
+        );
+        let index = crate::keys::catalog().index_of("Keyboard.KeyD").unwrap();
+        rig.system.rebind(None, "Walk", index).unwrap();
+        assert_eq!(rig.system.keys(None, "Walk"), ["Keyboard.KeyD"]);
+        rig.press(code_of("Keyboard.KeyW"));
+        assert!(rig.frame().is_empty(), "a replaced key does nothing");
+    }
+
+    #[test]
+    fn a_rebind_reaches_the_owner_it_names_and_no_other() {
+        let mut rig = Rig::new();
+        let jump = rig.action("Jump", |_| {});
+        rig.bind("Keyboard.Space", &jump);
+        rig.system.add(&rig.mapping, &rig.lookup, 0, Some(7));
+        rig.system.add(&rig.mapping, &rig.lookup, 0, Some(8));
+        let index = crate::keys::catalog().index_of("Keyboard.KeyJ").unwrap();
+        assert_eq!(rig.system.rebind(Some(7), "Jump", index), Ok(1));
+        assert_eq!(rig.system.keys(Some(7), "Jump"), ["Keyboard.KeyJ"]);
+        assert_eq!(
+            rig.system.keys(Some(8), "Jump"),
+            ["Keyboard.Space"],
+            "the other owner keeps its binding"
+        );
+        // An owner with no mapping, and an action no mapping binds, are errors.
+        assert!(rig.system.rebind(Some(9), "Jump", index).is_err());
+        assert!(rig.system.rebind(Some(7), "Dash", index).is_err());
+    }
+
+    #[test]
+    fn a_rebound_action_keeps_the_state_it_had() {
+        let mut rig = Rig::new();
+        let jump = rig.action("Jump", |_| {});
+        rig.bind("Keyboard.Space", &jump);
+        rig.start();
+        rig.press(SPACE);
+        assert_eq!(rig.frame(), ["Jump.started", "Jump.triggered"]);
+        let index = crate::keys::catalog().index_of("Keyboard.KeyJ").unwrap();
+        rig.system.rebind(None, "Jump", index).unwrap();
+        // The new key is not held: the firing ends, it does not restart.
+        assert_eq!(rig.frame(), ["Jump.completed"]);
+        rig.press(code_of("Keyboard.KeyJ"));
+        assert_eq!(rig.frame(), ["Jump.started", "Jump.triggered"]);
     }
 }

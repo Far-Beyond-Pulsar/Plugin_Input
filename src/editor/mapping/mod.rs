@@ -16,6 +16,7 @@ use std::sync::Arc;
 use gpui::*;
 use plugin_editor_api::{Redo, Undo, UndoService};
 use ui::button::{Button, ButtonVariants};
+use ui::confirm::ConfirmHost;
 use ui::dock::PanelEvent;
 use ui::tag::Tag;
 use ui::workspace::Workspace;
@@ -261,6 +262,7 @@ pub struct MappingEditor {
     pub(crate) ctx: MapCtx,
     workspace: Entity<Workspace>,
     focus_handle: FocusHandle,
+    pub(crate) confirm: ConfirmHost,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -318,6 +320,7 @@ impl MappingEditor {
             ctx,
             workspace,
             focus_handle: cx.focus_handle(),
+            confirm: ConfirmHost::new(cx),
             _subscriptions: subscriptions,
         }
     }
@@ -344,7 +347,7 @@ impl MappingEditor {
             .bg(theme.secondary)
             .border_b_1()
             .border_color(theme.border)
-            .child(document_controls("mapping", &self.ctx.doc, cx))
+            .child(document_controls("mapping", &self.ctx.doc, &self.confirm, cx))
             .child(toolbar_divider(cx))
             .child(Icon::new(IconName::Key).size(px(15.0)).text_color(theme.warning))
             .child(div().text_sm().font_semibold().text_color(theme.foreground).child(name))
@@ -379,8 +382,10 @@ impl MappingEditor {
 impl EventEmitter<PanelEvent> for MappingEditor {}
 
 impl Focusable for MappingEditor {
-    fn focus_handle(&self, _cx: &App) -> FocusHandle {
-        self.focus_handle.clone()
+    fn focus_handle(&self, cx: &App) -> FocusHandle {
+        self.confirm
+            .focus_handle(cx)
+            .unwrap_or_else(|| self.focus_handle.clone())
     }
 }
 
@@ -416,7 +421,7 @@ impl Render for MappingEditor {
         let toolbar = self.render_toolbar(cx);
         let banners = file_banners("mapping", &self.ctx.doc, cx);
 
-        div()
+        let content = div()
             .id("input-mapping-editor")
             .key_context("InputMappingEditor")
             .track_focus(&self.focus_handle)
@@ -439,7 +444,8 @@ impl Render for MappingEditor {
             }))
             .child(toolbar)
             .children(banners)
-            .child(div().flex_1().min_h_0().child(self.workspace.clone()))
+            .child(div().flex_1().min_h_0().child(self.workspace.clone()));
+        self.confirm.wrap(content)
     }
 }
 

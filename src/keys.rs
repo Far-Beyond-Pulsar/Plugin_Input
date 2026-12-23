@@ -91,6 +91,14 @@ pub enum Pad {
 }
 
 impl Pad {
+    /// The control whose key id is `id` (`Gamepad.FaceBottom`).
+    pub fn from_id(id: &str) -> Option<Pad> {
+        match catalog().get(id)?.source {
+            Source::Pad(pad) => Some(pad),
+            _ => None,
+        }
+    }
+
     /// Every control.
     pub const ALL: [Pad; 21] = [
         Pad::FaceBottom,

@@ -99,12 +99,13 @@ mod editor {
             origin: p.origin(),
             id: "input.player_mapping",
             section: "Input",
-            label: "Player Input Mapping",
+            section_title: || rust_i18n::t!("Input.World.Section").into_owned(),
+            label: || rust_i18n::t!("Input.World.PlayerMapping").into_owned(),
             order: 0,
             key: crate::runtime::session::PLAYER_INPUT_MAPPING_KEY,
             kind: ui_level_editor::extend::WorldSettingKind::AssetPath {
                 extensions: &["inputmap"],
-                help: "The keys, mouse and pad the Player Character hears once the Player Controller possesses it.",
+                help: || rust_i18n::t!("Input.World.PlayerMappingHelp").into_owned(),
             },
         });
     }

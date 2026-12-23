@@ -189,3 +189,6 @@ Input.Banner.StartOver: Start over
 Input.Banner.SaveFailed: "Couldn't save: %{error}"
 Input.Banner.Repaired: "Repaired while loading: %{notes}"
 Input.Banner.Dismiss: Dismiss
+Input.World.Section: "Input"
+Input.World.PlayerMapping: "Player Input Mapping"
+Input.World.PlayerMappingHelp: "The keys, mouse and pad the Player Character hears once the Player Controller possesses it."

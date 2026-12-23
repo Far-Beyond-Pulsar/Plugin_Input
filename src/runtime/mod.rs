@@ -33,6 +33,7 @@ use std::path::PathBuf;
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
+use pulsar_class::replication;
 use pulsar_scenedb::World;
 use pulsar_settings::project::Watch;
 use pulsar_world_registry::pulsar_scene_model::ComponentOwner;
@@ -143,17 +144,19 @@ pub fn action_keys(world: &World, owner: u64, action: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// One frame of input over the whole `World`: every enabled
-/// `PlayerInputComponent`'s mapping evaluated and its actions published. The
-/// `pulsar.input.devices` system of the Player Input class.
-pub(crate) fn run(ctx: &mut SystemContext<'_>) {
-    profiling::profile_scope!("Input::Tick");
-    let (events, delta_seconds) = (ctx.events, ctx.delta_seconds);
-    let wanted: Vec<Wanted> = ctx
-        .world
+/// The mappings that are evaluated here.
+fn wanted(world: &World) -> Vec<Wanted> {
+    // In a multiplayer game the other players' characters are here too, and
+    // the devices here are not theirs.
+    let me = replication::local_player(world);
+    let mine = |owner| replication::owner_of(world, owner).is_none_or(|player| player == me);
+    world
         .query::<(&PlayerInputComponent, &ComponentOwner)>()
         .filter(|(_, (component, link))| {
-            component.enabled && link.is_enabled() && !component.mapping.trim().is_empty()
+            component.enabled
+                && link.is_enabled()
+                && !component.mapping.trim().is_empty()
+                && mine(link.entity())
         })
         .map(|(instance, (component, link))| Wanted {
             holder: instance.bits(),
@@ -161,7 +164,16 @@ pub(crate) fn run(ctx: &mut SystemContext<'_>) {
             mapping: component.mapping.trim().to_string(),
             priority: component.priority,
         })
-        .collect();
+        .collect()
+}
+
+/// One frame of input over the whole `World`: every enabled
+/// `PlayerInputComponent`'s mapping evaluated and its actions published. The
+/// `pulsar.input.devices` system of the Player Input class.
+pub(crate) fn run(ctx: &mut SystemContext<'_>) {
+    profiling::profile_scope!("Input::Tick");
+    let (events, delta_seconds) = (ctx.events, ctx.delta_seconds);
+    let wanted = wanted(ctx.world);
     let key = &*ctx.world as *const World as usize;
     let root = ROOTS
         .lock()
@@ -201,4 +213,32 @@ pub(crate) fn run(ctx: &mut SystemContext<'_>) {
             .is_some(),
     );
     session.driver.frame(events, delta_seconds, &wanted);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use pulsar_world_registry::pulsar_scene_model::{SceneWorldExt, SpawnObject};
+
+    #[test]
+    fn the_devices_here_steer_nobody_elses_character() {
+        let mut world = World::new();
+        let mut pawn = |id: &str, owner| {
+            let object = SpawnObject::new(id).with_id(id.to_owned());
+            let object = world.spawn_object(object).expect("a new object");
+            let input = PlayerInputComponent {
+                mapping: format!("{id}.inputmap").into(),
+                ..Default::default()
+            };
+            pulsar_world_registry::attach_value(&mut world, object, input).expect("attached");
+            replication::set_owner(&mut world, object, owner);
+        };
+        pawn("mine", Some(2));
+        pawn("theirs", Some(1));
+        pawn("nobodys", None);
+        replication::mirror_server(&mut world, 2);
+        let mut mappings: Vec<String> = wanted(&world).into_iter().map(|w| w.mapping).collect();
+        mappings.sort();
+        assert_eq!(mappings, ["mine.inputmap", "nobodys.inputmap"]);
+    }
 }

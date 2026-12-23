@@ -65,6 +65,7 @@ use pulsar_events::gamma::{
 use pulsar_events::{EventCategory, EventHub};
 
 use super::system::{ActionEvent, Phase};
+use crate::keys::Pad;
 use crate::library::Library;
 
 /// The Gamma namespace of every event in this module.
@@ -195,10 +196,27 @@ pub enum Command {
 /// Input the devices produced since the last update, as the hub delivered it.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Raw {
-    Key { code: i64, down: bool },
-    MouseButton { button: i64, down: bool },
-    MouseMoved { dx: f64, dy: f64 },
-    Wheel { x: f64, y: f64 },
+    Key {
+        code: i64,
+        down: bool,
+    },
+    MouseButton {
+        button: i64,
+        down: bool,
+    },
+    MouseMoved {
+        dx: f64,
+        dy: f64,
+    },
+    Wheel {
+        x: f64,
+        y: f64,
+    },
+    /// A controller the host reads (`GamepadChanged`), not the pad library.
+    Pad {
+        control: Pad,
+        value: f32,
+    },
 }
 
 /// Shared with the handlers the bus calls.
@@ -271,6 +289,16 @@ impl HubBinding {
             x: float(e, 0),
             y: float(e, 1),
         });
+        let pads = inbox.clone();
+        listen(
+            GamepadChanged::stable_type_id(),
+            Box::new(move |e| {
+                if let Some(control) = Pad::from_id(&text(e, 0)) {
+                    let value = float(e, 1) as f32;
+                    lock(&pads).raw.push(Raw::Pad { control, value });
+                }
+            }),
+        );
 
         // Commands.
         let commands: [(&str, Vec<(&str, FieldType)>); 4] = [
@@ -495,6 +523,29 @@ mod tests {
     }
 
     #[test]
+    fn a_hosts_own_controllers_reach_the_inbox_as_pad_controls() {
+        let hub = EventHub::new();
+        let binding = HubBinding::attach(&hub);
+        for control in ["Gamepad.RightTrigger", "Gamepad.NoSuchControl"] {
+            hub.publish(
+                Channel::Global,
+                pulsar_events::builtin::GamepadChanged {
+                    control: control.to_owned(),
+                    value: 0.5,
+                },
+            );
+        }
+        hub.flush(FlushPoint::AfterInput);
+        assert_eq!(
+            binding.drain().raw,
+            [Raw::Pad {
+                control: Pad::RightTrigger,
+                value: 0.5
+            }]
+        );
+    }
+
+    #[test]
     fn raw_input_published_on_the_hub_reaches_the_inbox_at_the_flush() {
         let hub = EventHub::new();
         let binding = HubBinding::attach(&hub);
@@ -618,7 +669,8 @@ mod tests {
 
         // Declaring a project also declares the plugins' own mounted folders' actions
         // (this plugin's examples): what an empty project declares is the baseline.
-        let empty = std::env::temp_dir().join(format!("input_plugin_declare_empty_{}", std::process::id()));
+        let empty =
+            std::env::temp_dir().join(format!("input_plugin_declare_empty_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&empty);
         std::fs::create_dir_all(&empty).unwrap();
         let baseline = declare_project_events(&EventHub::new(), &empty);

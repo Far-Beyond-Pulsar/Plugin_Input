@@ -60,6 +60,9 @@ pub struct Driver {
     pads: Option<Gamepads>,
     /// Whether this session reads controllers when the project allows them.
     wants_pads: bool,
+    /// The project reads controllers (a host's own, `GamepadChanged`,
+    /// included).
+    gamepad: bool,
     /// Mappings the world wants, by holder.
     attached: HashMap<u64, Attachment>,
     /// Mappings scripts added, by (mapping, owner).
@@ -82,6 +85,7 @@ impl Driver {
             binding: None,
             pads: pads.then(Gamepads::spawn),
             wants_pads: pads,
+            gamepad: true,
             attached: HashMap::new(),
             commanded: HashMap::new(),
             last_watch: Instant::now(),
@@ -96,7 +100,9 @@ impl Driver {
         self.raw
             .set_stick_direction(settings.stick_direction_threshold);
         let read_pads = self.wants_pads && settings.gamepad;
-        if !read_pads && self.pads.take().is_some() {
+        let turned_off = self.gamepad && !settings.gamepad;
+        self.gamepad = settings.gamepad;
+        if (!read_pads && self.pads.take().is_some()) || turned_off {
             gamepad::apply(
                 &mut self.raw,
                 crate::keys::Pad::ALL.iter().map(|pad| (*pad, 0.0)),
@@ -219,6 +225,8 @@ impl Driver {
                 Raw::MouseButton { button, down } => self.raw.mouse_button(button, down),
                 Raw::MouseMoved { dx, dy } => self.raw.mouse_moved(dx, dy),
                 Raw::Wheel { x, y } => self.raw.wheel(x, y),
+                Raw::Pad { control, value } if self.gamepad => self.raw.pad(control, value),
+                Raw::Pad { .. } => {}
             }
         }
     }

@@ -4,6 +4,7 @@
 use std::rc::Rc;
 
 use gpui::*;
+use rust_i18n::t;
 use ui::button::{Button, ButtonVariants};
 use ui::input::{NumberInput, TextInput};
 use ui::popover::Popover;
@@ -33,7 +34,11 @@ pub struct DetailsPanel {
     _subscriptions: Vec<Subscription>,
 }
 
-dock_panel!(DetailsPanel, "input-mapping-details", "Details");
+dock_panel!(
+    DetailsPanel,
+    "input-mapping-details",
+    rust_i18n::t!("Input.Panel.Details").to_string()
+);
 
 impl DetailsPanel {
     pub fn new(ctx: MapCtx, _window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -92,7 +97,7 @@ impl DetailsPanel {
             .label(key.map_or_else(
                 || {
                     if entry.key.is_empty() {
-                        "Choose a key".to_string()
+                        t!("Input.Common.ChooseKey").to_string()
                     } else {
                         entry.key.clone()
                     }
@@ -111,9 +116,10 @@ impl DetailsPanel {
         // Action.
         let selected = entry.action_id().map(|a| a.to_string()).unwrap_or_default();
         let pinned = vec![
-            ChoiceItem::new("", "No action").detail("Leave this key unassigned"),
-            ChoiceItem::new("+new", "New action…")
-                .detail("Make an action file beside this mapping"),
+            ChoiceItem::new("", t!("Input.Common.NoAction").to_string())
+                .detail(t!("Input.Common.LeaveUnassigned").to_string()),
+            ChoiceItem::new("+new", t!("Input.Common.NewAction").to_string())
+                .detail(t!("Input.Common.NewActionDetail").to_string()),
         ];
         let action_chooser = self.fields.chooser(
             "details-action".into(),
@@ -130,8 +136,8 @@ impl DetailsPanel {
         );
         let action_label = match (&info, entry.action.is_some()) {
             (Some(a), _) => a.name.clone(),
-            (None, true) => "Missing action".to_string(),
-            _ => "Choose an action".to_string(),
+            (None, true) => t!("Input.Common.MissingAction").to_string(),
+            _ => t!("Input.Common.ChooseAction").to_string(),
         };
         let action_button = Button::new("details-action-button")
             .icon(IconName::Flash)
@@ -155,7 +161,7 @@ impl DetailsPanel {
         let note_field = self.fields.text(
             "details-note".into(),
             true,
-            "Why this binding exists",
+            &t!("Input.Details.NotePlaceholder"),
             &entry.note,
             |this, cx| this.selected_entry(cx).map(|e| e.note),
             |this, text, cx| {
@@ -171,26 +177,31 @@ impl DetailsPanel {
             cx,
         );
 
-        let mut binding = section("Binding", IconName::Key, cx)
+        let mut binding = section(t!("Input.Common.Binding").to_string(), IconName::Key, cx)
             .child(setting(
-                "Key",
-                "Search the list, or listen for the key.",
+                t!("Input.Details.Key").to_string(),
+                t!("Input.Details.KeyHint").to_string(),
                 key_control,
                 cx,
             ))
             .child(setting(
-                "Action",
-                "What the key triggers.",
+                t!("Input.Panel.Action").to_string(),
+                t!("Input.Details.ActionHint").to_string(),
                 action_control,
                 cx,
             ))
             .child(setting(
-                "Enabled",
-                "A disabled binding is kept but does nothing.",
+                t!("Input.Details.Enabled").to_string(),
+                t!("Input.Details.EnabledHint").to_string(),
                 enabled,
                 cx,
             ))
-            .child(setting("Note", "", TextInput::new(&note_field).small(), cx));
+            .child(setting(
+                t!("Input.Details.Note").to_string(),
+                "",
+                TextInput::new(&note_field).small(),
+                cx,
+            ));
         if let Some(path) = entry
             .action_id()
             .and_then(|a| library.action_entry(a))
@@ -206,7 +217,7 @@ impl DetailsPanel {
                     .child(
                         Button::new("open-action")
                             .icon(IconName::ArrowUpRight)
-                            .label("Open action")
+                            .label(t!("Input.Common.OpenAction").to_string())
                             .small()
                             .ghost()
                             .on_click(move |_, window, cx| open_asset(path.clone(), window, cx)),
@@ -264,7 +275,7 @@ impl DetailsPanel {
             &entry.triggers,
             triggers,
             &actions_for_chords,
-            "None: the action's own triggers decide. Add one to make just this key behave differently, such as a double tap, or only while another action is held.",
+            &t!("Input.Details.NoTriggers"),
             window,
             cx,
         );
@@ -300,7 +311,7 @@ impl DetailsPanel {
             &entry.modifiers,
             modifiers,
             &[],
-            "None: the key's value goes to the action as it is. Add a swizzle to send a key to Y, or a negate to make it push the other way.",
+            &t!("Input.Details.NoModifiers"),
             window,
             cx,
         );
@@ -310,22 +321,42 @@ impl DetailsPanel {
             .p_2()
             .gap_3()
             .child(binding)
-            .child(section("Triggers for this key", IconName::Flash, cx).child(trigger_list))
-            .child(section("Modifiers for this key", IconName::Settings, cx).child(modifier_list))
+            .child(
+                section(
+                    t!("Input.Details.KeyTriggers").to_string(),
+                    IconName::Flash,
+                    cx,
+                )
+                .child(trigger_list),
+            )
+            .child(
+                section(
+                    t!("Input.Details.KeyModifiers").to_string(),
+                    IconName::Settings,
+                    cx,
+                )
+                .child(modifier_list),
+            )
             .into_any_element()
     }
 
     fn category(&mut self, id: u32, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let asset = self.ctx.asset(cx);
         let Some(category) = asset.category(id).cloned() else {
-            return empty_message(IconName::Key, "Nothing selected", "", cx).into_any_element();
+            return empty_message(
+                IconName::Key,
+                t!("Input.Details.NothingSelected").to_string(),
+                "",
+                cx,
+            )
+            .into_any_element();
         };
         self.fields
             .follow(self.ctx.doc.read(cx).link(), format!("categories/@{id}/"));
         let name = self.fields.text(
             "category-name".into(),
             false,
-            "Category name",
+            &t!("Input.Common.CategoryName"),
             &category.name,
             |this, cx| {
                 let id = this.ctx.selected_category(cx)?;
@@ -352,37 +383,48 @@ impl DetailsPanel {
             .p_2()
             .gap_3()
             .child(
-                section("Category", IconName::Component, cx)
-                    .child(setting(
-                        "Name",
-                        "Categories only organize the list; they mean nothing at runtime.",
-                        TextInput::new(&name).small(),
-                        cx,
-                    ))
-                    .child(note(format!("{} bindings", category.entries.len()), cx))
-                    .child(
-                        h_flex()
-                            .w_full()
-                            .gap_2()
-                            .child(
-                                Button::new("category-add")
-                                    .icon(IconName::Plus)
-                                    .label("Add binding")
-                                    .small()
-                                    .outline()
-                                    .on_click(move |_, _, cx| {
-                                        ctx.add_binding(id, None, "", None, cx);
-                                    }),
-                            )
-                            .child(
-                                Button::new("category-remove")
-                                    .icon(IconName::Trash)
-                                    .label(if only { "Clear" } else { "Delete category" })
-                                    .small()
-                                    .ghost()
-                                    .on_click(move |_, _, cx| remove_ctx.remove_category(id, cx)),
-                            ),
-                    ),
+                section(
+                    t!("Input.Common.Category").to_string(),
+                    IconName::Component,
+                    cx,
+                )
+                .child(setting(
+                    t!("Input.Details.Name").to_string(),
+                    t!("Input.Details.CategoryHint").to_string(),
+                    TextInput::new(&name).small(),
+                    cx,
+                ))
+                .child(note(
+                    t!("Input.Count.Bindings", count = category.entries.len()).to_string(),
+                    cx,
+                ))
+                .child(
+                    h_flex()
+                        .w_full()
+                        .gap_2()
+                        .child(
+                            Button::new("category-add")
+                                .icon(IconName::Plus)
+                                .label(t!("Input.Details.AddBinding").to_string())
+                                .small()
+                                .outline()
+                                .on_click(move |_, _, cx| {
+                                    ctx.add_binding(id, None, "", None, cx);
+                                }),
+                        )
+                        .child(
+                            Button::new("category-remove")
+                                .icon(IconName::Trash)
+                                .label(if only {
+                                    t!("Input.Details.Clear").to_string()
+                                } else {
+                                    t!("Input.Common.DeleteCategory").to_string()
+                                })
+                                .small()
+                                .ghost()
+                                .on_click(move |_, _, cx| remove_ctx.remove_category(id, cx)),
+                        ),
+                ),
             )
             .into_any_element()
     }
@@ -411,7 +453,7 @@ impl DetailsPanel {
         let description = self.fields.text(
             "mapping-description".into(),
             true,
-            "What this mapping is for",
+            &t!("Input.Details.DescriptionPlaceholder"),
             &asset.description,
             |this, cx| Some(this.ctx.doc.read(cx).asset().description.clone()),
             |this, text, cx| {
@@ -429,12 +471,31 @@ impl DetailsPanel {
             .p_2()
             .gap_3()
             .child(
-                section("Mapping", IconName::Key, cx)
-                    .child(setting("Priority", "When mappings overlap, the higher one sees input first.", NumberInput::new(&priority).small(), cx))
-                    .child(setting("Description", "", TextInput::new(&description).small(), cx))
-                    .child(note(format!("{} bindings of {} actions in {} categories.", asset.entry_count(), actions, asset.categories.len()), cx)),
+                section(t!("Input.Details.Mapping").to_string(), IconName::Key, cx)
+                    .child(setting(
+                        t!("Input.Details.Priority").to_string(),
+                        t!("Input.Details.PriorityHint").to_string(),
+                        NumberInput::new(&priority).small(),
+                        cx,
+                    ))
+                    .child(setting(
+                        t!("Input.Common.Description").to_string(),
+                        "",
+                        TextInput::new(&description).small(),
+                        cx,
+                    ))
+                    .child(note(
+                        t!(
+                            "Input.Details.Summary",
+                            bindings = asset.entry_count(),
+                            actions = actions,
+                            categories = asset.categories.len()
+                        )
+                        .to_string(),
+                        cx,
+                    )),
             )
-            .child(note("Select a binding or a category to edit it. A mapping becomes active on an object with a Player Input component, or when a script publishes input::AddMapping.", cx))
+            .child(note(t!("Input.Details.SelectHint").to_string(), cx))
             .into_any_element()
     }
 }
@@ -444,14 +505,14 @@ fn lossy_note(
     key: crate::keys::KeyKind,
     value: crate::model::ValueType,
     plain: bool,
-) -> Option<&'static str> {
+) -> Option<String> {
     use crate::keys::KeyKind;
     use crate::model::ValueType;
     match (key, value) {
-        (KeyKind::Axis2D, ValueType::Axis1D) => Some("A 2D key drives a 1D action: only X is used. Add a Swizzle to use Y instead."),
-        (KeyKind::Axis2D, ValueType::Bool) => Some("The action counts as pressed when the stick or mouse moves past its threshold, in any direction."),
+        (KeyKind::Axis2D, ValueType::Axis1D) => Some(t!("Input.Details.Note2DTo1D").to_string()),
+        (KeyKind::Axis2D, ValueType::Bool) => Some(t!("Input.Details.Note2DToBool").to_string()),
         (KeyKind::Button | KeyKind::Axis1D, ValueType::Axis2D | ValueType::Axis3D) if plain => {
-            Some("This key only drives X. Use a swizzle to point it at Y, or bind the action with a ready-made set of keys from the actions list.")
+            Some(t!("Input.Details.NoteXOnly").to_string())
         }
         _ => None,
     }

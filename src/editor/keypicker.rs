@@ -7,6 +7,7 @@
 use std::time::Duration;
 
 use gpui::*;
+use rust_i18n::t;
 use ui::button::{Button, ButtonVariants};
 use ui::{h_flex, v_flex, ActiveTheme, Icon, IconName, Sizable, StyledExt};
 
@@ -76,7 +77,8 @@ impl Focusable for KeyPicker {
 impl KeyPicker {
     pub fn new(selected: &str, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let chooser = cx.new(|cx| {
-            Chooser::new(key_items(), selected, window, cx).with_empty_text("No key matches")
+            Chooser::new(key_items(), selected, window, cx)
+                .with_empty_text(t!("Input.KeyPicker.NoMatch").to_string())
         });
         let chosen = cx.subscribe(
             &chooser,
@@ -187,33 +189,64 @@ impl Render for KeyPicker {
                 .gap_3()
                 .bg(theme.popover)
                 .cursor_pointer()
-                .on_key_down(cx.listener(|this, event: &KeyDownEvent, _, cx| this.on_key(event, cx)))
-                .on_modifiers_changed(cx.listener(|this, event: &ModifiersChangedEvent, _, cx| this.on_modifiers(event, cx)))
-                .on_mouse_down(MouseButton::Left, cx.listener(|this, _, _, cx| this.finish("Mouse.Left".into(), cx)))
-                .on_mouse_down(MouseButton::Right, cx.listener(|this, _, _, cx| this.finish("Mouse.Right".into(), cx)))
-                .on_mouse_down(MouseButton::Middle, cx.listener(|this, _, _, cx| this.finish("Mouse.Middle".into(), cx)))
+                .on_key_down(
+                    cx.listener(|this, event: &KeyDownEvent, _, cx| this.on_key(event, cx)),
+                )
+                .on_modifiers_changed(cx.listener(|this, event: &ModifiersChangedEvent, _, cx| {
+                    this.on_modifiers(event, cx)
+                }))
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(|this, _, _, cx| this.finish("Mouse.Left".into(), cx)),
+                )
+                .on_mouse_down(
+                    MouseButton::Right,
+                    cx.listener(|this, _, _, cx| this.finish("Mouse.Right".into(), cx)),
+                )
+                .on_mouse_down(
+                    MouseButton::Middle,
+                    cx.listener(|this, _, _, cx| this.finish("Mouse.Middle".into(), cx)),
+                )
                 .on_scroll_wheel(cx.listener(|this, event: &ScrollWheelEvent, _, cx| {
                     let dy = match event.delta {
                         ScrollDelta::Lines(l) => l.y,
                         ScrollDelta::Pixels(p) => f32::from(p.y),
                     };
                     if dy != 0.0 {
-                        this.finish(if dy > 0.0 { "Mouse.WheelUp" } else { "Mouse.WheelDown" }.into(), cx);
+                        this.finish(
+                            if dy > 0.0 {
+                                "Mouse.WheelUp"
+                            } else {
+                                "Mouse.WheelDown"
+                            }
+                            .into(),
+                            cx,
+                        );
                     }
                 }))
-                .child(Icon::new(IconName::Key).size(px(36.0)).text_color(theme.info))
-                .child(div().text_base().font_semibold().text_color(theme.foreground).child("Press a key, click, or move a control"))
+                .child(
+                    Icon::new(IconName::Key)
+                        .size(px(36.0))
+                        .text_color(theme.info),
+                )
+                .child(
+                    div()
+                        .text_base()
+                        .font_semibold()
+                        .text_color(theme.foreground)
+                        .child(t!("Input.KeyPicker.Press").to_string()),
+                )
                 .child(
                     div()
                         .text_xs()
                         .text_center()
                         .px_6()
                         .text_color(theme.muted_foreground)
-                        .child("Keyboard, mouse buttons, the wheel and game controllers are all heard. Escape stops listening."),
+                        .child(t!("Input.KeyPicker.PressHint").to_string()),
                 )
                 .child(
                     Button::new("key-listen-cancel")
-                        .label("Stop listening")
+                        .label(t!("Input.KeyPicker.Stop").to_string())
                         .small()
                         .ghost()
                         .on_click(cx.listener(|this, _, _, cx| {
@@ -238,11 +271,9 @@ impl Render for KeyPicker {
                     .child(
                         Button::new("key-listen")
                             .icon(IconName::Key)
-                            .label("Listen for input")
+                            .label(t!("Input.KeyPicker.Listen").to_string())
                             .small()
-                            .tooltip(
-                                "Press the key, click the button or push the control to bind it",
-                            )
+                            .tooltip(t!("Input.KeyPicker.ListenTip").to_string())
                             .on_click(
                                 cx.listener(|this, _, window, cx| this.start_listening(window, cx)),
                             ),
@@ -251,7 +282,7 @@ impl Render for KeyPicker {
                         div()
                             .text_xs()
                             .text_color(theme.muted_foreground)
-                            .child("or search the list"),
+                            .child(t!("Input.KeyPicker.OrSearch").to_string()),
                     ),
             )
             .child(self.chooser.clone())

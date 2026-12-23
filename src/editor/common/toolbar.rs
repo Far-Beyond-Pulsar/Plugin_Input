@@ -2,6 +2,7 @@
 
 use gpui::prelude::FluentBuilder;
 use gpui::*;
+use rust_i18n::t;
 use ui::button::{Button, ButtonVariants};
 use ui::confirm::ConfirmHost;
 use ui::tag::Tag;
@@ -23,18 +24,14 @@ pub fn document_controls<A: Asset>(
     let d = doc.read(cx);
     let (dirty, can_save, can_undo, can_redo) =
         (d.is_dirty(), d.can_save(), d.can_undo(), d.can_redo());
-    let undo_tip = d
-        .undo_label()
-        .filter(|l| !l.is_empty())
-        .map_or("Undo (Ctrl+Z)".to_string(), |l| {
-            format!("Undo {l} (Ctrl+Z)")
-        });
-    let redo_tip = d
-        .redo_label()
-        .filter(|l| !l.is_empty())
-        .map_or("Redo (Ctrl+Shift+Z)".to_string(), |l| {
-            format!("Redo {l} (Ctrl+Shift+Z)")
-        });
+    let undo_tip = d.undo_label().filter(|l| !l.is_empty()).map_or_else(
+        || t!("Input.Toolbar.Undo").to_string(),
+        |l| t!("Input.Toolbar.UndoNamed", name = l).to_string(),
+    );
+    let redo_tip = d.redo_label().filter(|l| !l.is_empty()).map_or_else(
+        || t!("Input.Toolbar.Redo").to_string(),
+        |l| t!("Input.Toolbar.RedoNamed", name = l).to_string(),
+    );
 
     let (save_doc, revert_doc, undo_doc, redo_doc) =
         (doc.clone(), doc.clone(), doc.clone(), doc.clone());
@@ -47,12 +44,12 @@ pub fn document_controls<A: Asset>(
         .child(
             Button::new(SharedString::from(format!("{id}-save")))
                 .icon(IconName::FloppyDisk)
-                .label("Save")
+                .label(t!("Input.Toolbar.Save").to_string())
                 .small()
                 .when(dirty, |b| b.primary())
                 .when(!dirty, |b| b.ghost())
                 .disabled(!can_save)
-                .tooltip("Save (Ctrl+S)")
+                .tooltip(t!("Input.Toolbar.SaveTip").to_string())
                 .on_click(move |_, _, cx| save_doc.update(cx, |d, cx| d.save(cx))),
         )
         .child(
@@ -61,7 +58,7 @@ pub fn document_controls<A: Asset>(
                 .ghost()
                 .small()
                 .disabled(!dirty || !can_save)
-                .tooltip("Discard unsaved changes and reload the file")
+                .tooltip(t!("Input.Toolbar.RevertTip").to_string())
                 .on_click(move |_, window, cx| {
                     revert_doc.update(cx, |d, cx| d.request_revert(&confirm, window, cx))
                 }),
@@ -91,23 +88,32 @@ pub fn document_controls<A: Asset>(
 pub fn status_tag<A: Asset>(doc: &Entity<Document<A>>, cx: &App) -> AnyElement {
     let d = doc.read(cx);
     if d.unreadable().is_some() {
-        return Tag::danger().small().child("Unreadable").into_any_element();
+        return Tag::danger()
+            .small()
+            .child(t!("Input.Status.Unreadable").to_string())
+            .into_any_element();
     }
     match d.status() {
         Some(Status::SaveFailed(_)) => Tag::danger()
             .small()
-            .child("Save failed")
+            .child(t!("Input.Status.SaveFailed").to_string())
             .into_any_element(),
         _ if d.is_dirty() => Tag::warning()
             .small()
-            .child("Unsaved changes")
+            .child(t!("Input.Status.Unsaved").to_string())
             .into_any_element(),
         _ if d.path().is_none() => Tag::secondary()
             .small()
-            .child("Not on disk")
+            .child(t!("Input.Status.NotOnDisk").to_string())
             .into_any_element(),
-        Some(Status::Reverted) => Tag::info().small().child("Reloaded").into_any_element(),
-        _ => Tag::success().small().child("Saved").into_any_element(),
+        Some(Status::Reverted) => Tag::info()
+            .small()
+            .child(t!("Input.Status.Reloaded").to_string())
+            .into_any_element(),
+        _ => Tag::success()
+            .small()
+            .child(t!("Input.Status.Saved").to_string())
+            .into_any_element(),
     }
 }
 
@@ -126,9 +132,9 @@ pub fn file_banners<A: Asset>(
         out.push(
             banner(
                 Severity::Error,
-                format!("This file couldn't be read ({error}). It won't be overwritten unless you start over."),
+                t!("Input.Banner.Unreadable", error = error).to_string(),
                 vec![Button::new(SharedString::from(format!("{id}-start-over")))
-                    .label("Start over")
+                    .label(t!("Input.Banner.StartOver").to_string())
                     .small()
                     .on_click(move |_, _, cx| fresh.update(cx, |d, cx| d.start_fresh(cx)))],
                 cx,
@@ -140,7 +146,7 @@ pub fn file_banners<A: Asset>(
         out.push(
             banner(
                 Severity::Error,
-                format!("Couldn't save: {error}"),
+                t!("Input.Banner.SaveFailed", error = error).to_string(),
                 Vec::new(),
                 cx,
             )
@@ -152,10 +158,10 @@ pub fn file_banners<A: Asset>(
         out.push(
             banner(
                 Severity::Warning,
-                format!("Repaired while loading: {}", d.load_notes().join("; ")),
+                t!("Input.Banner.Repaired", notes = d.load_notes().join("; ")).to_string(),
                 vec![
                     Button::new(SharedString::from(format!("{id}-dismiss-notes")))
-                        .label("Dismiss")
+                        .label(t!("Input.Banner.Dismiss").to_string())
                         .ghost()
                         .small()
                         .on_click(move |_, _, cx| {

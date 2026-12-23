@@ -8,6 +8,7 @@ use std::ops::Range;
 
 use gpui::prelude::FluentBuilder;
 use gpui::*;
+use rust_i18n::t;
 use ui::input::{InputEvent, InputState, TextInput};
 use ui::{h_flex, v_flex, ActiveTheme, Icon, IconName, Sizable, StyledExt};
 
@@ -104,7 +105,9 @@ impl Chooser {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let filter = cx.new(|cx| InputState::new(window, cx).placeholder("Search…"));
+        let filter = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(t!("Input.Chooser.Search").to_string())
+        });
         let subscription = cx.subscribe_in(
             &filter,
             window,
@@ -126,7 +129,7 @@ impl Chooser {
             rows: Vec::new(),
             scroll: UniformListScrollHandle::new(),
             highlight: None,
-            empty_text: "Nothing matches".into(),
+            empty_text: t!("Input.Chooser.NoMatch").to_string().into(),
             _subscription: subscription,
         };
         chooser.rebuild(cx);

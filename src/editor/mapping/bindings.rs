@@ -8,6 +8,7 @@ use std::collections::HashSet;
 
 use gpui::prelude::FluentBuilder;
 use gpui::*;
+use rust_i18n::t;
 use ui::button::{Button, ButtonVariants};
 use ui::input::{InputEvent, InputState, TextInput};
 use ui::menu::DropdownMenu;
@@ -88,21 +89,30 @@ pub struct BindingsPanel {
     _subscriptions: Vec<Subscription>,
 }
 
-dock_panel!(BindingsPanel, "input-mapping-bindings", "Bindings");
+dock_panel!(
+    BindingsPanel,
+    "input-mapping-bindings",
+    rust_i18n::t!("Input.Panel.Bindings").to_string()
+);
 
 impl BindingsPanel {
     pub fn new(ctx: MapCtx, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let rename = cx.new(|cx| InputState::new(window, cx).placeholder("Category name"));
-        let search = cx.new(|cx| InputState::new(window, cx).placeholder("Search bindings…"));
+        let rename = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(t!("Input.Common.CategoryName").to_string())
+        });
+        let search = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(t!("Input.Bindings.Search").to_string())
+        });
         let key_picker = cx.new(|cx| KeyPicker::new("", window, cx));
         let action_chooser = cx.new(|cx| {
             Chooser::new(Vec::new(), "", window, cx)
-                .with_empty_text("No actions in the project yet")
+                .with_empty_text(t!("Input.Bindings.NoActions").to_string())
                 .with_pinned(
                     vec![
-                        ChoiceItem::new("", "No action").detail("Leave this key unassigned"),
-                        ChoiceItem::new("+new", "New action…")
-                            .detail("Make an action file beside this mapping"),
+                        ChoiceItem::new("", t!("Input.Common.NoAction").to_string())
+                            .detail(t!("Input.Common.LeaveUnassigned").to_string()),
+                        ChoiceItem::new("+new", t!("Input.Common.NewAction").to_string())
+                            .detail(t!("Input.Common.NewActionDetail").to_string()),
                     ],
                     cx,
                 )
@@ -358,7 +368,7 @@ impl BindingsPanel {
                     key_label: key.map_or_else(
                         || {
                             if entry.key.is_empty() {
-                                "Choose a key".to_string()
+                                t!("Input.Common.ChooseKey").to_string()
                             } else {
                                 entry.key.clone()
                             }
@@ -461,8 +471,8 @@ impl BindingsPanel {
                 view.entry.action.is_some(),
             ) {
                 (Some(name), _, _) => (name.clone(), theme.foreground),
-                (None, true, _) => ("Missing action".to_string(), theme.danger),
-                _ => ("Choose an action".to_string(), theme.warning),
+                (None, true, _) => (t!("Input.Common.MissingAction").to_string(), theme.danger),
+                _ => (t!("Input.Common.ChooseAction").to_string(), theme.warning),
             };
             let unassigned = view.entry.action.is_none();
             h_flex()
@@ -618,7 +628,7 @@ impl BindingsPanel {
                             .icon(IconName::Copy)
                             .ghost()
                             .xsmall()
-                            .tooltip("Duplicate (Ctrl+D)")
+                            .tooltip(t!("Input.Bindings.DuplicateTip").to_string())
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 this.ctx.duplicate_binding(id, cx)
                             })),
@@ -628,7 +638,7 @@ impl BindingsPanel {
                             .icon(IconName::Trash)
                             .ghost()
                             .xsmall()
-                            .tooltip("Remove (Delete)")
+                            .tooltip(t!("Input.Bindings.RemoveTip").to_string())
                             .on_click(
                                 cx.listener(move |this, _, _, cx| this.ctx.remove_binding(id, cx)),
                             ),
@@ -746,10 +756,10 @@ impl BindingsPanel {
             .child(
                 Button::new(("add", id))
                     .icon(IconName::Plus)
-                    .label("Binding")
+                    .label(t!("Input.Common.Binding").to_string())
                     .ghost()
                     .xsmall()
-                    .tooltip("Add a binding to this category")
+                    .tooltip(t!("Input.Bindings.AddBindingTip").to_string())
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.ctx.add_binding(id, None, "", None, cx);
                         this.collapsed.remove(&id);
@@ -767,15 +777,18 @@ impl BindingsPanel {
                             menu_entity.clone(),
                             menu_entity.clone(),
                         );
-                        menu.menu_handler("Rename", move |window, cx| {
-                            e1.update(cx, |this, cx| this.start_rename(id, window, cx));
-                        })
-                        .menu_handler("Move up", move |_, cx| {
+                        menu.menu_handler(
+                            t!("Input.Bindings.Rename").to_string(),
+                            move |window, cx| {
+                                e1.update(cx, |this, cx| this.start_rename(id, window, cx));
+                            },
+                        )
+                        .menu_handler(t!("Input.Bindings.MoveUp").to_string(), move |_, cx| {
                             e2.update(cx, |this, cx| {
                                 this.ctx.move_category(id, position.saturating_sub(1), cx)
                             });
                         })
-                        .menu_handler("Move down", move |_, cx| {
+                        .menu_handler(t!("Input.Bindings.MoveDown").to_string(), move |_, cx| {
                             e3.update(cx, |this, cx| {
                                 this.ctx.move_category(
                                     id,
@@ -784,9 +797,12 @@ impl BindingsPanel {
                                 )
                             });
                         })
-                        .menu_handler("Delete category", move |_, cx| {
-                            e4.update(cx, |this, cx| this.ctx.remove_category(id, cx));
-                        })
+                        .menu_handler(
+                            t!("Input.Common.DeleteCategory").to_string(),
+                            move |_, cx| {
+                                e4.update(cx, |this, cx| this.ctx.remove_category(id, cx));
+                            },
+                        )
                     }),
             );
 
@@ -806,9 +822,9 @@ impl BindingsPanel {
                 .text_xs()
                 .text_color(theme.muted_foreground)
                 .child(if searching {
-                    "Nothing here matches"
+                    t!("Input.Bindings.NoMatch").to_string()
                 } else {
-                    "Drop an action here, or add a binding"
+                    t!("Input.Bindings.DropHint").to_string()
                 })
                 .into_any_element()]
         } else {
@@ -886,10 +902,10 @@ impl Render for BindingsPanel {
                 .child(
                     Button::new("add-category")
                         .icon(IconName::Plus)
-                        .label("Category")
+                        .label(t!("Input.Common.Category").to_string())
                         .small()
                         .outline()
-                        .tooltip("Add a category")
+                        .tooltip(t!("Input.Bindings.AddCategoryTip").to_string())
                         .on_click(move |_, _, cx| {
                             ctx.add_category(cx);
                         }),
@@ -900,8 +916,8 @@ impl Render for BindingsPanel {
         let body = if total == 0 && !searching {
             empty_message(
                 IconName::Key,
-                "Nothing is bound yet",
-                "Add a binding to a category, or drag an action in from the list on the left. Pick an action there for ready-made sets of keys such as WASD.",
+                t!("Input.Bindings.Empty").to_string(),
+                t!("Input.Bindings.EmptyHint").to_string(),
                 cx,
             )
             .into_any_element()

@@ -1,0 +1,191 @@
+# Input plugin translations - en
+
+Input.Control.Seconds: Seconds
+Input.Control.OnlyOnce: Only once
+Input.Control.LongestTap: Longest tap (s)
+Input.Control.Interval: Interval (s)
+Input.Control.Limit: "Limit (0: none)"
+Input.Control.FireOnPress: Fire on press
+Input.Control.Window: Window (s)
+Input.Control.While: While
+Input.Control.Lower: Lower
+Input.Control.Upper: Upper
+Input.Control.Radial: Radial (judge the stick as a whole)
+Input.Control.Order: Order
+Input.Control.Speed: Speed
+Input.Control.Curve: Curve
+Input.Control.Exponent: Exponent
+Input.Control.Minimum: Minimum
+Input.Control.Maximum: Maximum
+Input.Control.AxisX: X
+Input.Control.NegateX: Negate X
+Input.Control.AxisY: Y
+Input.Control.NegateY: Negate Y
+Input.Control.AxisZ: Z
+Input.Control.NegateZ: Negate Z
+Input.Swizzle.Yxz: YXZ (swap X and Y)
+Input.Swizzle.Xzy: XZY (swap Y and Z)
+Input.Swizzle.Zyx: ZYX (swap X and Z)
+Input.Swizzle.Yzx: YZX
+Input.Swizzle.Zxy: ZXY
+Input.Curve.Exponential: Exponential
+Input.Curve.Quadratic: Quadratic
+Input.Curve.Cubic: Cubic
+Input.Curve.SmoothStep: Smooth step
+Input.Behavior.AddTrigger: Add trigger
+Input.Behavior.UnknownTrigger: Unknown trigger
+Input.Behavior.AddModifier: Add modifier
+Input.Behavior.UnknownModifier: Unknown modifier
+Input.Behavior.NewerVersion: Made by a newer version
+Input.Behavior.NotEvaluated: It is kept as it is and not evaluated.
+Input.Common.MissingAction: Missing action
+Input.Common.ChooseAction: Choose an action
+Input.Behavior.MoveEarlier: Move earlier
+Input.Behavior.MoveLater: Move later
+Input.Common.Remove: Remove
+Input.Action.NoTriggers: "None: fires every frame the input is held."
+Input.Action.NoModifiers: "None: the value passes through as the keys report it."
+Input.Action.TriggersSection: "Triggers: when it fires"
+Input.Action.ModifiersSection: "Modifiers: how the value is shaped"
+Input.Panel.Issues: Issues
+Input.Fix.UseName: Use `%{name}`
+Input.Fix.UseDefaultThreshold: Use 0.5
+Input.Issues.NoProblems: No problems found
+Input.Count.Errors: "%{count} errors"
+Input.Count.Warnings: "%{count} warnings"
+Input.Count.Notes: "%{count} notes"
+Input.Issues.FixAll: Fix all
+Input.Issues.FixAllTip: Apply every suggested repair
+Input.Panel.Parts: Triggers and modifiers
+Input.Action.IdTip: The stable id mappings refer to this action by. Click to copy it.
+Input.Count.Issues: "%{count} issues"
+Input.Action.IdConflict: "%{files} has the same id as this action (a copy?). Mappings that use either can't tell them apart until one gets a new id."
+Input.Action.NewId: Give this action a new id
+Input.Panel.Preview: Preview
+Input.Preview.WhatYouDo: What you do
+Input.Preview.ActionValue: The action's value
+Input.Preview.ActionValueHint: what the action reads after its modifiers; full height is %{scale}
+Input.Preview.ActionDoing: What the action is doing
+Input.Preview.ActionDoingHint: idle, building up, or firing
+Input.Preview.Building: "building: started, not firing yet"
+Input.Preview.Firing: "firing: scripts hear triggered"
+Input.Preview.Stopped: stopped before it fired
+Input.Preview.Span: "%{from} to %{to} s"
+Input.Preview.Frames: (%{count} frames)
+Input.Preview.TryWith: Try it with
+Input.Preview.SetTo: The action is set to
+Input.Preview.WhatHappens: What happens
+Input.Preview.ScriptsHear: What scripts hear
+Input.Panel.Action: Action
+Input.Action.CopyEventName: Copy the event name
+Input.Action.DescriptionPlaceholder: What this action is for
+Input.Action.ScriptName: Script name
+Input.Common.Description: Description
+Input.Action.Reports: Reports
+Input.Action.Threshold: Actuation threshold
+Input.Action.ConsumeInput: Consume input
+Input.Action.ConsumeInputHint: Keys this action uses are hidden from lower-priority mappings while it is active.
+Input.Action.WorksPaused: Works when paused
+Input.Action.WorksPausedHint: Keeps working while the game is paused, for menus.
+Input.Action.Events: Events scripts hear (each carries entity, value, x, y, z, elapsed, triggered_for)
+Input.Panel.UsedBy: Used by
+Input.Count.Keys: "%{count} keys"
+Input.Usage.Unused: No mapping uses this action
+Input.Usage.UnusedHint: Bind it to a key in an input mapping and it will show up here.
+Input.Usage.UsedByMappings: Used by %{count} mappings
+Input.Panel.Actions: Actions
+Input.Actions.Search: Search actions…
+Input.Actions.Bound: "%{count} bound"
+Input.Actions.BindWithTip: Bind with a set of keys
+Input.Actions.BindWith: Bind with…
+Input.Common.OpenAction: Open action
+Input.Actions.New: New
+Input.Actions.NewTip: Make an action beside this mapping
+Input.Actions.NewThatReports: New action that reports…
+Input.Actions.Empty: No actions in this project
+Input.Actions.EmptyHint: Make one with New above, or create an Input Action from the file browser.
+Input.Actions.NoMatch: No action matches
+Input.Actions.NoMatchHint: Try fewer words.
+Input.Actions.Footer: "%{count} of %{total} actions · double-click to bind, drag onto a category"
+Input.Fix.UpdateNote: Update note
+Input.Fix.ClearAction: Clear action
+Input.Fix.RenameTo: Rename to `%{name}`
+Input.Panel.Bindings: Bindings
+Input.Common.CategoryName: Category name
+Input.Bindings.Search: Search bindings…
+Input.Bindings.NoActions: No actions in the project yet
+Input.Common.NoAction: No action
+Input.Common.LeaveUnassigned: Leave this key unassigned
+Input.Common.NewAction: New action…
+Input.Common.NewActionDetail: Make an action file beside this mapping
+Input.Common.ChooseKey: Choose a key
+Input.Bindings.DuplicateTip: Duplicate (Ctrl+D)
+Input.Bindings.RemoveTip: Remove (Delete)
+Input.Common.Binding: Binding
+Input.Bindings.AddBindingTip: Add a binding to this category
+Input.Bindings.Rename: Rename
+Input.Bindings.MoveUp: Move up
+Input.Bindings.MoveDown: Move down
+Input.Common.DeleteCategory: Delete category
+Input.Bindings.NoMatch: Nothing here matches
+Input.Bindings.DropHint: Drop an action here, or add a binding
+Input.Common.Category: Category
+Input.Bindings.AddCategoryTip: Add a category
+Input.Bindings.Empty: Nothing is bound yet
+Input.Bindings.EmptyHint: Add a binding to a category, or drag an action in from the list on the left. Pick an action there for ready-made sets of keys such as WASD.
+Input.Panel.Details: Details
+Input.Details.NotePlaceholder: Why this binding exists
+Input.Details.Key: Key
+Input.Details.KeyHint: Search the list, or listen for the key.
+Input.Details.ActionHint: What the key triggers.
+Input.Details.Enabled: Enabled
+Input.Details.EnabledHint: A disabled binding is kept but does nothing.
+Input.Details.Note: Note
+Input.Details.NoTriggers: "None: the action's own triggers decide. Add one to make just this key behave differently, such as a double tap, or only while another action is held."
+Input.Details.NoModifiers: "None: the key's value goes to the action as it is. Add a swizzle to send a key to Y, or a negate to make it push the other way."
+Input.Details.KeyTriggers: Triggers for this key
+Input.Details.KeyModifiers: Modifiers for this key
+Input.Details.Name: Name
+Input.Details.CategoryHint: Categories only organize the list; they mean nothing at runtime.
+Input.Count.Bindings: "%{count} bindings"
+Input.Details.AddBinding: Add binding
+Input.Details.Clear: Clear
+Input.Details.DescriptionPlaceholder: What this mapping is for
+Input.Details.Mapping: Mapping
+Input.Details.Priority: Priority
+Input.Details.PriorityHint: When mappings overlap, the higher one sees input first.
+Input.Details.Summary: "%{bindings} bindings of %{actions} actions in %{categories} categories."
+Input.Details.SelectHint: Select a binding or a category to edit it. A mapping becomes active on an object with a Player Input component, or when a script publishes input::AddMapping.
+Input.Details.NothingSelected: Nothing selected
+Input.Details.Note2DTo1D: "A 2D key drives a 1D action: only X is used. Add a Swizzle to use Y instead."
+Input.Details.Note2DToBool: The action counts as pressed when the stick or mouse moves past its threshold, in any direction.
+Input.Details.NoteXOnly: This key only drives X. Use a swizzle to point it at Y, or bind the action with a ready-made set of keys from the actions list.
+Input.Mapping.Summary: "%{count} bindings · priority %{priority}"
+Input.Mapping.IdTip: The stable id a component or script can refer to this mapping by. Click to copy it.
+Input.Chooser.Search: Search…
+Input.Chooser.NoMatch: Nothing matches
+Input.KeyPicker.NoMatch: No key matches
+Input.KeyPicker.Press: Press a key, click, or move a control
+Input.KeyPicker.PressHint: Keyboard, mouse buttons, the wheel and game controllers are all heard. Escape stops listening.
+Input.KeyPicker.Stop: Stop listening
+Input.KeyPicker.Listen: Listen for input
+Input.KeyPicker.ListenTip: Press the key, click the button or push the control to bind it
+Input.KeyPicker.OrSearch: or search the list
+Input.Toolbar.Undo: Undo (Ctrl+Z)
+Input.Toolbar.UndoNamed: Undo %{name} (Ctrl+Z)
+Input.Toolbar.Redo: Redo (Ctrl+Shift+Z)
+Input.Toolbar.RedoNamed: Redo %{name} (Ctrl+Shift+Z)
+Input.Toolbar.Save: Save
+Input.Toolbar.SaveTip: Save (Ctrl+S)
+Input.Toolbar.RevertTip: Discard unsaved changes and reload the file
+Input.Status.Unreadable: Unreadable
+Input.Status.SaveFailed: Save failed
+Input.Status.Unsaved: Unsaved changes
+Input.Status.NotOnDisk: Not on disk
+Input.Status.Reloaded: Reloaded
+Input.Status.Saved: Saved
+Input.Banner.Unreadable: This file couldn't be read (%{error}). It won't be overwritten unless you start over.
+Input.Banner.StartOver: Start over
+Input.Banner.SaveFailed: "Couldn't save: %{error}"
+Input.Banner.Repaired: "Repaired while loading: %{notes}"
+Input.Banner.Dismiss: Dismiss

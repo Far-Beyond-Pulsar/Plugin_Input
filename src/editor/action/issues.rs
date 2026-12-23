@@ -1,6 +1,7 @@
 //! What is wrong with the action, with one-click repairs.
 
 use gpui::*;
+use rust_i18n::t;
 use ui::button::Button;
 use ui::tag::Tag;
 use ui::{h_flex, v_flex, Disableable, IconName, Sizable};
@@ -18,7 +19,11 @@ pub struct IssuesPanel {
     _subscriptions: Vec<Subscription>,
 }
 
-dock_panel!(IssuesPanel, "input-action-issues", "Issues");
+dock_panel!(
+    IssuesPanel,
+    "input-action-issues",
+    rust_i18n::t!("Input.Panel.Issues").to_string()
+);
 
 impl IssuesPanel {
     pub fn new(ctx: ActionCtx, cx: &mut Context<Self>) -> Self {
@@ -36,8 +41,8 @@ impl IssuesPanel {
 
 fn label(fix: &ActionFix) -> String {
     match fix {
-        ActionFix::SetIdentifier(name) => format!("Use `{name}`"),
-        ActionFix::UseDefaultThreshold => "Use 0.5".to_string(),
+        ActionFix::SetIdentifier(name) => t!("Input.Fix.UseName", name = name).to_string(),
+        ActionFix::UseDefaultThreshold => t!("Input.Fix.UseDefaultThreshold").to_string(),
     }
 }
 
@@ -76,7 +81,7 @@ impl Render for IssuesPanel {
             div()
                 .w_full()
                 .p_2()
-                .child(all_clear("No problems found", cx))
+                .child(all_clear(t!("Input.Issues.NoProblems").to_string(), cx))
                 .into_any_element()
         } else {
             v_flex()
@@ -88,28 +93,37 @@ impl Render for IssuesPanel {
         };
         let tags = h_flex()
             .gap_1()
-            .children((errors > 0).then(|| Tag::danger().small().child(format!("{errors} errors"))))
-            .children(
-                (warnings > 0)
-                    .then(|| Tag::warning().small().child(format!("{warnings} warnings"))),
-            )
-            .children((notes > 0).then(|| Tag::info().small().child(format!("{notes} notes"))));
+            .children((errors > 0).then(|| {
+                Tag::danger()
+                    .small()
+                    .child(t!("Input.Count.Errors", count = errors).to_string())
+            }))
+            .children((warnings > 0).then(|| {
+                Tag::warning()
+                    .small()
+                    .child(t!("Input.Count.Warnings", count = warnings).to_string())
+            }))
+            .children((notes > 0).then(|| {
+                Tag::info()
+                    .small()
+                    .child(t!("Input.Count.Notes", count = notes).to_string())
+            }));
 
         let ctx = self.ctx.clone();
         super::super::form::card(cx)
             .track_focus(&self.focus_handle)
             .child(super::super::form::section(
-                "Issues",
+                t!("Input.Panel.Issues").to_string(),
                 IconName::TriangleAlert,
                 cx,
             ))
             .child(panel_bar(
                 h_flex().gap_2().items_center().child(tags).child(
                     Button::new("action-fix-all")
-                        .label("Fix all")
+                        .label(t!("Input.Issues.FixAll").to_string())
                         .small()
                         .disabled(!fixable)
-                        .tooltip("Apply every suggested repair")
+                        .tooltip(t!("Input.Issues.FixAllTip").to_string())
                         .on_click(move |_, _, cx| {
                             let library = ctx.library_now(cx);
                             let stem = ctx.stem(cx);

@@ -7,6 +7,7 @@
 use std::rc::Rc;
 
 use gpui::*;
+use rust_i18n::t;
 use ui::button::{Button, ButtonVariants};
 use ui::scroll::ScrollbarAxis;
 use ui::{h_flex, v_flex, ActiveTheme, IconName, Sizable, StyledExt};
@@ -30,7 +31,11 @@ pub struct PreviewPanel {
     _subscriptions: Vec<Subscription>,
 }
 
-dock_panel!(PreviewPanel, "input-action-preview", "Preview");
+dock_panel!(
+    PreviewPanel,
+    "input-action-preview",
+    rust_i18n::t!("Input.Panel.Preview").to_string()
+);
 
 const LANE: f32 = 56.0;
 /// Seconds between the chart's grid lines.
@@ -63,7 +68,7 @@ impl PreviewPanel {
 
 /// One lane of the chart, named and explained above, with a grid behind it.
 fn lane(
-    label: &'static str,
+    label: String,
     hint: String,
     seconds: f32,
     paint: impl Fn(Bounds<Pixels>, &mut Window) + 'static,
@@ -126,7 +131,7 @@ fn lane(
 }
 
 /// A coloured square and what it means.
-fn swatch(color: Hsla, text: &'static str, cx: &App) -> impl IntoElement {
+fn swatch(color: Hsla, text: String, cx: &App) -> impl IntoElement {
     h_flex()
         .gap_1p5()
         .items_center()
@@ -222,7 +227,7 @@ impl Render for PreviewPanel {
             .w_full()
             .gap_3()
             .child(lane(
-                "What you do",
+                t!("Input.Preview.WhatYouDo").to_string(),
                 self.pattern.device().to_string(),
                 seconds,
                 move |bounds, window| {
@@ -233,8 +238,12 @@ impl Render for PreviewPanel {
                 cx,
             ))
             .child(lane(
-                "The action's value",
-                format!("what the action reads after its modifiers; full height is {scale:.2}"),
+                t!("Input.Preview.ActionValue").to_string(),
+                t!(
+                    "Input.Preview.ActionValueHint",
+                    scale = format!("{scale:.2}")
+                )
+                .to_string(),
                 seconds,
                 move |bounds, window| {
                     for s in value_samples.iter() {
@@ -251,8 +260,8 @@ impl Render for PreviewPanel {
                 cx,
             ))
             .child(lane(
-                "What the action is doing",
-                "idle, building up, or firing".to_string(),
+                t!("Input.Preview.ActionDoing").to_string(),
+                t!("Input.Preview.ActionDoingHint").to_string(),
                 seconds,
                 move |bounds, window| {
                     for s in state_samples.iter() {
@@ -283,9 +292,9 @@ impl Render for PreviewPanel {
             .flex_wrap()
             .gap_x_4()
             .gap_y_1()
-            .child(swatch(warn, "building: started, not firing yet", cx))
-            .child(swatch(good, "firing: scripts hear triggered", cx))
-            .child(swatch(bad, "stopped before it fired", cx));
+            .child(swatch(warn, t!("Input.Preview.Building").to_string(), cx))
+            .child(swatch(good, t!("Input.Preview.Firing").to_string(), cx))
+            .child(swatch(bad, t!("Input.Preview.Stopped").to_string(), cx));
 
         // What scripts hear.
         let entries = log(&samples);
@@ -301,12 +310,17 @@ impl Render for PreviewPanel {
                     Phase::Canceled => bad,
                 };
                 let when = if e.frames > 1 {
-                    format!("{:.2} to {:.2} s", e.from, e.to)
+                    t!(
+                        "Input.Preview.Span",
+                        from = format!("{:.2}", e.from),
+                        to = format!("{:.2}", e.to)
+                    )
+                    .to_string()
                 } else {
                     format!("{:.2} s", e.from)
                 };
                 let every = if e.frames > 1 {
-                    format!(" ({} frames)", e.frames)
+                    format!(" {}", t!("Input.Preview.Frames", count = e.frames))
                 } else {
                     String::new()
                 };
@@ -348,7 +362,11 @@ impl Render for PreviewPanel {
             .child(
                 v_flex()
                     .gap_2()
-                    .child(section("Try it with", IconName::Activity, cx))
+                    .child(section(
+                        t!("Input.Preview.TryWith").to_string(),
+                        IconName::Activity,
+                        cx,
+                    ))
                     .child(patterns)
                     .child(
                         div()
@@ -360,13 +378,21 @@ impl Render for PreviewPanel {
             .child(
                 v_flex()
                     .gap_2()
-                    .child(section("The action is set to", IconName::Settings, cx))
+                    .child(section(
+                        t!("Input.Preview.SetTo").to_string(),
+                        IconName::Settings,
+                        cx,
+                    ))
                     .child(rules),
             )
             .child(
                 v_flex()
                     .gap_2()
-                    .child(section("What happens", IconName::DashboardSpeed, cx))
+                    .child(section(
+                        t!("Input.Preview.WhatHappens").to_string(),
+                        IconName::DashboardSpeed,
+                        cx,
+                    ))
                     .child(chart)
                     .child(axis)
                     .child(legend),
@@ -374,7 +400,11 @@ impl Render for PreviewPanel {
             .child(
                 v_flex()
                     .gap_2()
-                    .child(section("What scripts hear", IconName::Flash, cx))
+                    .child(section(
+                        t!("Input.Preview.ScriptsHear").to_string(),
+                        IconName::Flash,
+                        cx,
+                    ))
                     .child(
                         div()
                             .text_sm()

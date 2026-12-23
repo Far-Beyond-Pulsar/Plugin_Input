@@ -15,6 +15,7 @@ use std::sync::Arc;
 
 use gpui::*;
 use plugin_editor_api::{Redo, Undo, UndoService};
+use rust_i18n::t;
 use ui::button::{Button, ButtonVariants};
 use ui::confirm::ConfirmHost;
 use ui::dock::PanelEvent;
@@ -347,10 +348,25 @@ impl MappingEditor {
             .bg(theme.secondary)
             .border_b_1()
             .border_color(theme.border)
-            .child(document_controls("mapping", &self.ctx.doc, &self.confirm, cx))
+            .child(document_controls(
+                "mapping",
+                &self.ctx.doc,
+                &self.confirm,
+                cx,
+            ))
             .child(toolbar_divider(cx))
-            .child(Icon::new(IconName::Key).size(px(15.0)).text_color(theme.warning))
-            .child(div().text_sm().font_semibold().text_color(theme.foreground).child(name))
+            .child(
+                Icon::new(IconName::Key)
+                    .size(px(15.0))
+                    .text_color(theme.warning),
+            )
+            .child(
+                div()
+                    .text_sm()
+                    .font_semibold()
+                    .text_color(theme.foreground)
+                    .child(name),
+            )
             .child(
                 div()
                     .px_1p5()
@@ -359,21 +375,41 @@ impl MappingEditor {
                     .bg(theme.background)
                     .text_xs()
                     .text_color(theme.muted_foreground)
-                    .child(format!("{count} bindings · priority {}", asset.priority)),
+                    .child(
+                        t!(
+                            "Input.Mapping.Summary",
+                            count = count,
+                            priority = asset.priority
+                        )
+                        .to_string(),
+                    ),
             )
             .child(
                 Button::new("mapping-id")
                     .label(format!("ID {}", id.short()))
                     .ghost()
                     .xsmall()
-                    .tooltip(format!("{id}\nThe stable id a component or script can refer to this mapping by. Click to copy it."))
-                    .on_click(move |_, _, cx| cx.write_to_clipboard(ClipboardItem::new_string(copy_id.clone()))),
+                    .tooltip(format!("{id}\n{}", t!("Input.Mapping.IdTip")))
+                    .on_click(move |_, _, cx| {
+                        cx.write_to_clipboard(ClipboardItem::new_string(copy_id.clone()))
+                    }),
             )
             .child(div().flex_1())
-            .children(worst.map(|w| match w {
-                Severity::Error => Tag::danger().small().child(format!("{} issues", issues.len())).into_any_element(),
-                Severity::Warning => Tag::warning().small().child(format!("{} issues", issues.len())).into_any_element(),
-                Severity::Info => Tag::info().small().child(format!("{} notes", issues.len())).into_any_element(),
+            .children(worst.map(|w| {
+                match w {
+                    Severity::Error => Tag::danger()
+                        .small()
+                        .child(t!("Input.Count.Issues", count = issues.len()).to_string())
+                        .into_any_element(),
+                    Severity::Warning => Tag::warning()
+                        .small()
+                        .child(t!("Input.Count.Issues", count = issues.len()).to_string())
+                        .into_any_element(),
+                    Severity::Info => Tag::info()
+                        .small()
+                        .child(t!("Input.Count.Notes", count = issues.len()).to_string())
+                        .into_any_element(),
+                }
             }))
             .child(status_tag(&self.ctx.doc, cx))
     }

@@ -1,6 +1,7 @@
 //! Which mappings bind this action.
 
 use gpui::*;
+use rust_i18n::t;
 use ui::{h_flex, v_flex, ActiveTheme, Icon, IconName};
 
 use super::super::common::chrome::empty_message;
@@ -15,7 +16,11 @@ pub struct UsagePanel {
     _subscriptions: Vec<Subscription>,
 }
 
-dock_panel!(UsagePanel, "input-action-usage", "Used by");
+dock_panel!(
+    UsagePanel,
+    "input-action-usage",
+    rust_i18n::t!("Input.Panel.UsedBy").to_string()
+);
 
 impl UsagePanel {
     pub fn new(ctx: ActionCtx, cx: &mut Context<Self>) -> Self {
@@ -86,7 +91,10 @@ impl Render for UsagePanel {
                             .text_color(theme.muted_foreground)
                             .child(keys.join(", ")),
                     )
-                    .child(chip(format!("{} keys", keys.len()), cx))
+                    .child(chip(
+                        t!("Input.Count.Keys", count = keys.len()).to_string(),
+                        cx,
+                    ))
                     .into_any_element()
             })
             .collect();
@@ -94,8 +102,8 @@ impl Render for UsagePanel {
         let body = if rows.is_empty() {
             empty_message(
                 IconName::Key,
-                "No mapping uses this action",
-                "Bind it to a key in an input mapping and it will show up here.",
+                t!("Input.Usage.Unused").to_string(),
+                t!("Input.Usage.UnusedHint").to_string(),
                 cx,
             )
             .into_any_element()
@@ -110,7 +118,7 @@ impl Render for UsagePanel {
         super::super::form::card(cx)
             .track_focus(&self.focus_handle)
             .child(super::super::form::section(
-                format!("Used by {} mappings", users.len()),
+                t!("Input.Usage.UsedByMappings", count = users.len()).to_string(),
                 IconName::Key,
                 cx,
             ))

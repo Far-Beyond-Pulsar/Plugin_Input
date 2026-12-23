@@ -1,6 +1,7 @@
 //! What is wrong with the mapping, with one-click repairs.
 
 use gpui::*;
+use rust_i18n::t;
 use ui::button::Button;
 use ui::scroll::ScrollbarAxis;
 use ui::tag::Tag;
@@ -19,7 +20,11 @@ pub struct IssuesPanel {
     _subscriptions: Vec<Subscription>,
 }
 
-dock_panel!(IssuesPanel, "input-mapping-issues", "Issues");
+dock_panel!(
+    IssuesPanel,
+    "input-mapping-issues",
+    rust_i18n::t!("Input.Panel.Issues").to_string()
+);
 
 impl IssuesPanel {
     pub fn new(ctx: MapCtx, cx: &mut Context<Self>) -> Self {
@@ -37,10 +42,12 @@ impl IssuesPanel {
 
 fn label(fix: &MappingFix) -> String {
     match fix {
-        MappingFix::RefreshHint { .. } => "Update note".to_string(),
-        MappingFix::RemoveEntry { .. } => "Remove".to_string(),
-        MappingFix::ClearAction { .. } => "Clear action".to_string(),
-        MappingFix::RenameCategory { name, .. } => format!("Rename to `{name}`"),
+        MappingFix::RefreshHint { .. } => t!("Input.Fix.UpdateNote").to_string(),
+        MappingFix::RemoveEntry { .. } => t!("Input.Common.Remove").to_string(),
+        MappingFix::ClearAction { .. } => t!("Input.Fix.ClearAction").to_string(),
+        MappingFix::RenameCategory { name, .. } => {
+            t!("Input.Fix.RenameTo", name = name).to_string()
+        }
     }
 }
 
@@ -89,7 +96,7 @@ impl Render for IssuesPanel {
             div()
                 .w_full()
                 .p_3()
-                .child(all_clear("No problems found", cx))
+                .child(all_clear(t!("Input.Issues.NoProblems").to_string(), cx))
                 .into_any_element()
         } else {
             v_flex()
@@ -101,12 +108,21 @@ impl Render for IssuesPanel {
         };
         let tags = h_flex()
             .gap_1()
-            .children((errors > 0).then(|| Tag::danger().small().child(format!("{errors} errors"))))
-            .children(
-                (warnings > 0)
-                    .then(|| Tag::warning().small().child(format!("{warnings} warnings"))),
-            )
-            .children((notes > 0).then(|| Tag::info().small().child(format!("{notes} notes"))));
+            .children((errors > 0).then(|| {
+                Tag::danger()
+                    .small()
+                    .child(t!("Input.Count.Errors", count = errors).to_string())
+            }))
+            .children((warnings > 0).then(|| {
+                Tag::warning()
+                    .small()
+                    .child(t!("Input.Count.Warnings", count = warnings).to_string())
+            }))
+            .children((notes > 0).then(|| {
+                Tag::info()
+                    .small()
+                    .child(t!("Input.Count.Notes", count = notes).to_string())
+            }));
 
         let ctx = self.ctx.clone();
         v_flex()
@@ -116,10 +132,10 @@ impl Render for IssuesPanel {
             .child(panel_bar(
                 h_flex().gap_2().items_center().child(tags).child(
                     Button::new("mapping-fix-all")
-                        .label("Fix all")
+                        .label(t!("Input.Issues.FixAll").to_string())
                         .small()
                         .disabled(!fixable)
-                        .tooltip("Apply every suggested repair")
+                        .tooltip(t!("Input.Issues.FixAllTip").to_string())
                         .on_click(move |_, _, cx| {
                             let library = ctx.library(cx);
                             ctx.edit("Fix all problems", None, cx, |m| {

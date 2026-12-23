@@ -64,6 +64,9 @@ use plugin_editor_api::*;
 use ui::dock::PanelView;
 
 #[cfg(feature = "editor")]
+rust_i18n::i18n!("locales", fallback = "en");
+
+#[cfg(feature = "editor")]
 mod editor;
 mod examples;
 #[cfg(feature = "editor")]

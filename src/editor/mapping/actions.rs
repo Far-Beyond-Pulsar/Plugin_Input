@@ -9,6 +9,7 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use gpui::*;
+use rust_i18n::t;
 use ui::button::{Button, ButtonVariants};
 use ui::input::{InputEvent, InputState, TextInput};
 use ui::menu::DropdownMenu;
@@ -36,11 +37,17 @@ pub struct ActionsPanel {
     _subscriptions: Vec<Subscription>,
 }
 
-dock_panel!(ActionsPanel, "input-mapping-actions", "Actions");
+dock_panel!(
+    ActionsPanel,
+    "input-mapping-actions",
+    rust_i18n::t!("Input.Panel.Actions").to_string()
+);
 
 impl ActionsPanel {
     pub fn new(ctx: MapCtx, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let search = cx.new(|cx| InputState::new(window, cx).placeholder("Search actions…"));
+        let search = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(t!("Input.Actions.Search").to_string())
+        });
         let subscriptions = vec![
             cx.observe(&ctx.doc, |_, _, cx| cx.notify()),
             cx.observe(&ctx.lib, |_, _, cx| cx.notify()),
@@ -182,15 +189,18 @@ impl ActionsPanel {
                                 ),
                         )
                         .child(chip(value_type.short(), cx))
-                        .children(bound.then(|| chip(format!("{count} bound"), cx)))
+                        .children(bound.then(|| {
+                            chip(t!("Input.Actions.Bound", count = count).to_string(), cx)
+                        }))
                         .child(
                             Button::new(("more", at))
                                 .icon(IconName::Ellipsis)
                                 .ghost()
                                 .xsmall()
-                                .tooltip("Bind with a set of keys")
+                                .tooltip(t!("Input.Actions.BindWithTip").to_string())
                                 .popup_menu(move |menu, _, _| {
-                                    let mut menu = menu.label("Bind with…");
+                                    let mut menu =
+                                        menu.label(t!("Input.Actions.BindWith").to_string());
                                     for preset in presets_for(value_type) {
                                         let (entity, reference) =
                                             (menu_entity.clone(), menu_reference.clone());
@@ -203,9 +213,10 @@ impl ActionsPanel {
                                         });
                                     }
                                     let path = path.clone();
-                                    menu.menu_handler("Open action", move |window, cx| {
-                                        open_asset(path.clone(), window, cx)
-                                    })
+                                    menu.menu_handler(
+                                        t!("Input.Common.OpenAction").to_string(),
+                                        move |window, cx| open_asset(path.clone(), window, cx),
+                                    )
                                 }),
                         )
                         .into_any_element(),
@@ -226,14 +237,14 @@ impl Render for ActionsPanel {
 
         let new_action = Button::new("new-action")
             .icon(IconName::Plus)
-            .label("New")
+            .label(t!("Input.Actions.New").to_string())
             .small()
             .outline()
-            .tooltip("Make an action beside this mapping")
+            .tooltip(t!("Input.Actions.NewTip").to_string())
             .popup_menu({
                 let ctx = ctx.clone();
                 move |menu, _, _| {
-                    let mut menu = menu.label("New action that reports…");
+                    let mut menu = menu.label(t!("Input.Actions.NewThatReports").to_string());
                     for value_type in ValueType::ALL {
                         let ctx = ctx.clone();
                         menu = menu.menu_handler(value_type.label(), move |_, cx| {
@@ -255,16 +266,16 @@ impl Render for ActionsPanel {
         let body = if total == 0 {
             empty_message(
                 IconName::Flash,
-                "No actions in this project",
-                "Make one with New above, or create an Input Action from the file browser.",
+                t!("Input.Actions.Empty").to_string(),
+                t!("Input.Actions.EmptyHint").to_string(),
                 cx,
             )
             .into_any_element()
         } else if count == 0 {
             empty_message(
                 IconName::Search,
-                "No action matches",
-                "Try fewer words.",
+                t!("Input.Actions.NoMatch").to_string(),
+                t!("Input.Actions.NoMatchHint").to_string(),
                 cx,
             )
             .into_any_element()
@@ -310,9 +321,7 @@ impl Render for ActionsPanel {
                     .border_color(theme.border)
                     .text_xs()
                     .text_color(theme.muted_foreground)
-                    .child(format!(
-                        "{count} of {total} actions · double-click to bind, drag onto a category"
-                    )),
+                    .child(t!("Input.Actions.Footer", count = count, total = total).to_string()),
             )
     }
 }

@@ -81,7 +81,7 @@ mod imp {
     /// On Windows gilrs ends its thread with the `Gilrs`.
     #[cfg(windows)]
     mod idle {
-        pub use super::open as take;
+        pub(super) use super::open as take;
 
         pub fn put(gilrs: super::Gilrs) {
             drop(gilrs);

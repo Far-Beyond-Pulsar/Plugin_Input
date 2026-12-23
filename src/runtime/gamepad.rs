@@ -286,13 +286,12 @@ mod imp {
         #[test]
         #[cfg(target_os = "linux")]
         fn sessions_one_after_the_other_share_one_gilrs() {
-            drop(Gamepads::spawn());
-            let after_one = gilrs_threads();
-            for _ in 0..5 {
+            for _ in 0..6 {
                 drop(Gamepads::spawn());
             }
-            assert!(after_one <= 1, "{after_one} threads");
-            assert_eq!(gilrs_threads(), after_one);
+            // Not exactly one: it may still be starting.
+            let threads = gilrs_threads();
+            assert!(threads <= 1, "{threads} threads");
         }
 
         #[test]

@@ -3,6 +3,7 @@
 //! stacking down it.
 
 use gpui::*;
+use rust_i18n::t;
 use ui::button::{Button, ButtonVariants};
 use ui::input::{NumberInput, TextInput};
 use ui::switch::Switch;
@@ -26,7 +27,11 @@ pub struct SettingsPanel {
     _subscriptions: Vec<Subscription>,
 }
 
-dock_panel!(SettingsPanel, "input-action-settings", "Action");
+dock_panel!(
+    SettingsPanel,
+    "input-action-settings",
+    rust_i18n::t!("Input.Panel.Action").to_string()
+);
 
 impl SettingsPanel {
     pub fn new(ctx: ActionCtx, _window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -79,7 +84,7 @@ impl SettingsPanel {
                     .outline()
                     .xsmall()
                     .w_full()
-                    .tooltip("Copy the event name")
+                    .tooltip(t!("Input.Action.CopyEventName").to_string())
                     .on_click(move |_, _, cx| {
                         cx.write_to_clipboard(ClipboardItem::new_string(copy.clone()))
                     })
@@ -113,7 +118,7 @@ impl Render for SettingsPanel {
         let description = self.fields.text(
             "description".into(),
             false,
-            "What this action is for",
+            &t!("Input.Action.DescriptionPlaceholder"),
             &asset.description,
             |this, cx| Some(this.ctx.asset(cx).description),
             |this, text, cx| {
@@ -170,13 +175,39 @@ impl Render for SettingsPanel {
             .w_full()
             .p_3()
             .gap_3()
-            .child(field("Script name", TextInput::new(&identifier).small(), cx))
-            .child(field("Description", TextInput::new(&description).small(), cx))
-            .child(field("Reports", types, cx))
-            .child(field("Actuation threshold", NumberInput::new(&threshold).small(), cx))
-            .child(setting("Consume input", "Keys this action uses are hidden from lower-priority mappings while it is active.", consume, cx))
-            .child(setting("Works when paused", "Keeps working while the game is paused, for menus.", paused, cx))
-            .child(field(format!("Events scripts hear (each carries entity, value, x, y, z, elapsed, triggered_for)"), self.events(&name), cx));
+            .child(field(
+                t!("Input.Action.ScriptName").to_string(),
+                TextInput::new(&identifier).small(),
+                cx,
+            ))
+            .child(field(
+                t!("Input.Common.Description").to_string(),
+                TextInput::new(&description).small(),
+                cx,
+            ))
+            .child(field(t!("Input.Action.Reports").to_string(), types, cx))
+            .child(field(
+                t!("Input.Action.Threshold").to_string(),
+                NumberInput::new(&threshold).small(),
+                cx,
+            ))
+            .child(setting(
+                t!("Input.Action.ConsumeInput").to_string(),
+                t!("Input.Action.ConsumeInputHint").to_string(),
+                consume,
+                cx,
+            ))
+            .child(setting(
+                t!("Input.Action.WorksPaused").to_string(),
+                t!("Input.Action.WorksPausedHint").to_string(),
+                paused,
+                cx,
+            ))
+            .child(field(
+                t!("Input.Action.Events").to_string(),
+                self.events(&name),
+                cx,
+            ));
         v_flex()
             .size_full()
             .bg(theme.sidebar)

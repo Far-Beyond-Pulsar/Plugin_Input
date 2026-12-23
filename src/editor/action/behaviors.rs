@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use gpui::*;
+use rust_i18n::t;
 use ui::{v_flex, ActiveTheme, IconName};
 
 use crate::model::behavior::{Modifier, Tolerant, Trigger};
@@ -59,7 +60,7 @@ impl Render for TriggersPanel {
             &asset.triggers,
             model,
             &actions,
-            "None: fires every frame the input is held.",
+            &t!("Input.Action.NoTriggers"),
             window,
             cx,
         );
@@ -71,7 +72,14 @@ impl Render for TriggersPanel {
             .bg(theme.secondary.opacity(0.4))
             .border_1()
             .border_color(theme.border)
-            .child(section("Triggers: when it fires", IconName::Flash, cx).child(list))
+            .child(
+                section(
+                    t!("Input.Action.TriggersSection").to_string(),
+                    IconName::Flash,
+                    cx,
+                )
+                .child(list),
+            )
     }
 }
 
@@ -117,7 +125,7 @@ impl Render for ModifiersPanel {
             &asset.modifiers,
             model,
             &[],
-            "None: the value passes through as the keys report it.",
+            &t!("Input.Action.NoModifiers"),
             window,
             cx,
         );
@@ -130,7 +138,12 @@ impl Render for ModifiersPanel {
             .border_1()
             .border_color(theme.border)
             .child(
-                section("Modifiers: how the value is shaped", IconName::Settings, cx).child(list),
+                section(
+                    t!("Input.Action.ModifiersSection").to_string(),
+                    IconName::Settings,
+                    cx,
+                )
+                .child(list),
             )
     }
 }

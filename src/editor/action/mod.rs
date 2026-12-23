@@ -14,6 +14,7 @@ use std::path::PathBuf;
 
 use gpui::*;
 use plugin_editor_api::{Redo, Undo, UndoService};
+use rust_i18n::t;
 use ui::button::{Button, ButtonVariants};
 use ui::confirm::ConfirmHost;
 use ui::dock::PanelEvent;
@@ -85,7 +86,11 @@ struct PartsPanel {
     focus_handle: FocusHandle,
 }
 
-dock_panel!(PartsPanel, "input-action-parts", "Triggers and modifiers");
+dock_panel!(
+    PartsPanel,
+    "input-action-parts",
+    rust_i18n::t!("Input.Panel.Parts").to_string()
+);
 
 impl Render for PartsPanel {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -232,9 +237,7 @@ impl ActionEditor {
                     .label(format!("ID {}", id.short()))
                     .ghost()
                     .xsmall()
-                    .tooltip(format!(
-                        "{id}\nThe stable id mappings refer to this action by. Click to copy it."
-                    ))
+                    .tooltip(format!("{id}\n{}", t!("Input.Action.IdTip")))
                     .on_click(move |_, _, cx| {
                         cx.write_to_clipboard(ClipboardItem::new_string(copy_id.clone()))
                     }),
@@ -244,15 +247,15 @@ impl ActionEditor {
                 match w {
                     Severity::Error => Tag::danger()
                         .small()
-                        .child(format!("{} issues", issues.len()))
+                        .child(t!("Input.Count.Issues", count = issues.len()).to_string())
                         .into_any_element(),
                     Severity::Warning => Tag::warning()
                         .small()
-                        .child(format!("{} issues", issues.len()))
+                        .child(t!("Input.Count.Issues", count = issues.len()).to_string())
                         .into_any_element(),
                     Severity::Info => Tag::info()
                         .small()
-                        .child(format!("{} notes", issues.len()))
+                        .child(t!("Input.Count.Notes", count = issues.len()).to_string())
                         .into_any_element(),
                 }
             }))
@@ -278,13 +281,18 @@ impl ActionEditor {
         Some(
             banner(
                 Severity::Warning,
-                format!("{} has the same id as this action (a copy?). Mappings that use either can't tell them apart until one gets a new id.", others.join(", ")),
-                vec![Button::new("new-action-id").label("Give this action a new id").small().on_click(move |_, _, cx| {
-                    ctx.doc.update(cx, |d, cx| {
-                        d.edit("New action id", None, cx, |a| a.id = crate::model::AssetId::new());
-                        d.save(cx);
-                    })
-                })],
+                t!("Input.Action.IdConflict", files = others.join(", ")).to_string(),
+                vec![Button::new("new-action-id")
+                    .label(t!("Input.Action.NewId").to_string())
+                    .small()
+                    .on_click(move |_, _, cx| {
+                        ctx.doc.update(cx, |d, cx| {
+                            d.edit("New action id", None, cx, |a| {
+                                a.id = crate::model::AssetId::new()
+                            });
+                            d.save(cx);
+                        })
+                    })],
                 cx,
             )
             .into_any_element(),

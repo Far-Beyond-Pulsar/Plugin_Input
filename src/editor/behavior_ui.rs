@@ -9,6 +9,7 @@
 use std::rc::Rc;
 
 use gpui::*;
+use rust_i18n::t;
 use ui::button::{Button, ButtonVariants};
 use ui::input::NumberInput;
 use ui::menu::DropdownMenu;
@@ -36,7 +37,8 @@ pub enum Control<T> {
         get: fn(&T) -> bool,
         set: fn(&mut T, bool),
     },
-    /// `options` are `(value, label)`.
+    /// `options` are `(value, label)`. Every label here and on the other
+    /// controls is a translation key.
     Choice {
         label: &'static str,
         options: &'static [(&'static str, &'static str)],
@@ -56,6 +58,9 @@ pub trait Behavior: Clone + PartialEq + 'static {
     /// The word for one of these ("trigger"), for labels.
     const NOUN: &'static str;
     const ICON: IconName;
+    /// Translation keys of the add button and of an entry of a newer version.
+    const ADD_KEY: &'static str;
+    const UNKNOWN_KEY: &'static str;
 
     fn title(&self) -> &'static str;
     fn summary(&self) -> String;
@@ -81,6 +86,8 @@ const UNIT: NumberSpec = NumberSpec {
 impl Behavior for Trigger {
     const NOUN: &'static str = "trigger";
     const ICON: IconName = IconName::Flash;
+    const ADD_KEY: &'static str = "Input.Behavior.AddTrigger";
+    const UNKNOWN_KEY: &'static str = "Input.Behavior.UnknownTrigger";
 
     fn title(&self) -> &'static str {
         self.kind().label()
@@ -98,7 +105,7 @@ impl Behavior for Trigger {
         match self {
             Trigger::Hold { .. } => vec![
                 Control::Number {
-                    label: "Seconds",
+                    label: "Input.Control.Seconds",
                     spec: SECONDS,
                     get: |t| {
                         if let Trigger::Hold { seconds, .. } = t {
@@ -114,7 +121,7 @@ impl Behavior for Trigger {
                     },
                 },
                 Control::Flag {
-                    label: "Only once",
+                    label: "Input.Control.OnlyOnce",
                     get: |t| matches!(t, Trigger::Hold { once: true, .. }),
                     set: |t, v| {
                         if let Trigger::Hold { once, .. } = t {
@@ -124,7 +131,7 @@ impl Behavior for Trigger {
                 },
             ],
             Trigger::HoldAndRelease { .. } => vec![Control::Number {
-                label: "Seconds",
+                label: "Input.Control.Seconds",
                 spec: SECONDS,
                 get: |t| {
                     if let Trigger::HoldAndRelease { seconds } = t {
@@ -140,7 +147,7 @@ impl Behavior for Trigger {
                 },
             }],
             Trigger::Tap { .. } => vec![Control::Number {
-                label: "Longest tap (s)",
+                label: "Input.Control.LongestTap",
                 spec: SECONDS,
                 get: |t| {
                     if let Trigger::Tap { max_seconds } = t {
@@ -157,7 +164,7 @@ impl Behavior for Trigger {
             }],
             Trigger::Pulse { .. } => vec![
                 Control::Number {
-                    label: "Interval (s)",
+                    label: "Input.Control.Interval",
                     spec: NumberSpec {
                         min: 0.01,
                         ..SECONDS
@@ -176,7 +183,7 @@ impl Behavior for Trigger {
                     },
                 },
                 Control::Number {
-                    label: "Limit (0: none)",
+                    label: "Input.Control.Limit",
                     spec: NumberSpec {
                         step: 1.0,
                         min: 0.0,
@@ -197,7 +204,7 @@ impl Behavior for Trigger {
                     },
                 },
                 Control::Flag {
-                    label: "Fire on press",
+                    label: "Input.Control.FireOnPress",
                     get: |t| matches!(t, Trigger::Pulse { on_start: true, .. }),
                     set: |t, v| {
                         if let Trigger::Pulse { on_start, .. } = t {
@@ -207,7 +214,7 @@ impl Behavior for Trigger {
                 },
             ],
             Trigger::DoubleTap { .. } => vec![Control::Number {
-                label: "Window (s)",
+                label: "Input.Control.Window",
                 spec: SECONDS,
                 get: |t| {
                     if let Trigger::DoubleTap { window } = t {
@@ -223,7 +230,7 @@ impl Behavior for Trigger {
                 },
             }],
             Trigger::Chorded { .. } => vec![Control::Action {
-                label: "While",
+                label: "Input.Control.While",
                 get: |t| {
                     if let Trigger::Chorded { action } = t {
                         Some(action.clone())
@@ -250,18 +257,18 @@ impl Behavior for Trigger {
 }
 
 const SWIZZLES: &[(&str, &str)] = &[
-    ("yxz", "YXZ (swap X and Y)"),
-    ("xzy", "XZY (swap Y and Z)"),
-    ("zyx", "ZYX (swap X and Z)"),
-    ("yzx", "YZX"),
-    ("zxy", "ZXY"),
+    ("yxz", "Input.Swizzle.Yxz"),
+    ("xzy", "Input.Swizzle.Xzy"),
+    ("zyx", "Input.Swizzle.Zyx"),
+    ("yzx", "Input.Swizzle.Yzx"),
+    ("zxy", "Input.Swizzle.Zxy"),
 ];
 
 const CURVES: &[(&str, &str)] = &[
-    ("exponential", "Exponential"),
-    ("quadratic", "Quadratic"),
-    ("cubic", "Cubic"),
-    ("smooth_step", "Smooth step"),
+    ("exponential", "Input.Curve.Exponential"),
+    ("quadratic", "Input.Curve.Quadratic"),
+    ("cubic", "Input.Curve.Cubic"),
+    ("smooth_step", "Input.Curve.SmoothStep"),
 ];
 
 fn swizzle_value(s: Swizzle) -> &'static str {
@@ -337,6 +344,8 @@ macro_rules! negate_axis {
 impl Behavior for Modifier {
     const NOUN: &'static str = "modifier";
     const ICON: IconName = IconName::Settings;
+    const ADD_KEY: &'static str = "Input.Behavior.AddModifier";
+    const UNKNOWN_KEY: &'static str = "Input.Behavior.UnknownModifier";
 
     fn title(&self) -> &'static str {
         self.kind().label()
@@ -354,7 +363,7 @@ impl Behavior for Modifier {
         match self {
             Modifier::DeadZone { .. } => vec![
                 Control::Number {
-                    label: "Lower",
+                    label: "Input.Control.Lower",
                     spec: NumberSpec {
                         step: 0.01,
                         min: 0.0,
@@ -375,7 +384,7 @@ impl Behavior for Modifier {
                     },
                 },
                 Control::Number {
-                    label: "Upper",
+                    label: "Input.Control.Upper",
                     spec: NumberSpec {
                         step: 0.01,
                         min: 0.0,
@@ -396,7 +405,7 @@ impl Behavior for Modifier {
                     },
                 },
                 Control::Flag {
-                    label: "Radial (judge the stick as a whole)",
+                    label: "Input.Control.Radial",
                     get: |m| matches!(m, Modifier::DeadZone { radial: true, .. }),
                     set: |m, v| {
                         if let Modifier::DeadZone { radial, .. } = m {
@@ -406,17 +415,17 @@ impl Behavior for Modifier {
                 },
             ],
             Modifier::Scale { .. } => vec![
-                scale_axis!("X", x),
-                scale_axis!("Y", y),
-                scale_axis!("Z", z),
+                scale_axis!("Input.Control.AxisX", x),
+                scale_axis!("Input.Control.AxisY", y),
+                scale_axis!("Input.Control.AxisZ", z),
             ],
             Modifier::Negate { .. } => vec![
-                negate_axis!("Negate X", x),
-                negate_axis!("Negate Y", y),
-                negate_axis!("Negate Z", z),
+                negate_axis!("Input.Control.NegateX", x),
+                negate_axis!("Input.Control.NegateY", y),
+                negate_axis!("Input.Control.NegateZ", z),
             ],
             Modifier::Swizzle { .. } => vec![Control::Choice {
-                label: "Order",
+                label: "Input.Control.Order",
                 options: SWIZZLES,
                 get: |m| {
                     if let Modifier::Swizzle { order } = m {
@@ -432,7 +441,7 @@ impl Behavior for Modifier {
                 },
             }],
             Modifier::Smooth { .. } => vec![Control::Number {
-                label: "Speed",
+                label: "Input.Control.Speed",
                 spec: NumberSpec {
                     step: 0.5,
                     min: 0.0,
@@ -454,7 +463,7 @@ impl Behavior for Modifier {
             }],
             Modifier::ResponseCurve { curve, .. } => {
                 let mut controls = vec![Control::Choice {
-                    label: "Curve",
+                    label: "Input.Control.Curve",
                     options: CURVES,
                     get: |m| {
                         if let Modifier::ResponseCurve { curve, .. } = m {
@@ -471,7 +480,7 @@ impl Behavior for Modifier {
                 }];
                 if *curve == Curve::Exponential {
                     controls.push(Control::Number {
-                        label: "Exponent",
+                        label: "Input.Control.Exponent",
                         spec: NumberSpec {
                             step: 0.1,
                             min: 0.0,
@@ -496,7 +505,7 @@ impl Behavior for Modifier {
             }
             Modifier::Clamp { .. } => vec![
                 Control::Number {
-                    label: "Minimum",
+                    label: "Input.Control.Minimum",
                     spec: UNIT,
                     get: |m| {
                         if let Modifier::Clamp { min, .. } = m {
@@ -512,7 +521,7 @@ impl Behavior for Modifier {
                     },
                 },
                 Control::Number {
-                    label: "Maximum",
+                    label: "Input.Control.Maximum",
                     spec: UNIT,
                     get: |m| {
                         if let Modifier::Clamp { max, .. } = m {
@@ -557,7 +566,7 @@ impl<V: 'static, T: Behavior> Clone for ListModel<V, T> {
     }
 }
 
-fn labelled(label: &'static str, control: impl IntoElement, cx: &App) -> Div {
+fn labelled(key: &'static str, control: impl IntoElement, cx: &App) -> Div {
     h_flex()
         .w_full()
         .gap_2()
@@ -568,7 +577,7 @@ fn labelled(label: &'static str, control: impl IntoElement, cx: &App) -> Div {
                 .flex_shrink_0()
                 .text_xs()
                 .text_color(cx.theme().muted_foreground)
-                .child(label),
+                .child(t!(key).to_string()),
         )
         .child(div().flex_1().min_w_0().child(control))
 }
@@ -610,14 +619,14 @@ pub fn behavior_list<V: 'static, T: Behavior>(
             Tolerant::Known(t) => (
                 t.title().to_string(),
                 t.summary(),
-                t.description(),
+                t.description().to_string(),
                 t.controls(),
                 true,
             ),
             Tolerant::Unknown(_) => (
-                format!("Unknown {}", T::NOUN),
-                "Made by a newer version".to_string(),
-                "It is kept as it is and not evaluated.",
+                t!(T::UNKNOWN_KEY).to_string(),
+                t!("Input.Behavior.NewerVersion").to_string(),
+                t!("Input.Behavior.NotEvaluated").to_string(),
                 Vec::new(),
                 false,
             ),
@@ -694,7 +703,7 @@ pub fn behavior_list<V: 'static, T: Behavior>(
                         .as_ref()
                         .map(get)
                         .and_then(|v| options.iter().find(|(value, _)| *value == v))
-                        .map_or("", |(_, l)| *l);
+                        .map_or_else(String::new, |(_, l)| t!(*l).to_string());
                     let (m, entity) = (model.clone(), entity.clone());
                     labelled(
                         label,
@@ -708,17 +717,19 @@ pub fn behavior_list<V: 'static, T: Behavior>(
                                 let mut menu = menu;
                                 for (value, label) in options {
                                     let (m, entity, value) = (m.clone(), entity.clone(), *value);
-                                    menu = menu.menu_handler(*label, move |_, cx| {
-                                        entity.update(cx, |this, cx| {
-                                            let mut list = (m.get)(this, cx);
-                                            if let Some(t) =
-                                                list.get_mut(index).and_then(Tolerant::known_mut)
-                                            {
-                                                set(t, value);
-                                            }
-                                            (m.set)(this, list, false, cx);
+                                    menu =
+                                        menu.menu_handler(t!(*label).to_string(), move |_, cx| {
+                                            entity.update(cx, |this, cx| {
+                                                let mut list = (m.get)(this, cx);
+                                                if let Some(t) = list
+                                                    .get_mut(index)
+                                                    .and_then(Tolerant::known_mut)
+                                                {
+                                                    set(t, value);
+                                                }
+                                                (m.set)(this, list, false, cx);
+                                            });
                                         });
-                                    });
                                 }
                                 menu
                             }),
@@ -731,12 +742,12 @@ pub fn behavior_list<V: 'static, T: Behavior>(
                     let name = chosen
                         .as_ref()
                         .map(|a| {
-                            actions
-                                .iter()
-                                .find(|c| c.id == a.id.as_str())
-                                .map_or_else(|| "Missing action".to_string(), |c| c.title.clone())
+                            actions.iter().find(|c| c.id == a.id.as_str()).map_or_else(
+                                || t!("Input.Common.MissingAction").to_string(),
+                                |c| c.title.clone(),
+                            )
                         })
-                        .unwrap_or_else(|| "Choose an action".to_string());
+                        .unwrap_or_else(|| t!("Input.Common.ChooseAction").to_string());
                     let selected = chosen.as_ref().map_or(String::new(), |a| a.id.to_string());
                     let m = model.clone();
                     let known = Rc::new(actions.to_vec());
@@ -787,85 +798,103 @@ pub fn behavior_list<V: 'static, T: Behavior>(
 
         // The row's own buttons.
         let (up, down, remove) = (model.clone(), model.clone(), model.clone());
-        let button = |name: &str, icon: IconName, tip: &'static str| {
+        let button = |name: &str, icon: IconName, tip: String| {
             Button::new(SharedString::from(format!("{id}:{index}:{name}")))
                 .icon(icon)
                 .ghost()
                 .xsmall()
                 .tooltip(tip)
         };
-        list =
-            list.child(
-                v_flex()
-                    .w_full()
-                    .p_2()
-                    .gap_1()
-                    .rounded(px(6.0))
-                    .border_1()
-                    .border_color(if known {
-                        theme.border
-                    } else {
-                        theme.warning.opacity(0.5)
-                    })
-                    .bg(theme.secondary.opacity(0.5))
-                    .child(
-                        h_flex()
-                            .w_full()
-                            .gap_1()
-                            .items_center()
-                            .child(Icon::new(T::ICON).size(px(13.0)).text_color(theme.info))
-                            .child(
-                                div()
-                                    .text_sm()
-                                    .font_semibold()
-                                    .text_color(theme.foreground)
-                                    .child(title),
+        list = list.child(
+            v_flex()
+                .w_full()
+                .p_2()
+                .gap_1()
+                .rounded(px(6.0))
+                .border_1()
+                .border_color(if known {
+                    theme.border
+                } else {
+                    theme.warning.opacity(0.5)
+                })
+                .bg(theme.secondary.opacity(0.5))
+                .child(
+                    h_flex()
+                        .w_full()
+                        .gap_1()
+                        .items_center()
+                        .child(Icon::new(T::ICON).size(px(13.0)).text_color(theme.info))
+                        .child(
+                            div()
+                                .text_sm()
+                                .font_semibold()
+                                .text_color(theme.foreground)
+                                .child(title),
+                        )
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .overflow_hidden()
+                                .text_ellipsis()
+                                .whitespace_nowrap()
+                                .text_xs()
+                                .text_color(theme.muted_foreground)
+                                .child(summary),
+                        )
+                        .child(
+                            button(
+                                "up",
+                                IconName::ArrowUp,
+                                t!("Input.Behavior.MoveEarlier").to_string(),
                             )
-                            .child(
-                                div()
-                                    .flex_1()
-                                    .min_w_0()
-                                    .overflow_hidden()
-                                    .text_ellipsis()
-                                    .whitespace_nowrap()
-                                    .text_xs()
-                                    .text_color(theme.muted_foreground)
-                                    .child(summary),
+                            .disabled(index == 0)
+                            .on_click(cx.listener(
+                                move |this, _, _, cx| {
+                                    let mut list = (up.get)(this, cx);
+                                    if index > 0 && index < list.len() {
+                                        list.swap(index, index - 1);
+                                        (up.set)(this, list, false, cx);
+                                    }
+                                },
+                            )),
+                        )
+                        .child(
+                            button(
+                                "down",
+                                IconName::ArrowDown,
+                                t!("Input.Behavior.MoveLater").to_string(),
                             )
-                            .child(
-                                button("up", IconName::ArrowUp, "Move earlier")
-                                    .disabled(index == 0)
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        let mut list = (up.get)(this, cx);
-                                        if index > 0 && index < list.len() {
-                                            list.swap(index, index - 1);
-                                            (up.set)(this, list, false, cx);
-                                        }
-                                    })),
+                            .disabled(index + 1 >= count)
+                            .on_click(cx.listener(
+                                move |this, _, _, cx| {
+                                    let mut list = (down.get)(this, cx);
+                                    if index + 1 < list.len() {
+                                        list.swap(index, index + 1);
+                                        (down.set)(this, list, false, cx);
+                                    }
+                                },
+                            )),
+                        )
+                        .child(
+                            button(
+                                "remove",
+                                IconName::Close,
+                                t!("Input.Common.Remove").to_string(),
                             )
-                            .child(
-                                button("down", IconName::ArrowDown, "Move later")
-                                    .disabled(index + 1 >= count)
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        let mut list = (down.get)(this, cx);
-                                        if index + 1 < list.len() {
-                                            list.swap(index, index + 1);
-                                            (down.set)(this, list, false, cx);
-                                        }
-                                    })),
-                            )
-                            .child(button("remove", IconName::Close, "Remove").on_click(
-                                cx.listener(move |this, _, _, cx| {
+                            .on_click(cx.listener(
+                                move |this, _, _, cx| {
                                     let mut list = (remove.get)(this, cx);
                                     if index < list.len() {
                                         list.remove(index);
                                         (remove.set)(this, list, false, cx);
                                     }
-                                }),
+                                },
                             )),
-                    )
-                    .child(body),
-            );
+                        ),
+                )
+                .child(body),
+        );
     }
 
     // Add.
@@ -873,7 +902,7 @@ pub fn behavior_list<V: 'static, T: Behavior>(
     let catalog = T::catalog();
     let add = Button::new(SharedString::from(format!("{id}:add")))
         .icon(IconName::Plus)
-        .label(format!("Add {}", T::NOUN))
+        .label(t!(T::ADD_KEY).to_string())
         .small()
         .outline()
         .popup_menu(move |menu, _, _| {

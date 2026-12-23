@@ -44,7 +44,7 @@ pulsar_reflection = { workspace = true }
 pulsar_scenedb = { workspace = true }
 pulsar_world_registry = { workspace = true }
 # The game session hook (`engine_backend::scene::game_hooks`).
-engine_backend = { path = "../../../crates/core/engine_backend", default-features = false, features = ["render"] }
+engine_backend = { path = "../../../crates/core/engine_backend", default-features = false }
 pulsar_events = { workspace = true }
 # The `project.input` settings.
 pulsar_settings = { workspace = true }

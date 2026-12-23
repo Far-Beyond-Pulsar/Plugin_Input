@@ -31,7 +31,7 @@ mod imp {
     use std::thread::JoinHandle;
     use std::time::Duration;
 
-    use gilrs::{Axis, Button, EventType, Gilrs};
+    use gilrs::{Axis, Button, EventType, Gilrs, GilrsBuilder};
 
     use super::{Pad, PadChange};
 
@@ -39,6 +39,54 @@ mod imp {
     const WAIT: Duration = Duration::from_millis(10);
     /// Changes kept for a frame the game has not collected yet.
     const MAX_QUEUED: usize = 4096;
+
+    /// The system's controllers, or `None` when it cannot report them.
+    ///
+    /// Without gilrs's force feedback: we play no effect, and its thread goes
+    /// on for the rest of the process once started, for every `Gilrs` made.
+    fn open() -> Option<Gilrs> {
+        match GilrsBuilder::new().with_force_feedback(false).build() {
+            Ok(gilrs) | Err(gilrs::Error::NotImplemented(gilrs)) => Some(gilrs),
+            Err(error) => {
+                tracing::warn!(%error, "input: controllers are unavailable");
+                None
+            }
+        }
+    }
+
+    /// Controllers no session reads at the moment. Except on Windows, gilrs
+    /// looks for controllers being plugged in on a thread it never ends, one
+    /// for every `Gilrs` made, so an ended session leaves its own to the next.
+    #[cfg(not(windows))]
+    mod idle {
+        use super::{open, Gilrs, Mutex};
+
+        static IDLE: Mutex<Vec<Gilrs>> = Mutex::new(Vec::new());
+
+        pub fn take() -> Option<Gilrs> {
+            let idle = IDLE.lock().unwrap_or_else(|p| p.into_inner()).pop();
+            let Some(mut gilrs) = idle else {
+                return open();
+            };
+            // What happened while nobody read is no input of this session.
+            while gilrs.next_event().is_some() {}
+            Some(gilrs)
+        }
+
+        pub fn put(gilrs: Gilrs) {
+            IDLE.lock().unwrap_or_else(|p| p.into_inner()).push(gilrs);
+        }
+    }
+
+    /// On Windows gilrs ends its thread with the `Gilrs`.
+    #[cfg(windows)]
+    mod idle {
+        pub use super::open as take;
+
+        pub fn put(gilrs: super::Gilrs) {
+            drop(gilrs);
+        }
+    }
 
     /// The controller thread and its queue.
     pub struct Gamepads {
@@ -138,13 +186,8 @@ mod imp {
             let thread = std::thread::Builder::new()
                 .name("Pulsar-Gamepad".into())
                 .spawn(move || {
-                    let mut gilrs = match Gilrs::new() {
-                        Ok(g) => g,
-                        Err(gilrs::Error::NotImplemented(g)) => g,
-                        Err(error) => {
-                            tracing::warn!(%error, "input: controllers are unavailable");
-                            return;
-                        }
+                    let Some(mut gilrs) = idle::take() else {
+                        return;
                     };
                     while !s.load(Ordering::Relaxed) {
                         let Some(event) = gilrs.next_event_blocking(Some(WAIT)) else {
@@ -159,6 +202,7 @@ mod imp {
                         let excess = queue.len().saturating_sub(MAX_QUEUED);
                         queue.drain(..excess);
                     }
+                    idle::put(gilrs);
                 })
                 .map_err(
                     |error| tracing::warn!(%error, "input: couldn't start the controller thread"),
@@ -224,6 +268,31 @@ mod imp {
                 changes_of(Report::Axis(Axis::LeftStickX, -0.5)),
                 [(Pad::LeftStickX, -0.5)]
             );
+        }
+
+        /// The threads of this process that gilrs started.
+        #[cfg(target_os = "linux")]
+        fn gilrs_threads() -> usize {
+            std::fs::read_dir("/proc/self/task")
+                .unwrap()
+                .flatten()
+                .filter(|task| {
+                    std::fs::read_to_string(task.path().join("comm"))
+                        .is_ok_and(|name| name.trim() == "gilrs")
+                })
+                .count()
+        }
+
+        #[test]
+        #[cfg(target_os = "linux")]
+        fn sessions_one_after_the_other_share_one_gilrs() {
+            drop(Gamepads::spawn());
+            let after_one = gilrs_threads();
+            for _ in 0..5 {
+                drop(Gamepads::spawn());
+            }
+            assert!(after_one <= 1, "{after_one} threads");
+            assert_eq!(gilrs_threads(), after_one);
         }
 
         #[test]

@@ -848,20 +848,30 @@ mod tests {
         let (_handle, problems) = rig.system.add(&rig.mapping, &rig.lookup, 0, Some(7));
         assert!(problems.is_empty(), "{problems:?}");
 
-        let ahead = |rig: &Rig, motion: [f32; 2]| rig.system.pointer_value(&rig.raw, 7, "Look", motion);
+        let ahead =
+            |rig: &Rig, motion: [f32; 2]| rig.system.pointer_value(&rig.raw, 7, "Look", motion);
         let whole = ahead(&rig, [9.0, -4.0]).expect("a linear mapping");
         let a = ahead(&rig, [2.0, -3.0]).unwrap();
         let b = ahead(&rig, [7.0, -1.0]).unwrap();
         for i in 0..2 {
-            assert!((a[i] + b[i] - whole[i]).abs() < 1e-5, "{a:?} + {b:?} vs {whole:?}");
+            assert!(
+                (a[i] + b[i] - whole[i]).abs() < 1e-5,
+                "{a:?} + {b:?} vs {whole:?}"
+            );
         }
         // Another owner's player input is not this pawn's.
-        assert!(rig.system.pointer_value(&rig.raw, 8, "Look", [1.0, 1.0]).is_none());
+        assert!(rig
+            .system
+            .pointer_value(&rig.raw, 8, "Look", [1.0, 1.0])
+            .is_none());
 
         // What the evaluation of the same motion reports (the mouse's y is up).
         rig.raw.mouse_moved(9.0, 4.0);
         let events = rig.frame_events();
-        let seen = events.iter().find(|e| e.phase == Phase::Triggered).expect("looked");
+        let seen = events
+            .iter()
+            .find(|e| e.phase == Phase::Triggered)
+            .expect("looked");
         assert_eq!(seen.value, whole);
     }
 
@@ -888,7 +898,11 @@ mod tests {
         let told = |rig: &Rig| rig.system.pointer_value(&rig.raw, 7, "Look", [3.0, 3.0]);
         assert!(told(&build(None, None, false)).is_some());
         assert!(told(&build(Some(Modifier::Smooth { speed: 10.0 }), None, false)).is_none());
-        let dead = Modifier::DeadZone { lower: 0.2, upper: 1.0, radial: true };
+        let dead = Modifier::DeadZone {
+            lower: 0.2,
+            upper: 1.0,
+            radial: true,
+        };
         assert!(told(&build(None, Some(dead), false)).is_none());
         // An idle stick leaves the pointer alone; a pushed one does not.
         let mut rig = build(None, None, true);

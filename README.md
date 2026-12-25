@@ -71,8 +71,8 @@ no place for pedals or a shifter.
 
 | Platform | Backend | State |
 |---|---|---|
-| Windows | DirectInput 8, background and non-exclusive, read only | Tried with a Logitech G29 in its PlayStation mode without Logitech's software |
-| Linux | `/dev/input/event*`, read only (`input` group) | Type-checked only, never run |
+| Windows | DirectInput 8; read non-exclusively, taken exclusively only while forces play | Reading tried with a G29 without Logitech's software, forces with G HUB running |
+| Linux | `/dev/input/event*` (`input` group), forces through evdev FF | Force feedback never compiled or run |
 | macOS, others | none | No wheel is read |
 
 | Wheel | Layout | State |
@@ -106,14 +106,38 @@ and full-travel points, combined pedals, an axis override for each control,
 and the device to read when there are several. A running game takes a change
 at once. `wheel::calibrate_center` sets the center until the game stops.
 
-**Force feedback** is not implemented and nothing is ever sent to the wheel.
-DirectInput can play it (constant, spring, damper and periodic effects), but it
-needs the device in exclusive foreground mode, so another program using the
-wheel loses it, and it needs a force model in the vehicle simulation to be
-worth feeling. Linux has the same through the evdev force feedback interface.
-
 Only one wheel is read at a time. What is read as a wheel is left out of the
 controllers.
+
+## Force feedback
+
+Wheels (DirectInput on Windows, evdev on Linux) play a constant force, a
+centering spring, a damper and a periodic vibration; gamepads rumble (XInput,
+evdev). The effects were tried on a Logitech G29; rumble has never been run.
+
+**Script and Blueprint functions** (palette category Force Feedback, namespace
+`force_feedback::`): `set_constant_force`, `set_spring`, `set_damper`,
+`set_vibration`, `set_rumble`, `play_crash_jolt`, `stop_constant`, `stop_spring`,
+`stop_damper`, `stop_vibration`, `stop_rumble`, `stop_all`, `is_available`,
+`is_active`, `set_player_strength`, `player_strength`, `strength`. Forces play
+while a session reads input and the game's window is in front.
+
+**Settings** (Project Settings > Input > Force Feedback): on/off, **Wheel
+Strength** (0.3 by default), **Crash Strength** (0.6), gamepad rumble strength
+and inverting the constant force. The player's strength only lowers them.
+
+**Limits**, since a wheel is a motor next to a person:
+
+* The effects together never ask for more than the strength.
+* A force that starts or comes back fades in over 0.3 s.
+* The exception to the strength and the fade is a crash jolt
+  (`play_crash_jolt`): it has Crash Strength, no fade, lasts at most 0.4 s, dies
+  away, and another starts only 0.3 s after it ends, after a stop too.
+* No tick from the game for 250 ms (a stall, a pause, a menu) silences the
+  devices, as do losing focus (Windows only), leaving the level and ending the
+  session. A lost wheel is not started again by itself.
+* An effect expires on a wheel after 0.5 s unless sent again, so a killed
+  process leaves none on. XInput rumble has no such expiry.
 
 ## Layout
 

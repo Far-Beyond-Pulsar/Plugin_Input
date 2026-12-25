@@ -5,6 +5,7 @@
 //! What an action does with its keys (dead zones, hold times, modifiers) is
 //! authored on the input assets.
 
+use crate::ffb::ForceConfig;
 use crate::wheel::{AxisChoice, WheelConfig};
 
 use super::wheel::WheelSettings;
@@ -30,6 +31,8 @@ pub struct InputSettings {
     pub wheel_enabled: bool,
     /// Calibration, ranges, dead zones and axis assignments.
     pub wheel: WheelSettings,
+    /// Force feedback: on, and how strong.
+    pub force: ForceConfig,
 }
 
 impl Default for InputSettings {
@@ -40,6 +43,7 @@ impl Default for InputSettings {
             default_player_mapping: String::new(),
             wheel_enabled: true,
             wheel: WheelSettings::default(),
+            force: ForceConfig::default(),
         }
     }
 }
@@ -101,6 +105,23 @@ impl InputSettings {
                 .unwrap_or(defaults.default_player_mapping),
             wheel_enabled: flag("wheel_enabled", defaults.wheel_enabled),
             wheel,
+            force: ForceConfig {
+                enabled: flag("ffb_enabled", defaults.force.enabled),
+                wheel_strength: number("ffb_strength", defaults.force.wheel_strength, 0.0, 1.0),
+                rumble_strength: number(
+                    "ffb_rumble_strength",
+                    defaults.force.rumble_strength,
+                    0.0,
+                    1.0,
+                ),
+                invert_constant: flag("ffb_invert_constant", defaults.force.invert_constant),
+                crash_strength: number(
+                    "ffb_crash_strength",
+                    defaults.force.crash_strength,
+                    0.0,
+                    1.0,
+                ),
+            },
         }
     }
 }
@@ -149,7 +170,71 @@ pub fn register(cfg: &'static ConfigManager) {
             })
             .validator(Validator::float_range(0.05, 0.95)),
         );
-    let _ = cfg.register(NS_PROJECT, OWNER, wheel_settings(schema));
+    let _ = cfg.register(NS_PROJECT, OWNER, force_settings(wheel_settings(schema)));
+}
+
+/// The "Force Feedback" page.
+fn force_settings(schema: NamespaceSchema) -> NamespaceSchema {
+    let base = ForceConfig::default();
+    let strength = |label: &str, help: &str, default: f32| {
+        SchemaEntry::new(help, ConfigValue::Float(f64::from(default)))
+            .label(label)
+            .page("Force Feedback")
+            .field_type(FieldType::Slider {
+                min: 0.0,
+                max: 1.0,
+                step: 0.05,
+            })
+            .validator(Validator::float_range(0.0, 1.0))
+    };
+    let toggle = |label: &str, help: &str, default: bool| {
+        SchemaEntry::new(help, default)
+            .label(label)
+            .page("Force Feedback")
+            .field_type(FieldType::Checkbox)
+    };
+    schema
+        .setting(
+            "ffb_enabled",
+            toggle(
+                "Force Feedback",
+                "Scripts may drive a wheel's motor and rumble gamepads",
+                base.enabled,
+            ),
+        )
+        .setting(
+            "ffb_strength",
+            strength(
+                "Wheel Strength",
+                "The most of the wheel motor's power all forces together may use. A direct drive                  wheel can hurt: raise it with care",
+                base.wheel_strength,
+            ),
+        )
+        .setting(
+            "ffb_crash_strength",
+            strength(
+                "Crash Strength",
+                "The most of the wheel motor's power a crash jolt may use, apart from Wheel Strength. Jolts are short, but a direct drive wheel can hurt",
+                base.crash_strength,
+            ),
+        )
+        .setting(
+            "ffb_rumble_strength",
+            strength(
+                "Rumble Strength",
+                "The most of a gamepad's motors the game may use",
+                base.rumble_strength,
+            ),
+        )
+        .setting(
+            "ffb_invert_constant",
+            toggle(
+                "Invert Constant Force",
+                "For a wheel whose driver pushes the other way: a positive force should turn it \
+                 right",
+                base.invert_constant,
+            ),
+        )
 }
 
 /// The "Steering Wheel" page.
@@ -339,6 +424,11 @@ pub(crate) mod tests {
             ("wheel_brake_axis", ConfigValue::String("none".into())),
             ("wheel_clutch_axis", ConfigValue::String("Y".into())),
             ("wheel_device", ConfigValue::String("G29".into())),
+            ("ffb_enabled", ConfigValue::Bool(false)),
+            ("ffb_strength", ConfigValue::Float(0.5)),
+            ("ffb_rumble_strength", ConfigValue::Float(0.2)),
+            ("ffb_crash_strength", ConfigValue::Float(0.3)),
+            ("ffb_invert_constant", ConfigValue::Bool(true)),
         ] {
             let config = config();
             config

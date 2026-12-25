@@ -115,6 +115,12 @@ impl InputSettings {
                     1.0,
                 ),
                 invert_constant: flag("ffb_invert_constant", defaults.force.invert_constant),
+                crash_strength: number(
+                    "ffb_crash_strength",
+                    defaults.force.crash_strength,
+                    0.0,
+                    1.0,
+                ),
             },
         }
     }
@@ -202,6 +208,14 @@ fn force_settings(schema: NamespaceSchema) -> NamespaceSchema {
                 "Wheel Strength",
                 "The most of the wheel motor's power all forces together may use. A direct drive                  wheel can hurt: raise it with care",
                 base.wheel_strength,
+            ),
+        )
+        .setting(
+            "ffb_crash_strength",
+            strength(
+                "Crash Strength",
+                "The most of the wheel motor's power a crash jolt may use, apart from Wheel                  Strength. Jolts are short, but a direct drive wheel can hurt",
+                base.crash_strength,
             ),
         )
         .setting(

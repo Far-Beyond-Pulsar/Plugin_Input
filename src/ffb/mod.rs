@@ -12,6 +12,9 @@
 //!   unless it is sent again, so a frozen or killed process cannot leave a
 //!   force on.
 //! * A force that starts, or comes back, fades in over [`RAMP`].
+//! * The one exception is a crash [`Jolt`]: it has its own project strength,
+//!   does not fade in, never lasts longer than [`JOLT_MAX`], dies away while
+//!   it plays, and the next one waits [`JOLT_REST`], so it cannot be held on.
 //!
 //! This module decides what a device should play; [`Worker`] drives a
 //! [`ForceDevice`] with it. Both are tested with mock devices. It depends on
@@ -43,6 +46,15 @@ pub const DEFAULT_WHEEL_STRENGTH: f32 = 0.3;
 /// The rumble strength of a project that sets none.
 pub const DEFAULT_RUMBLE_STRENGTH: f32 = 0.6;
 
+/// The crash strength of a project that sets none.
+pub const DEFAULT_CRASH_STRENGTH: f32 = 0.6;
+/// The longest a jolt lasts.
+pub const JOLT_MAX: Duration = Duration::from_millis(400);
+/// How long after a jolt ends before another may start.
+pub const JOLT_REST: Duration = Duration::from_millis(300);
+/// How fast a jolt shakes, Hz.
+const JOLT_FREQUENCY: f32 = 30.0;
+
 /// The vibration frequencies a wheel is asked for, in Hz.
 pub const FREQUENCY: std::ops::RangeInclusive<f32> = 1.0..=200.0;
 
@@ -65,6 +77,8 @@ pub struct ForceConfig {
     pub rumble_strength: f32,
     /// Flip the constant force, for a wheel whose driver pushes the other way.
     pub invert_constant: bool,
+    /// 0 to 1 of what the wheel's motor can do, for a crash [`Jolt`] alone.
+    pub crash_strength: f32,
 }
 
 impl Default for ForceConfig {
@@ -74,6 +88,7 @@ impl Default for ForceConfig {
             wheel_strength: DEFAULT_WHEEL_STRENGTH,
             rumble_strength: DEFAULT_RUMBLE_STRENGTH,
             invert_constant: false,
+            crash_strength: DEFAULT_CRASH_STRENGTH,
         }
     }
 }
@@ -96,6 +111,16 @@ pub struct Rumble {
     pub until: Option<Instant>,
 }
 
+/// A crash felt at the wheel: a kick to one side and a shake, both dying away.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Jolt {
+    /// -1 (kick left) to 1 (kick right).
+    pub force: f32,
+    pub shake: f32,
+    pub from: Instant,
+    pub until: Instant,
+}
+
 /// What the game asks for. One of each effect at a time.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Request {
@@ -108,6 +133,9 @@ pub struct Request {
     pub damper: f32,
     pub vibration: Option<Vibration>,
     pub rumble: Option<Rumble>,
+    pub jolt: Option<Jolt>,
+    /// No jolt starts before this.
+    pub jolt_rest: Option<Instant>,
 }
 
 impl Request {
@@ -120,6 +148,24 @@ impl Request {
         if self.rumble.is_some_and(|r| over(r.until)) {
             self.rumble = None;
         }
+        if self.jolt.is_some_and(|j| now >= j.until) {
+            self.jolt = None;
+        }
+    }
+
+    /// Start a jolt of `seconds` (at most [`JOLT_MAX`]), unless one is playing
+    /// or has only just ended.
+    pub fn start_jolt(&mut self, force: f32, shake: f32, seconds: f64, now: Instant) -> bool {
+        let force = clean(force, -1.0, 1.0);
+        let shake = clean(shake, 0.0, 1.0);
+        let asked = seconds.is_finite() && seconds > 0.0;
+        if !asked || (force == 0.0 && shake == 0.0) || self.jolt_rest.is_some_and(|at| now < at) {
+            return false;
+        }
+        let length = Duration::from_secs_f64(seconds.min(JOLT_MAX.as_secs_f64()));
+        self.jolt = Some(Jolt { force, shake, from: now, until: now + length });
+        self.jolt_rest = Some(now + length + JOLT_REST);
+        true
     }
 
     /// Whether anything is asked of a wheel.
@@ -128,11 +174,13 @@ impl Request {
             || self.spring > 0.0
             || self.damper > 0.0
             || self.vibration.is_some_and(|v| v.strength > 0.0)
+            || self.jolt.is_some()
     }
 
     pub fn clear_wheel(&mut self) {
         *self = Request {
             rumble: self.rumble,
+            jolt_rest: self.jolt_rest,
             ..Request::default()
         };
     }
@@ -193,6 +241,24 @@ pub fn wheel_output(request: &Request, strength: f32) -> WheelOutput {
         damper_stiffness: if scale > 0.0 { damper } else { 0.0 },
         vibration: vibration * scale,
         frequency,
+    }
+}
+
+/// What a wheel plays during `jolt` at `now`, in place of everything else.
+pub fn jolt_output(jolt: &Jolt, strength: f32, now: Instant) -> WheelOutput {
+    let length = jolt.until.saturating_duration_since(jolt.from).as_secs_f32();
+    let done = now.saturating_duration_since(jolt.from).as_secs_f32() / length.max(1e-3);
+    if done >= 1.0 {
+        return WheelOutput::default();
+    }
+    let total = jolt.force.abs() + jolt.shake;
+    // Full at the hit, a third of it left at the end.
+    let scale = clean(strength, 0.0, 1.0) * (1.0 - 0.67 * done) / total.max(1.0);
+    WheelOutput {
+        constant: jolt.force * scale,
+        vibration: jolt.shake * scale,
+        frequency: JOLT_FREQUENCY,
+        ..WheelOutput::default()
     }
 }
 
@@ -330,6 +396,27 @@ mod tests {
             wheel_output(&big, config.wheel_strength).constant,
             DEFAULT_WHEEL_STRENGTH
         );
+    }
+
+    #[test]
+    fn a_jolt_is_strong_short_and_cannot_be_held_on() {
+        let now = Instant::now();
+        let ms = Duration::from_millis;
+        let mut request = Request::default();
+        assert!(request.start_jolt(-1.0, 1.0, 60.0, now));
+        let jolt = request.jolt.unwrap();
+        assert_eq!(jolt.until - jolt.from, JOLT_MAX);
+        let first = jolt_output(&jolt, 0.95, now);
+        assert!(first.constant < -0.4);
+        assert!((first.constant.abs() + first.vibration - 0.95).abs() < 1e-5);
+        assert!(jolt_output(&jolt, 0.95, now + ms(300)).constant.abs() < first.constant.abs());
+        assert!(jolt_output(&jolt, 0.95, now + JOLT_MAX).is_silent());
+        // Asking again all the while changes nothing.
+        assert!(!request.start_jolt(1.0, 1.0, 0.3, now + ms(100)));
+        request.expire(now + JOLT_MAX);
+        assert!(!request.wants_wheel());
+        assert!(!request.start_jolt(1.0, 1.0, 0.3, now + JOLT_MAX));
+        assert!(request.start_jolt(1.0, 0.0, 0.3, now + JOLT_MAX + JOLT_REST));
     }
 
     #[test]

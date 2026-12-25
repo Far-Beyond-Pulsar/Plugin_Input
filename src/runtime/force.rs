@@ -47,6 +47,8 @@ static STATE: Mutex<State> = Mutex::new(State {
         damper: 0.0,
         vibration: None,
         rumble: None,
+        jolt: None,
+        jolt_rest: None,
     },
     beat: None,
     settings: ForceSettings {
@@ -55,6 +57,7 @@ static STATE: Mutex<State> = Mutex::new(State {
             wheel_strength: crate::ffb::DEFAULT_WHEEL_STRENGTH,
             rumble_strength: crate::ffb::DEFAULT_RUMBLE_STRENGTH,
             invert_constant: false,
+            crash_strength: crate::ffb::DEFAULT_CRASH_STRENGTH,
         },
         wheel_device: String::new(),
         wheels: true,
@@ -205,6 +208,7 @@ fn pass(worker: &mut Worker, devices: &mut dyn Devices, focused: bool) {
         let mut config = state.settings.config;
         if !state.settings.wheels {
             config.wheel_strength = 0.0;
+            config.crash_strength = 0.0;
         }
         if !state.settings.gamepads {
             config.rumble_strength = 0.0;

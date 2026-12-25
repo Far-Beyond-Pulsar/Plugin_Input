@@ -33,6 +33,7 @@ pub fn all() -> Vec<NativeFn> {
         set_damper(),
         set_vibration(),
         set_rumble(),
+        play_jolt(),
         stop(
             "force_feedback::stop_constant",
             "Stop Constant Force",
@@ -139,6 +140,22 @@ fn set_rumble() -> NativeFn {
             until: until(seconds),
         });
         force::request(|r| r.rumble = rumble);
+    })
+}
+
+fn play_jolt() -> NativeFn {
+    node(
+        "force_feedback::play_crash_jolt",
+        "Play Crash Jolt",
+        "Kick the wheel (`force`: -1 left, 1 right) and shake it (`shake`: 0 to 1) for `seconds`, \
+         at most 0.4, within the project's Crash Strength. A jolt asked for while one plays, or \
+         just after, is dropped.",
+    )
+    .params(["force", "shake", "seconds"])
+    .build(|amount: f64, shake: f64, seconds: f64| {
+        force::request(|r| {
+            r.start_jolt(amount as f32, shake as f32, seconds, Instant::now());
+        });
     })
 }
 

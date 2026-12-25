@@ -80,7 +80,9 @@ impl Worker {
         now: Instant,
     ) {
         let strength = gate.config.wheel_strength * gate.player;
-        let wanted = open && !wheel_output(request, strength).is_silent();
+        let crash = gate.config.crash_strength * gate.player;
+        let jolting = crash > 0.0 && request.jolt.is_some();
+        let wanted = open && (jolting || !wheel_output(request, strength).is_silent());
         if !wanted {
             self.playing_since = None;
             let Some(wheel) = self.wheel.as_mut() else {
@@ -113,7 +115,11 @@ impl Worker {
             return;
         };
         let since = *self.playing_since.get_or_insert(now);
-        let mut output = wheel_output(request, strength * ramp(since, now));
+        let mut output = match request.jolt.filter(|_| jolting) {
+            // A hit does not fade in.
+            Some(jolt) => super::jolt_output(&jolt, crash, now),
+            None => wheel_output(request, strength * ramp(since, now)),
+        };
         if gate.config.invert_constant {
             output.constant = -output.constant;
         }
@@ -346,6 +352,25 @@ mod tests {
         rig.request.constant = 1.0;
         rig.play(Duration::from_millis(50));
         assert!(rig.force() > 0.0 && rig.force() < DEFAULT_WHEEL_STRENGTH / 3.0);
+    }
+
+    #[test]
+    fn a_crash_jolt_goes_past_the_wheel_strength_at_once_and_ends() {
+        let mut rig = Rig::new();
+        rig.request.start_jolt(1.0, 0.0, 0.3, rig.now);
+        rig.play(Duration::from_millis(10));
+        assert!(rig.force() > 0.5, "{}", rig.force());
+        rig.play(SECOND);
+        assert!(!rig.request.wants_wheel());
+    }
+
+    #[test]
+    fn a_stalled_game_stops_a_jolt_too() {
+        let mut rig = Rig::new();
+        rig.request.start_jolt(1.0, 1.0, 0.4, rig.now);
+        rig.play(Duration::from_millis(10));
+        rig.run(Duration::from_millis(20), None);
+        assert_eq!(rig.force(), 0.0);
     }
 
     #[test]

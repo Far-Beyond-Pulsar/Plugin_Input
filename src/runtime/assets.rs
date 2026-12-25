@@ -22,9 +22,11 @@ pub fn set_project_root(root: Option<PathBuf>) {
 }
 
 /// The project the running game belongs to: the root set with
-/// [`set_project_root`], else `PULSAR_PROJECT_ROOT` (which Play-in-Editor
-/// sets), else the nearest project around the working directory or the
-/// executable.
+/// [`set_project_root`], else `PULSAR_PROJECT_ROOT`, else the project the
+/// engine has open (Play-in-Editor), else the nearest project around the
+/// working directory or the executable. The open project comes before the
+/// directories: an editor started from the engine's source folder, itself a
+/// project, would otherwise read that one.
 pub fn find_project_root() -> Option<PathBuf> {
     if let Some(root) = ROOT_OVERRIDE
         .lock()
@@ -34,6 +36,12 @@ pub fn find_project_root() -> Option<PathBuf> {
         return Some(root);
     }
     if let Some(root) = std::env::var_os("PULSAR_PROJECT_ROOT")
+        .map(PathBuf::from)
+        .filter(|p| engine_fs::virtual_fs::is_dir(p))
+    {
+        return Some(root);
+    }
+    if let Some(root) = engine_state::get_project_path()
         .map(PathBuf::from)
         .filter(|p| engine_fs::virtual_fs::is_dir(p))
     {

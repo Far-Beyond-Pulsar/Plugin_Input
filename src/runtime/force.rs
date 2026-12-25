@@ -100,7 +100,7 @@ pub fn requested() -> Request {
 
 /// Forget every effect (stop all, a level left, a session over).
 pub fn stop_all() {
-    state().request = Request::default();
+    state().request.clear();
 }
 
 /// The player's own strength, 0 to 1. It only lowers the project's.

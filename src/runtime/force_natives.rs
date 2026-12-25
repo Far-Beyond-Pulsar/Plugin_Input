@@ -237,6 +237,6 @@ mod tests {
 
     #[test]
     fn every_function_is_in_the_force_feedback_namespace() {
-        assert_eq!(all().len(), 16);
+        assert_eq!(all().len(), 17);
     }
 }

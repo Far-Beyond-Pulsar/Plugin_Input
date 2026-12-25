@@ -163,7 +163,12 @@ impl Request {
             return false;
         }
         let length = Duration::from_secs_f64(seconds.min(JOLT_MAX.as_secs_f64()));
-        self.jolt = Some(Jolt { force, shake, from: now, until: now + length });
+        self.jolt = Some(Jolt {
+            force,
+            shake,
+            from: now,
+            until: now + length,
+        });
         self.jolt_rest = Some(now + length + JOLT_REST);
         true
     }
@@ -175,6 +180,15 @@ impl Request {
             || self.damper > 0.0
             || self.vibration.is_some_and(|v| v.strength > 0.0)
             || self.jolt.is_some()
+    }
+
+    /// Forget every effect. The rest between jolts stays, so stopping is no
+    /// way around it.
+    pub fn clear(&mut self) {
+        *self = Request {
+            jolt_rest: self.jolt_rest,
+            ..Request::default()
+        };
     }
 
     pub fn clear_wheel(&mut self) {
@@ -246,7 +260,10 @@ pub fn wheel_output(request: &Request, strength: f32) -> WheelOutput {
 
 /// What a wheel plays during `jolt` at `now`, in place of everything else.
 pub fn jolt_output(jolt: &Jolt, strength: f32, now: Instant) -> WheelOutput {
-    let length = jolt.until.saturating_duration_since(jolt.from).as_secs_f32();
+    let length = jolt
+        .until
+        .saturating_duration_since(jolt.from)
+        .as_secs_f32();
     let done = now.saturating_duration_since(jolt.from).as_secs_f32() / length.max(1e-3);
     if done >= 1.0 {
         return WheelOutput::default();
@@ -417,6 +434,10 @@ mod tests {
         assert!(!request.wants_wheel());
         assert!(!request.start_jolt(1.0, 1.0, 0.3, now + JOLT_MAX));
         assert!(request.start_jolt(1.0, 0.0, 0.3, now + JOLT_MAX + JOLT_REST));
+        // Stopping everything does not open the way to another at once.
+        request.clear();
+        assert!(!request.wants_wheel());
+        assert!(!request.start_jolt(1.0, 0.0, 0.3, now + JOLT_MAX + JOLT_REST));
     }
 
     #[test]

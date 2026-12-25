@@ -214,7 +214,7 @@ fn force_settings(schema: NamespaceSchema) -> NamespaceSchema {
             "ffb_crash_strength",
             strength(
                 "Crash Strength",
-                "The most of the wheel motor's power a crash jolt may use, apart from Wheel                  Strength. Jolts are short, but a direct drive wheel can hurt",
+                "The most of the wheel motor's power a crash jolt may use, apart from Wheel Strength. Jolts are short, but a direct drive wheel can hurt",
                 base.crash_strength,
             ),
         )
@@ -427,6 +427,7 @@ pub(crate) mod tests {
             ("ffb_enabled", ConfigValue::Bool(false)),
             ("ffb_strength", ConfigValue::Float(0.5)),
             ("ffb_rumble_strength", ConfigValue::Float(0.2)),
+            ("ffb_crash_strength", ConfigValue::Float(0.3)),
             ("ffb_invert_constant", ConfigValue::Bool(true)),
         ] {
             let config = config();

@@ -1,0 +1,382 @@
+# Input plugin translations - fr
+
+Input.Control.Seconds: Secondes
+Input.Control.OnlyOnce: Une seule fois
+Input.Control.LongestTap: Appui bref maximal (s)
+Input.Control.Interval: Intervalle (s)
+Input.Control.Limit: "Limite (0 : aucune)"
+Input.Control.FireOnPress: Déclencher à l'appui
+Input.Control.Window: Fenêtre (s)
+Input.Control.While: Pendant
+Input.Control.Lower: Borne inférieure
+Input.Control.Upper: Borne supérieure
+Input.Control.Radial: Radiale (évaluer le stick dans son ensemble)
+Input.Control.Order: Ordre
+Input.Control.Speed: Vitesse
+Input.Control.Curve: Courbe
+Input.Control.Exponent: Exposant
+Input.Control.Minimum: Minimum
+Input.Control.Maximum: Maximum
+Input.Control.AxisX: X
+Input.Control.NegateX: Inverser X
+Input.Control.AxisY: "Y"
+Input.Control.NegateY: Inverser Y
+Input.Control.AxisZ: Z
+Input.Control.NegateZ: Inverser Z
+Input.Swizzle.Yxz: YXZ (échanger X et Y)
+Input.Swizzle.Xzy: XZY (échanger Y et Z)
+Input.Swizzle.Zyx: ZYX (échanger X et Z)
+Input.Swizzle.Yzx: YZX
+Input.Swizzle.Zxy: ZXY
+Input.Curve.Exponential: Exponentielle
+Input.Curve.Quadratic: Quadratique
+Input.Curve.Cubic: Cubique
+Input.Curve.SmoothStep: Lissage (smooth step)
+Input.Behavior.AddTrigger: Ajouter un déclencheur
+Input.Behavior.UnknownTrigger: Déclencheur inconnu
+Input.Behavior.AddModifier: Ajouter un modificateur
+Input.Behavior.UnknownModifier: Modificateur inconnu
+Input.Behavior.NewerVersion: Créé avec une version plus récente
+Input.Behavior.NotEvaluated: Il est conservé tel quel et n'est pas évalué.
+Input.Common.MissingAction: Action manquante
+Input.Common.ChooseAction: Choisir une action
+Input.Behavior.MoveEarlier: Déplacer avant
+Input.Behavior.MoveLater: Déplacer après
+Input.Common.Remove: Retirer
+Input.Action.NoTriggers: "Aucun : se déclenche à chaque image tant que l'entrée est maintenue."
+Input.Action.NoModifiers: "Aucun : la valeur passe telle que les touches la rapportent."
+Input.Action.TriggersSection: "Déclencheurs : quand l'action se déclenche"
+Input.Action.ModifiersSection: "Modificateurs : comment la valeur est transformée"
+Input.Panel.Issues: Problèmes
+Input.Fix.UseName: Utiliser `%{name}`
+Input.Fix.UseDefaultThreshold: Utiliser 0.5
+Input.Issues.NoProblems: Aucun problème détecté
+Input.Count.Errors: "%{count} erreurs"
+Input.Count.Warnings: "%{count} avertissements"
+Input.Count.Notes: "%{count} remarques"
+Input.Issues.FixAll: Tout corriger
+Input.Issues.FixAllTip: Appliquer toutes les corrections suggérées
+Input.Panel.Parts: Déclencheurs et modificateurs
+Input.Action.IdTip: L'identifiant stable par lequel les mappages désignent cette action. Cliquez pour le copier.
+Input.Count.Issues: "%{count} problèmes"
+Input.Action.IdConflict: "%{files} a le même identifiant que cette action (une copie ?). Les mappages qui utilisent l'une ou l'autre ne peuvent pas les distinguer tant que l'une n'a pas un nouvel identifiant."
+Input.Action.NewId: Donner un nouvel identifiant à cette action
+Input.Panel.Preview: Aperçu
+Input.Preview.WhatYouDo: Ce que vous faites
+Input.Preview.ActionValue: La valeur de l'action
+Input.Preview.ActionValueHint: ce que l'action lit après ses modificateurs ; la pleine hauteur vaut %{scale}
+Input.Preview.ActionDoing: Ce que fait l'action
+Input.Preview.ActionDoingHint: inactive, en accumulation ou en déclenchement
+Input.Preview.Building: "accumulation : commencée, pas encore déclenchée"
+Input.Preview.Firing: "déclenchement : les scripts reçoivent triggered"
+Input.Preview.Stopped: arrêtée avant de se déclencher
+Input.Preview.Span: de %{from} à %{to} s
+Input.Preview.Frames: (%{count} images)
+Input.Preview.TryWith: Essayer avec
+Input.Preview.SetTo: L'action est réglée sur
+Input.Preview.WhatHappens: Ce qui se passe
+Input.Preview.ScriptsHear: Ce que reçoivent les scripts
+Input.Panel.Action: Action
+Input.Action.CopyEventName: Copier le nom de l'événement
+Input.Action.DescriptionPlaceholder: À quoi sert cette action
+Input.Action.ScriptName: Nom de script
+Input.Common.Description: Description
+Input.Action.Reports: Rapporte
+Input.Action.Threshold: Seuil d'activation
+Input.Action.ConsumeInput: Consommer l'entrée
+Input.Action.ConsumeInputHint: Les touches utilisées par cette action sont masquées aux mappages de priorité inférieure tant qu'elle est active.
+Input.Action.WorksPaused: Fonctionne en pause
+Input.Action.WorksPausedHint: Continue de fonctionner quand le jeu est en pause, pour les menus.
+Input.Action.Events: Événements reçus par les scripts (chacun contient entity, value, x, y, z, elapsed, triggered_for)
+Input.Panel.UsedBy: Utilisée par
+Input.Count.Keys: "%{count} touches"
+Input.Usage.Unused: Aucun mappage n'utilise cette action
+Input.Usage.UnusedHint: Associez-la à une touche dans un mappage d'entrée et elle apparaîtra ici.
+Input.Usage.UsedByMappings: Utilisée par %{count} mappages
+Input.Panel.Actions: Actions
+Input.Actions.Search: Rechercher des actions…
+Input.Actions.Bound: "%{count} associées"
+Input.Actions.BindWithTip: Associer avec un jeu de touches
+Input.Actions.BindWith: Associer avec…
+Input.Common.OpenAction: Ouvrir l'action
+Input.Actions.New: Nouvelle
+Input.Actions.NewTip: Créer une action à côté de ce mappage
+Input.Actions.NewThatReports: Nouvelle action qui rapporte…
+Input.Actions.Empty: Aucune action dans ce projet
+Input.Actions.EmptyHint: Créez-en une avec Nouvelle ci-dessus, ou créez une Input Action depuis l'explorateur de fichiers.
+Input.Actions.NoMatch: Aucune action ne correspond
+Input.Actions.NoMatchHint: Essayez avec moins de mots.
+Input.Actions.Footer: "%{count} actions sur %{total} · double-cliquez pour associer, glissez sur une catégorie"
+Input.Fix.UpdateNote: Mettre à jour la note
+Input.Fix.ClearAction: Effacer l'action
+Input.Fix.RenameTo: Renommer en `%{name}`
+Input.Panel.Bindings: Associations
+Input.Common.CategoryName: Nom de la catégorie
+Input.Bindings.Search: Rechercher des associations…
+Input.Bindings.NoActions: Aucune action dans le projet pour l'instant
+Input.Common.NoAction: Aucune action
+Input.Common.LeaveUnassigned: Laisser cette touche non assignée
+Input.Common.NewAction: Nouvelle action…
+Input.Common.NewActionDetail: Créer un fichier d'action à côté de ce mappage
+Input.Common.ChooseKey: Choisir une touche
+Input.Bindings.DuplicateTip: Dupliquer (Ctrl+D)
+Input.Bindings.RemoveTip: Retirer (Delete)
+Input.Common.Binding: Association
+Input.Bindings.AddBindingTip: Ajouter une association à cette catégorie
+Input.Bindings.Rename: Renommer
+Input.Bindings.MoveUp: Monter
+Input.Bindings.MoveDown: Descendre
+Input.Common.DeleteCategory: Supprimer la catégorie
+Input.Bindings.NoMatch: Rien ne correspond ici
+Input.Bindings.DropHint: Déposez une action ici ou ajoutez une association
+Input.Common.Category: Catégorie
+Input.Bindings.AddCategoryTip: Ajouter une catégorie
+Input.Bindings.Empty: Rien n'est encore associé
+Input.Bindings.EmptyHint: Ajoutez une association à une catégorie, ou faites glisser une action depuis la liste de gauche. Choisissez-y une action pour obtenir des jeux de touches tout prêts comme WASD.
+Input.Panel.Details: Détails
+Input.Details.NotePlaceholder: Pourquoi cette association existe
+Input.Details.Key: Touche
+Input.Details.KeyHint: Cherchez dans la liste ou détectez la touche.
+Input.Details.ActionHint: Ce que la touche déclenche.
+Input.Details.Enabled: Activée
+Input.Details.EnabledHint: Une association désactivée est conservée mais ne fait rien.
+Input.Details.Note: Note
+Input.Details.NoTriggers: "Aucun : les déclencheurs de l'action décident. Ajoutez-en un pour que seule cette touche se comporte différemment, par exemple un double appui, ou uniquement pendant qu'une autre action est maintenue."
+Input.Details.NoModifiers: "Aucun : la valeur de la touche est transmise telle quelle à l'action. Ajoutez un swizzle pour envoyer une touche sur Y, ou une inversion pour qu'elle pousse dans l'autre sens."
+Input.Details.KeyTriggers: Déclencheurs de cette touche
+Input.Details.KeyModifiers: Modificateurs de cette touche
+Input.Details.Name: Nom
+Input.Details.CategoryHint: Les catégories ne font qu'organiser la liste ; elles n'ont aucun effet à l'exécution.
+Input.Count.Bindings: "%{count} associations"
+Input.Details.AddBinding: Ajouter une association
+Input.Details.Clear: Effacer
+Input.Details.DescriptionPlaceholder: À quoi sert ce mappage
+Input.Details.Mapping: Mappage
+Input.Details.Priority: Priorité
+Input.Details.PriorityHint: Quand des mappages se chevauchent, le plus prioritaire reçoit l'entrée en premier.
+Input.Details.Summary: "%{bindings} associations de %{actions} actions dans %{categories} catégories."
+Input.Details.SelectHint: Sélectionnez une association ou une catégorie pour la modifier. Un mappage devient actif sur un objet doté d'un composant Player Input, ou quand un script publie input::AddMapping.
+Input.Details.NothingSelected: Rien de sélectionné
+Input.Details.Note2DTo1D: "Une touche 2D pilote une action 1D : seul X est utilisé. Ajoutez un Swizzle pour utiliser Y à la place."
+Input.Details.Note2DToBool: L'action compte comme enfoncée quand le stick ou la souris dépasse son seuil, dans n'importe quelle direction.
+Input.Details.NoteXOnly: Cette touche ne pilote que X. Utilisez un swizzle pour la diriger vers Y, ou associez l'action avec un jeu de touches tout prêt depuis la liste des actions.
+Input.Mapping.Summary: "%{count} associations · priorité %{priority}"
+Input.Mapping.IdTip: L'identifiant stable par lequel un composant ou un script peut désigner ce mappage. Cliquez pour le copier.
+Input.Chooser.Search: Rechercher…
+Input.Chooser.NoMatch: Aucun résultat
+Input.KeyPicker.NoMatch: Aucune touche ne correspond
+Input.KeyPicker.Press: Appuyez sur une touche, cliquez ou actionnez une commande
+Input.KeyPicker.PressHint: Le clavier, les boutons de la souris, la molette et les manettes sont tous détectés. Escape arrête la détection.
+Input.KeyPicker.Stop: Arrêter la détection
+Input.KeyPicker.Listen: Détecter l'entrée
+Input.KeyPicker.ListenTip: Appuyez sur la touche, cliquez sur le bouton ou actionnez la commande à associer
+Input.KeyPicker.OrSearch: ou cherchez dans la liste
+Input.Toolbar.Undo: Annuler (Ctrl+Z)
+Input.Toolbar.UndoNamed: Annuler %{name} (Ctrl+Z)
+Input.Toolbar.Redo: Rétablir (Ctrl+Shift+Z)
+Input.Toolbar.RedoNamed: Rétablir %{name} (Ctrl+Shift+Z)
+Input.Toolbar.Save: Enregistrer
+Input.Toolbar.SaveTip: Enregistrer (Ctrl+S)
+Input.Toolbar.RevertTip: Abandonner les modifications non enregistrées et recharger le fichier
+Input.Status.Unreadable: Illisible
+Input.Status.SaveFailed: Échec de l'enregistrement
+Input.Status.Unsaved: Modifications non enregistrées
+Input.Status.NotOnDisk: Absent du disque
+Input.Status.Reloaded: Rechargé
+Input.Status.Saved: Enregistré
+Input.Banner.Unreadable: Impossible de lire ce fichier (%{error}). Il ne sera pas écrasé à moins que vous ne repartiez de zéro.
+Input.Banner.StartOver: Repartir de zéro
+Input.Banner.SaveFailed: "Enregistrement impossible : %{error}"
+Input.Banner.Repaired: "Réparé au chargement : %{notes}"
+Input.Banner.Dismiss: Ignorer
+Input.World.Section: Entrées
+Input.World.PlayerMapping: Mappage d'entrées du joueur
+Input.World.PlayerMappingHelp: Les touches, la souris et la manette que le Player Character écoute une fois possédé par le Player Controller.
+Input.Name.Undo.ChangeTriggers: Modifier les déclencheurs
+Input.Name.Undo.ChangeModifiers: Modifier les modificateurs
+Input.Name.Undo.FixProblem: Corriger le problème
+Input.Name.Undo.FixAllProblems: Corriger tous les problèmes
+Input.Name.Undo.NewActionId: Nouvel identifiant d'action
+Input.Name.Undo.ChangeValueType: Modifier le type de valeur
+Input.Name.Undo.RenameScriptName: Renommer le nom de script
+Input.Name.Undo.ChangeDescription: Modifier la description
+Input.Name.Undo.ChangeThreshold: Modifier le seuil
+Input.Name.Undo.ChangeConsumeInput: Modifier la consommation d'entrée
+Input.Name.Undo.ChangeTriggerWhenPaused: Modifier le déclenchement en pause
+Input.Name.Undo.ChangeNote: Modifier la note
+Input.Name.Undo.ChangeBindingTriggers: Modifier les déclencheurs de l'association
+Input.Name.Undo.ChangeBindingModifiers: Modifier les modificateurs de l'association
+Input.Name.Undo.ChangePriority: Modifier la priorité
+Input.Name.Undo.AddBinding: Ajouter une association
+Input.Name.Undo.RemoveBinding: Retirer une association
+Input.Name.Undo.DuplicateBinding: Dupliquer une association
+Input.Name.Undo.MoveBinding: Déplacer une association
+Input.Name.Undo.ChangeKey: Changer de touche
+Input.Name.Undo.ChangeAction: Changer d'action
+Input.Name.Undo.EnableOrDisableBinding: Activer ou désactiver l'association
+Input.Name.Undo.AddBindings: Ajouter des associations
+Input.Name.Undo.AddCategory: Ajouter une catégorie
+Input.Name.Undo.RenameCategory: Renommer la catégorie
+Input.Name.Undo.RemoveCategory: Retirer la catégorie
+Input.Name.Undo.MoveCategory: Déplacer la catégorie
+Input.Name.Undo.StartOver: Repartir de zéro
+Input.Name.ValueType.DigitalOnOff: Numérique (activé / désactivé)
+Input.Name.ValueType.Axis1DNumber: Axe 1D (nombre)
+Input.Name.ValueType.Axis2DXY: Axe 2D (X, Y)
+Input.Name.ValueType.Axis3DXYZ: Axe 3D (X, Y, Z)
+Input.Name.ValueType.PressedOrNotJumpFireInteract: Enfoncé ou non. Sauter, tirer, interagir.
+Input.Name.ValueType.ASingleNumberATriggerPullZoomThrottle: Un seul nombre. Pression de gâchette, zoom, accélérateur.
+Input.Name.ValueType.TwoNumbersMovementAndLook: Deux nombres. Déplacement et regard.
+Input.Name.ValueType.ThreeNumbersFlyingADirectionInSpace: Trois nombres. Vol, une direction dans l'espace.
+Input.Name.Trigger.Down: Enfoncé
+Input.Name.Trigger.Pressed: Appui
+Input.Name.Trigger.Released: Relâchement
+Input.Name.Trigger.Hold: Maintien
+Input.Name.Trigger.HoldAndRelease: Maintien puis relâchement
+Input.Name.Trigger.Tap: Appui bref
+Input.Name.Trigger.Pulse: Impulsion
+Input.Name.Trigger.DoubleTap: Double appui
+Input.Name.Trigger.Chorded: Combiné
+Input.Name.Trigger.FiresEveryFrameTheInputIsHeld: Se déclenche à chaque image tant que l'entrée est maintenue.
+Input.Name.Trigger.FiresOnceWhenTheInputGoesDown: Se déclenche une fois quand l'entrée est enfoncée.
+Input.Name.Trigger.FiresOnceWhenTheInputComesUp: Se déclenche une fois quand l'entrée est relâchée.
+Input.Name.Trigger.FiresOnceTheInputHasBeenHeldLongEnough: Se déclenche une fois que l'entrée a été maintenue assez longtemps.
+Input.Name.Trigger.FiresOnReleaseIfItWasHeldLongEnough: Se déclenche au relâchement, si elle a été maintenue assez longtemps.
+Input.Name.Trigger.FiresOnReleaseIfItWasAQuickPress: Se déclenche au relâchement, si l'appui a été bref.
+Input.Name.Trigger.FiresRepeatedlyAtAnIntervalWhileHeld: Se déclenche de façon répétée à intervalles tant qu'elle est maintenue.
+Input.Name.Trigger.FiresOnAQuickSecondPress: Se déclenche sur un second appui rapide.
+Input.Name.Trigger.OnlyFiresWhileAnotherActionIsFiring: Ne se déclenche que pendant qu'une autre action se déclenche.
+Input.Name.Modifier.DeadZone: Zone morte
+Input.Name.Modifier.Scale: Échelle
+Input.Name.Modifier.Negate: Inverser
+Input.Name.Modifier.Swizzle: Swizzle
+Input.Name.Modifier.Smooth: Lisser
+Input.Name.Modifier.ResponseCurve: Courbe de réponse
+Input.Name.Modifier.Clamp: Borner
+Input.Name.Modifier.IgnoreSmallValuesSuchAsStickDrift: Ignorer les petites valeurs comme la dérive du stick.
+Input.Name.Modifier.MultiplyEachComponentEGForSensitivity: Multiplier chaque composante, p. ex. pour la sensibilité.
+Input.Name.Modifier.FlipTheSignOfChosenComponents: Inverser le signe des composantes choisies.
+Input.Name.Modifier.ReorderComponentsEGSendAKeySXToY: Réordonner les composantes, p. ex. envoyer le X d'une touche sur Y.
+Input.Name.Modifier.EaseTowardTheTargetInsteadOfJumping: Tendre progressivement vers la cible au lieu de sauter.
+Input.Name.Modifier.MakeSmallMovementsFiner: Affiner les petits mouvements.
+Input.Name.Modifier.KeepEachComponentWithinARange: Garder chaque composante dans une plage.
+Input.Name.Curve.Exponential: Exponentielle
+Input.Name.Curve.Quadratic: Quadratique
+Input.Name.Curve.Cubic: Cubique
+Input.Name.Curve.SmoothStep: Lissage (smooth step)
+Input.Name.Device.Keyboard: Clavier
+Input.Name.Device.Mouse: Souris
+Input.Name.Device.Gamepad: Manette
+Input.Name.Device.Button: Bouton
+Input.Name.Device.1DAxis: Axe 1D
+Input.Name.Device.2DAxis: Axe 2D
+Input.Name.Preview.SlowPush: Poussée lente
+Input.Name.Preview.AKeyPressedAndReleasedAfter01Seconds: Une touche enfoncée puis relâchée après 0,1 seconde
+Input.Name.Preview.AKeyHeldForASecond: Une touche maintenue une seconde
+Input.Name.Preview.TwoTaps015SecondsApart: Deux appuis brefs à 0,15 seconde d'intervalle
+Input.Name.Preview.ATriggerPulledFromRestToFullOverASecondAndAHalf: Une gâchette tirée du repos à fond en une seconde et demie
+Input.Name.Preview.YouPressSpaceAt02SAndLetGo01SLater: Vous appuyez sur Space à 0,2 s et relâchez 0,1 s plus tard.
+Input.Name.Preview.YouPressSpaceAt02SAndHoldItUntil12S: Vous appuyez sur Space à 0,2 s et maintenez jusqu'à 1,2 s.
+Input.Name.Preview.YouTapSpaceTwiceAt02SAndAgainAt045S: "Vous appuyez deux fois sur Space : à 0,2 s, puis à 0,45 s."
+Input.Name.Preview.RightTrigger0To1: Gâchette droite, de 0 à 1
+Input.Name.Preview.RampStory: Vous tirez lentement la gâchette droite, du repos à 0,2 s jusqu'à fond à 1,7 s.
+Input.Name.Preview.SpaceKey: Barre d'espace, enfoncée ou relâchée
+Input.Mapping.SaveFirst: Enregistrez d'abord le mappage pour que l'action ait un emplacement
+Input.Mapping.NoFolder: Le mappage n'est pas dans un dossier
+Input.Summary.HoldOnce: Maintenir %{seconds}s, une fois
+Input.Summary.Hold: Maintenir %{seconds}s
+Input.Summary.HoldRelease: Maintenir %{seconds}s, puis relâcher
+Input.Summary.Tap: Appui bref en moins de %{seconds}s
+Input.Summary.Pulse: Impulsion toutes les %{seconds}s
+Input.Summary.PulseTimes: Impulsion toutes les %{seconds}s, %{count} fois
+Input.Summary.DoubleTap: Double appui en moins de %{seconds}s
+Input.Summary.DeadZone: Zone morte de %{lower} à %{upper}
+Input.Summary.Scale: Échelle %{x}, %{y}, %{z}
+Input.Summary.NegateNothing: Ne rien inverser
+Input.Summary.Negate: Inverser %{axes}
+Input.Summary.Swizzle: Swizzle %{order}
+Input.Summary.Smooth: Lissage, vitesse %{speed}
+Input.Summary.CurveExponent: Courbe, exposant %{exponent}
+Input.Summary.Curve: Courbe, %{curve}
+Input.Summary.Clamp: Borner de %{min} à %{max}
+Input.Check.Category: Catégorie
+Input.Check.CategoryNoName: Une catégorie n'a pas de nom
+Input.Check.CategoryTwice: Deux catégories s'appellent `%{name}`
+Input.Check.UnboundEntry: Entrée non associée
+Input.Check.NoKey: Aucune touche n'est choisie, cette entrée ne se déclenche donc jamais
+Input.Check.UnknownKey: "`%{key}` n'est pas une touche connue de cette version (créée avec une version plus récente, ou mal saisie)"
+Input.Check.NoAction: Aucune action n'est choisie, cette touche ne fait donc rien
+Input.Check.SharedId: Deux fichiers d'action partagent l'identifiant de cette action (fichier copié), impossible de savoir lequel utiliser
+Input.Check.ItWas: " (c'était `%{path}`)"
+Input.Check.ActionMissing: L'action déclenchée par cette touche est introuvable%{was}
+Input.Check.Moved: "`%{name}` a été déplacé vers `%{path}` ; l'emplacement noté dans le fichier est périmé"
+Input.Check.BoundTwice: Cette touche est associée plusieurs fois à la même action
+Input.Check.UnknownAction: une action inconnue
+Input.Check.AlsoDrives: "%{key} pilote aussi %{action} ; les deux se déclenchent ensemble sauf si l'une consomme la touche ou a un déclencheur qui les distingue"
+Input.Check.ChordNoAction: Une combinaison sur `%{name}` n'a aucune action choisie
+Input.Check.ChordSelf: "`%{name}` ne peut pas être combinée avec elle-même"
+Input.Check.ChordMissing: L'action combinée avec `%{name}` est introuvable
+Input.Check.Only1D: "Une touche 2D pilote une action 1D : seul X est utilisé. Ajoutez un Swizzle pour utiliser Y à la place."
+Input.Check.AnyDirection: L'action compte comme enfoncée quand le stick ou la souris dépasse le seuil, dans n'importe quelle direction.
+Input.Check.OnlyX: Cette touche ne pilote que X. Utilisez `Add direction keys`, ou un Swizzle, pour la diriger ailleurs.
+Input.Check.ScriptName: Nom de script
+Input.Check.BadName: "`%{name}` ne peut pas être un nom d'événement : utilisez des lettres, des chiffres et des tirets bas, sans commencer par un chiffre"
+Input.Check.NameClash: "`%{path}` s'appelle aussi `%{name}`, les scripts ne peuvent donc pas distinguer leurs événements. Donnez à l'une un autre nom de script."
+Input.Check.Threshold: Seuil d'activation
+Input.Check.ThresholdZero: À 0, l'action compte comme enfoncée même au repos
+Input.Check.SameTrigger: Il y a plusieurs déclencheurs %{kind}
+Input.Check.ZeroHold: Un maintien de 0 seconde équivaut à Enfoncé
+Input.Check.ZeroTap: Un appui bref de 0 seconde ne peut jamais se produire
+Input.Check.ZeroPulse: Une impulsion exige un intervalle supérieur à 0 (elle est limitée à une image)
+Input.Check.ZeroDoubleTap: Un double appui exige une fenêtre supérieure à 0
+Input.Check.NoChord: Aucune action n'est choisie pour la combinaison
+Input.Check.SelfChord: Une action ne peut pas être combinée avec elle-même
+Input.Check.ChordGone: L'action combinée est introuvable
+Input.Check.Newer: Fonctionnalités plus récentes
+Input.Check.NewerNote: "Créé avec une version plus récente : conservé tel quel, mais non évalué"
+Input.Check.DeadZone: Zone morte
+Input.Check.Clamp: Borner
+Input.Check.Smooth: Lisser
+Input.Check.Bounds: La borne inférieure doit être en dessous de la supérieure
+Input.Check.MinMax: Le minimum est supérieur au maximum
+Input.Check.ZeroSpeed: Une vitesse de 0 ne bouge jamais
+Input.Describe.Once: une fois
+Input.Describe.Times: "%{count} fois distinctes"
+Input.Describe.Fires: Elle se déclenche %{runs}, pendant %{frames} images au total, à partir de %{start} s.
+Input.Describe.Canceled: "Elle ne se déclenche jamais : l'accumulation a commencé, puis l'entrée s'est arrêtée trop tôt."
+Input.Describe.Never: Elle ne se déclenche jamais avec cette entrée.
+Input.Describe.Down: se déclenche à chaque image tant que l'entrée est maintenue
+Input.Describe.Pressed: se déclenche une fois, dès que l'entrée est enfoncée
+Input.Describe.Released: se déclenche une fois, quand l'entrée est relâchée
+Input.Describe.HoldOnce: se déclenche après un maintien de %{seconds} s, une fois
+Input.Describe.HoldRepeat: se déclenche après un maintien de %{seconds} s, puis continue
+Input.Describe.HoldRelease: se déclenche au relâchement, si maintenue au moins %{seconds} s
+Input.Describe.Tap: se déclenche au relâchement, si maintenue au plus %{seconds} s
+Input.Describe.Pulse: tant qu'elle est maintenue, se déclenche toutes les %{seconds} s
+Input.Describe.UpTo: ", jusqu'à %{count} fois"
+Input.Describe.OnPress: " (et immédiatement à l'appui)"
+Input.Describe.DoubleTap: se déclenche sur un second appui dans les %{seconds} s suivant le premier
+Input.Describe.Chorded: uniquement pendant qu'une autre action se déclenche (non testé ici)
+Input.Describe.NoTriggers: Se déclenche à chaque image tant que l'entrée est maintenue (aucun déclencheur).
+Input.Describe.Or: "Ou : %{trigger}."
+Input.Describe.Reshapes: "Transforme d'abord la valeur : %{modifier}."
+Input.Describe.PressedPast: Compte comme enfoncé au-delà de %{value}.
+
+# Property categories (keyed by the English text)
+"Input": "Entrée"
+
+# Settings text (keyed by the English text)
+"Default Player Input Mapping": "Mappage d'entrées par défaut du joueur"
+"Game Controllers": "Manettes de jeu"
+"Stick Direction Threshold": "Seuil de direction du stick"
+"Player": "Joueur"
+"Devices": "Périphériques"
+"The input mapping (.inputmap, a project path) the player gets in a level whose World Settings name none. Empty: such a level gives the player no input": "Le mappage d'entrées (.inputmap, un chemin du projet) que reçoit le joueur dans un niveau dont les paramètres du monde n'en désignent aucun. Vide : un tel niveau ne donne aucune entrée au joueur"
+"Game controllers are read. Off, only the keyboard and mouse count": "Les manettes de jeu sont lues. Désactivé, seuls le clavier et la souris comptent"
+"How far a stick must be pushed for its Up, Down, Left and Right buttons to read as pressed": "Amplitude à donner à un stick pour que ses boutons Haut, Bas, Gauche et Droite soient lus comme enfoncés"
+"How the game reads its devices": "Comment le jeu lit ses périphériques"
+"Input Action Editor": "Éditeur d'Input Action"
+"Input Mapping Editor": "Éditeur d'Input Mapping"
+"Input actions and mappings for keyboards, mice and controllers, and the editors for them": "Actions et mappages d'entrée pour claviers, souris et manettes, et leurs éditeurs"
+"Input Action": "Input Action"
+"Input Mapping": "Input Mapping"

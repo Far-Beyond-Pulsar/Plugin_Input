@@ -58,8 +58,8 @@ impl SettingsPanel {
         .small()
         .tooltip(format!(
             "{}\n{}",
-            value_type.label(),
-            value_type.description()
+            crate::names::shown(value_type.label()),
+            crate::names::shown(value_type.description())
         ))
         .on_click(cx.listener(move |this, _, _, cx| {
             this.ctx

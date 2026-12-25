@@ -63,18 +63,18 @@ use plugin_editor_api::*;
 #[cfg(feature = "editor")]
 use ui::dock::PanelView;
 
-#[cfg(feature = "editor")]
 rust_i18n::i18n!("locales", fallback = "en");
 
 #[cfg(feature = "editor")]
 mod editor;
+pub mod event_source;
 mod examples;
 #[cfg(feature = "editor")]
 mod file_types;
-pub mod event_source;
 pub mod keys;
 pub mod library;
 pub mod model;
+mod names;
 pub mod preview;
 pub mod registrations;
 pub mod runtime;
@@ -95,10 +95,10 @@ impl EditorPlugin for InputPlugin {
     fn metadata(&self) -> PluginMetadata {
         PluginMetadata {
             id: PluginId::new("com.pulsar.input"),
-            name: "Input".into(),
+            name: "Input".to_string(),
             version: "0.1.0".into(),
             author: "Pulsar Team".into(),
-            description: "Input actions and mappings for keyboards, mice and controllers, and the editors for them".into(),
+            description: "Input actions and mappings for keyboards, mice and controllers, and the editors for them".to_string(),
         }
     }
 
@@ -110,12 +110,12 @@ impl EditorPlugin for InputPlugin {
         vec![
             EditorMetadata {
                 id: EditorId::new(editor::ACTION_EDITOR_ID),
-                display_name: "Input Action Editor".into(),
+                display_name: "Input Action Editor".to_string(),
                 supported_file_types: vec![FileTypeId::new(file_types::ACTION_ID)],
             },
             EditorMetadata {
                 id: EditorId::new(editor::MAPPING_EDITOR_ID),
-                display_name: "Input Mapping Editor".into(),
+                display_name: "Input Mapping Editor".to_string(),
                 supported_file_types: vec![FileTypeId::new(file_types::MAPPING_ID)],
             },
         ]
@@ -290,6 +290,9 @@ pulsar_plugins::installed!("pulsar-plugin.toml", build);
 /// Everything the plugin registers (runtime always, editor with the `editor`
 /// feature).
 pub fn build(p: &mut pulsar_plugins::PluginBuilder) {
+    // The property categories, translated where shown (`locales/`).
+    #[cfg(feature = "editor")]
+    pulsar_plugins::translations!(p);
     // The icon the editor shows beside this plugin (Extensions window).
     #[cfg(feature = "editor")]
     p.add(pulsar_plugins::PluginIcon {

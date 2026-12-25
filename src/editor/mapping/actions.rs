@@ -247,8 +247,9 @@ impl Render for ActionsPanel {
                     let mut menu = menu.label(t!("Input.Actions.NewThatReports").to_string());
                     for value_type in ValueType::ALL {
                         let ctx = ctx.clone();
-                        menu = menu.menu_handler(value_type.label(), move |_, cx| {
-                            match ctx.create_action("NewAction", value_type, cx) {
+                        menu = menu.menu_handler(
+                            crate::names::shown(value_type.label()),
+                            move |_, cx| match ctx.create_action("NewAction", value_type, cx) {
                                 Ok(reference) => {
                                     let category = ctx.target_category(cx);
                                     ctx.add_binding(category, None, "", Some(reference), cx);
@@ -256,8 +257,8 @@ impl Render for ActionsPanel {
                                 Err(error) => {
                                     tracing::warn!("input: couldn't make an action: {error}")
                                 }
-                            }
-                        });
+                            },
+                        );
                     }
                     menu
                 }

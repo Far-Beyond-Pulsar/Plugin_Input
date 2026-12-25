@@ -232,11 +232,11 @@ impl MapCtx {
         let doc = self.doc.read(cx);
         let mapping_path = doc
             .path()
-            .ok_or("Save the mapping first so the action has somewhere to go")?
+            .ok_or_else(|| t!("Input.Mapping.SaveFirst").into_owned())?
             .to_path_buf();
         let dir = mapping_path
             .parent()
-            .ok_or("The mapping isn't in a folder")?
+            .ok_or_else(|| t!("Input.Mapping.NoFolder").into_owned())?
             .to_path_buf();
         let stem = crate::model::action::to_identifier(name);
         let mut path = dir.join(format!("{stem}.{}", crate::model::action::ACTION_EXTENSION));

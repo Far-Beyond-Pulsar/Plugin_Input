@@ -6,6 +6,7 @@
 //! editor draws the result as a timeline, so a hold time or a dead zone can
 //! be judged by looking at it.
 
+use rust_i18n::t;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -223,18 +224,21 @@ pub fn verdict(samples: &[Sample]) -> String {
     if let Some(first) = fired.first() {
         let frames: usize = fired.iter().map(|e| e.frames).sum();
         let runs = if fired.len() == 1 {
-            "once".to_string()
+            t!("Input.Describe.Once").into_owned()
         } else {
-            format!("{} separate times", fired.len())
+            t!("Input.Describe.Times", count = fired.len()).into_owned()
         };
-        format!(
-            "It fires {runs}, for {frames} frames in all, starting at {:.2} s.",
-            first.from
+        t!(
+            "Input.Describe.Fires",
+            runs = runs,
+            frames = frames,
+            start = format!("{:.2}", first.from)
         )
+        .into_owned()
     } else if entries.iter().any(|e| e.phase == Phase::Canceled) {
-        "It never fires: it started to build up, then the input stopped too soon.".to_string()
+        t!("Input.Describe.Canceled").into_owned()
     } else {
-        "It never fires with this input.".to_string()
+        t!("Input.Describe.Never").into_owned()
     }
 }
 
@@ -245,70 +249,74 @@ pub fn describe(action: &ActionAsset) -> Vec<String> {
     let triggers: Vec<String> = action
         .known_triggers()
         .map(|t| match t {
-            Trigger::Down => "fires every frame the input is held".to_string(),
-            Trigger::Pressed => "fires once, the moment the input goes down".to_string(),
-            Trigger::Released => "fires once, when the input comes up".to_string(),
-            Trigger::Hold { seconds, once } => format!(
-                "fires after the input has been held {seconds:.2} s{}",
+            Trigger::Down => t!("Input.Describe.Down").into_owned(),
+            Trigger::Pressed => t!("Input.Describe.Pressed").into_owned(),
+            Trigger::Released => t!("Input.Describe.Released").into_owned(),
+            Trigger::Hold { seconds, once } => {
+                let seconds = format!("{seconds:.2}");
                 if *once {
-                    ", once"
+                    t!("Input.Describe.HoldOnce", seconds = seconds).into_owned()
                 } else {
-                    ", and keeps firing"
+                    t!("Input.Describe.HoldRepeat", seconds = seconds).into_owned()
                 }
-            ),
-            Trigger::HoldAndRelease { seconds } => {
-                format!("fires on release, if it was held at least {seconds:.2} s")
             }
+            Trigger::HoldAndRelease { seconds } => t!(
+                "Input.Describe.HoldRelease",
+                seconds = format!("{seconds:.2}")
+            )
+            .into_owned(),
             Trigger::Tap { max_seconds } => {
-                format!("fires on release, if it was held no longer than {max_seconds:.2} s")
+                t!("Input.Describe.Tap", seconds = format!("{max_seconds:.2}")).into_owned()
             }
             Trigger::Pulse {
                 interval,
                 limit,
                 on_start,
-            } => format!(
-                "while held, fires every {interval:.2} s{}{}",
+            } => {
+                let mut line =
+                    t!("Input.Describe.Pulse", seconds = format!("{interval:.2}")).into_owned();
                 if *limit > 0 {
-                    format!(", up to {limit} times")
-                } else {
-                    String::new()
-                },
-                if *on_start {
-                    " (and at once on press)"
-                } else {
-                    ""
+                    line.push_str(&t!("Input.Describe.UpTo", count = limit));
                 }
-            ),
+                if *on_start {
+                    line.push_str(&t!("Input.Describe.OnPress"));
+                }
+                line
+            }
             Trigger::DoubleTap { window } => {
-                format!("fires on a second press within {window:.2} s of the first")
+                t!("Input.Describe.DoubleTap", seconds = format!("{window:.2}")).into_owned()
             }
-            Trigger::Chorded { .. } => {
-                "only while another action is firing (not tried here)".to_string()
-            }
+            Trigger::Chorded { .. } => t!("Input.Describe.Chorded").into_owned(),
         })
         .collect();
     if triggers.is_empty() {
-        lines.push("Fires every frame the input is held (it has no triggers).".to_string());
+        lines.push(t!("Input.Describe.NoTriggers").into_owned());
     } else {
-        for (i, t) in triggers.iter().enumerate() {
-            let mut t = t.clone();
-            if let Some(first) = t.get_mut(0..1) {
-                first.make_ascii_uppercase();
-            }
+        for (i, trigger) in triggers.iter().enumerate() {
             lines.push(if i == 0 {
-                format!("{t}.")
+                let mut first = trigger.chars();
+                let capital: String = first
+                    .next()
+                    .into_iter()
+                    .flat_map(char::to_uppercase)
+                    .chain(first)
+                    .collect();
+                format!("{capital}.")
             } else {
-                format!("Or: {}.", t.to_lowercase())
+                t!("Input.Describe.Or", trigger = trigger).into_owned()
             });
         }
     }
     for m in action.known_modifiers() {
-        lines.push(format!("Reshapes the value first: {}.", m.summary()));
+        lines.push(t!("Input.Describe.Reshapes", modifier = m.summary()).into_owned());
     }
-    lines.push(format!(
-        "Counts as pressed past {:.2}.",
-        action.actuation_threshold
-    ));
+    lines.push(
+        t!(
+            "Input.Describe.PressedPast",
+            value = format!("{:.2}", action.actuation_threshold)
+        )
+        .into_owned(),
+    );
     lines
 }
 

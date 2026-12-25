@@ -230,7 +230,7 @@ impl ActionEditor {
                     .bg(theme.background)
                     .text_xs()
                     .text_color(theme.muted_foreground)
-                    .child(asset.value_type.label()),
+                    .child(crate::names::shown(asset.value_type.label())),
             )
             .child(
                 Button::new("action-id")

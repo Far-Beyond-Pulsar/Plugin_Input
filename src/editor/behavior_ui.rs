@@ -617,9 +617,9 @@ pub fn behavior_list<V: 'static, T: Behavior>(
     for (index, item) in items.iter().enumerate() {
         let (title, summary, description, controls, known) = match item {
             Tolerant::Known(t) => (
-                t.title().to_string(),
+                crate::names::shown(t.title()),
                 t.summary(),
-                t.description().to_string(),
+                crate::names::shown(t.description()),
                 t.controls(),
                 true,
             ),
@@ -909,7 +909,7 @@ pub fn behavior_list<V: 'static, T: Behavior>(
             let mut menu = menu;
             for (title, _description, item) in catalog.clone() {
                 let (m, entity) = (m.clone(), add_entity.clone());
-                menu = menu.menu_handler(title, move |_, cx| {
+                menu = menu.menu_handler(crate::names::shown(title), move |_, cx| {
                     let item = item.clone();
                     entity.update(cx, |this, cx| {
                         let mut list = (m.get)(this, cx);

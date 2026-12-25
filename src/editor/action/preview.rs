@@ -161,9 +161,9 @@ impl Render for PreviewPanel {
 
         let patterns = h_flex().gap_1().flex_wrap().children(Pattern::ALL.map(|p| {
             let button = Button::new(SharedString::from(format!("preview-{}", p.label())))
-                .label(p.label())
+                .label(crate::names::shown(p.label()))
                 .small()
-                .tooltip(p.description())
+                .tooltip(crate::names::shown(p.description()))
                 .on_click(cx.listener(move |this, _, _, cx| {
                     this.pattern = p;
                     cx.notify();
@@ -228,7 +228,7 @@ impl Render for PreviewPanel {
             .gap_3()
             .child(lane(
                 t!("Input.Preview.WhatYouDo").to_string(),
-                self.pattern.device().to_string(),
+                crate::names::shown(self.pattern.device()),
                 seconds,
                 move |bounds, window| {
                     for s in input_samples.iter() {
@@ -372,7 +372,7 @@ impl Render for PreviewPanel {
                         div()
                             .text_sm()
                             .text_color(theme.foreground)
-                            .child(self.pattern.story()),
+                            .child(crate::names::shown(self.pattern.story())),
                     ),
             )
             .child(

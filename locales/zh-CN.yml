@@ -1,0 +1,382 @@
+# Input plugin translations - zh-CN
+
+Input.Control.Seconds: 秒数
+Input.Control.OnlyOnce: 仅一次
+Input.Control.LongestTap: 最长点按时间 (秒)
+Input.Control.Interval: 间隔 (秒)
+Input.Control.Limit: 次数上限 (0：无)
+Input.Control.FireOnPress: 按下时触发
+Input.Control.Window: 时间窗口 (秒)
+Input.Control.While: 条件
+Input.Control.Lower: 下限
+Input.Control.Upper: 上限
+Input.Control.Radial: 径向 (将摇杆作为整体判定)
+Input.Control.Order: 顺序
+Input.Control.Speed: 速度
+Input.Control.Curve: 曲线
+Input.Control.Exponent: 指数
+Input.Control.Minimum: 最小值
+Input.Control.Maximum: 最大值
+Input.Control.AxisX: X
+Input.Control.NegateX: 取反 X
+Input.Control.AxisY: "Y"
+Input.Control.NegateY: 取反 Y
+Input.Control.AxisZ: Z
+Input.Control.NegateZ: 取反 Z
+Input.Swizzle.Yxz: YXZ (交换 X 和 Y)
+Input.Swizzle.Xzy: XZY (交换 Y 和 Z)
+Input.Swizzle.Zyx: ZYX (交换 X 和 Z)
+Input.Swizzle.Yzx: YZX
+Input.Swizzle.Zxy: ZXY
+Input.Curve.Exponential: 指数
+Input.Curve.Quadratic: 二次
+Input.Curve.Cubic: 三次
+Input.Curve.SmoothStep: 平滑阶跃
+Input.Behavior.AddTrigger: 添加触发器
+Input.Behavior.UnknownTrigger: 未知触发器
+Input.Behavior.AddModifier: 添加修改器
+Input.Behavior.UnknownModifier: 未知修改器
+Input.Behavior.NewerVersion: 由更新版本创建
+Input.Behavior.NotEvaluated: 按原样保留，不参与计算。
+Input.Common.MissingAction: 缺少动作
+Input.Common.ChooseAction: 选择动作
+Input.Behavior.MoveEarlier: 前移
+Input.Behavior.MoveLater: 后移
+Input.Common.Remove: 移除
+Input.Action.NoTriggers: 无：只要输入保持按住，每帧都触发。
+Input.Action.NoModifiers: 无：按键报告的值原样传递。
+Input.Action.TriggersSection: 触发器：何时触发
+Input.Action.ModifiersSection: 修改器：如何处理数值
+Input.Panel.Issues: 问题
+Input.Fix.UseName: 使用 `%{name}`
+Input.Fix.UseDefaultThreshold: 使用 0.5
+Input.Issues.NoProblems: 未发现问题
+Input.Count.Errors: "%{count} 个错误"
+Input.Count.Warnings: "%{count} 个警告"
+Input.Count.Notes: "%{count} 条提示"
+Input.Issues.FixAll: 全部修复
+Input.Issues.FixAllTip: 应用所有建议的修复
+Input.Panel.Parts: 触发器和修改器
+Input.Action.IdTip: 映射引用此动作所用的固定 ID。点击复制。
+Input.Count.Issues: "%{count} 个问题"
+Input.Action.IdConflict: "%{files} 与此动作的 ID 相同 (是副本吗？)。在其中一个获得新 ID 之前，使用它们的映射无法区分两者。"
+Input.Action.NewId: 为此动作分配新 ID
+Input.Panel.Preview: 预览
+Input.Preview.WhatYouDo: 你的操作
+Input.Preview.ActionValue: 动作的值
+Input.Preview.ActionValueHint: 动作经修改器处理后读取到的值；满高度为 %{scale}
+Input.Preview.ActionDoing: 动作的状态
+Input.Preview.ActionDoingHint: 空闲、蓄积中或触发中
+Input.Preview.Building: 蓄积中：已开始，尚未触发
+Input.Preview.Firing: 触发中：脚本会收到 triggered
+Input.Preview.Stopped: 在触发前停止
+Input.Preview.Span: "%{from} 至 %{to} 秒"
+Input.Preview.Frames: (%{count} 帧)
+Input.Preview.TryWith: 试用输入
+Input.Preview.SetTo: 动作被设置为
+Input.Preview.WhatHappens: 发生了什么
+Input.Preview.ScriptsHear: 脚本收到什么
+Input.Panel.Action: 动作
+Input.Action.CopyEventName: 复制事件名称
+Input.Action.DescriptionPlaceholder: 此动作的用途
+Input.Action.ScriptName: 脚本名称
+Input.Common.Description: 描述
+Input.Action.Reports: 报告
+Input.Action.Threshold: 触发阈值
+Input.Action.ConsumeInput: 消耗输入
+Input.Action.ConsumeInputHint: 此动作激活时，它使用的按键对优先级较低的映射不可见。
+Input.Action.WorksPaused: 暂停时可用
+Input.Action.WorksPausedHint: 游戏暂停时仍然有效，适用于菜单。
+Input.Action.Events: 脚本收到的事件 (每个都携带 entity, value, x, y, z, elapsed, triggered_for)
+Input.Panel.UsedBy: 使用方
+Input.Count.Keys: "%{count} 个按键"
+Input.Usage.Unused: 没有映射使用此动作
+Input.Usage.UnusedHint: 在输入映射中将它绑定到按键后，就会显示在这里。
+Input.Usage.UsedByMappings: 被 %{count} 个映射使用
+Input.Panel.Actions: 动作
+Input.Actions.Search: 搜索动作…
+Input.Actions.Bound: 已绑定 %{count} 个
+Input.Actions.BindWithTip: 用一组按键绑定
+Input.Actions.BindWith: 绑定方式…
+Input.Common.OpenAction: 打开动作
+Input.Actions.New: 新建
+Input.Actions.NewTip: 在此映射旁创建动作
+Input.Actions.NewThatReports: 新建报告类型为…的动作
+Input.Actions.Empty: 此项目中没有动作
+Input.Actions.EmptyHint: 用上方的“新建”创建一个，或在文件浏览器中创建 Input Action。
+Input.Actions.NoMatch: 没有匹配的动作
+Input.Actions.NoMatchHint: 请尝试减少搜索词。
+Input.Actions.Footer: "%{count} / %{total} 个动作 · 双击绑定，拖到类别上"
+Input.Fix.UpdateNote: 更新备注
+Input.Fix.ClearAction: 清除动作
+Input.Fix.RenameTo: 重命名为 `%{name}`
+Input.Panel.Bindings: 绑定
+Input.Common.CategoryName: 类别名称
+Input.Bindings.Search: 搜索绑定…
+Input.Bindings.NoActions: 项目中还没有动作
+Input.Common.NoAction: 无动作
+Input.Common.LeaveUnassigned: 保持此按键未分配
+Input.Common.NewAction: 新建动作…
+Input.Common.NewActionDetail: 在此映射旁创建动作文件
+Input.Common.ChooseKey: 选择按键
+Input.Bindings.DuplicateTip: 复制 (Ctrl+D)
+Input.Bindings.RemoveTip: 移除 (Delete)
+Input.Common.Binding: 绑定
+Input.Bindings.AddBindingTip: 向此类别添加绑定
+Input.Bindings.Rename: 重命名
+Input.Bindings.MoveUp: 上移
+Input.Bindings.MoveDown: 下移
+Input.Common.DeleteCategory: 删除类别
+Input.Bindings.NoMatch: 这里没有匹配项
+Input.Bindings.DropHint: 将动作拖到此处，或添加绑定
+Input.Common.Category: 类别
+Input.Bindings.AddCategoryTip: 添加类别
+Input.Bindings.Empty: 尚未绑定任何内容
+Input.Bindings.EmptyHint: 向类别添加绑定，或从左侧列表拖入动作。在列表中选择动作可使用现成的按键组，例如 WASD。
+Input.Panel.Details: 详细信息
+Input.Details.NotePlaceholder: 此绑定存在的原因
+Input.Details.Key: 按键
+Input.Details.KeyHint: 搜索列表，或监听按键。
+Input.Details.ActionHint: 该按键触发的内容。
+Input.Details.Enabled: 启用
+Input.Details.EnabledHint: 禁用的绑定会保留，但不起作用。
+Input.Details.Note: 备注
+Input.Details.NoTriggers: 无：由动作自身的触发器决定。添加一个可让仅此按键有不同行为，例如双击，或仅在另一动作按住时生效。
+Input.Details.NoModifiers: 无：按键的值原样传给动作。添加分量重排可将按键送到 Y，添加取反可使其反向作用。
+Input.Details.KeyTriggers: 此按键的触发器
+Input.Details.KeyModifiers: 此按键的修改器
+Input.Details.Name: 名称
+Input.Details.CategoryHint: 类别仅用于整理列表，在运行时没有任何意义。
+Input.Count.Bindings: "%{count} 个绑定"
+Input.Details.AddBinding: 添加绑定
+Input.Details.Clear: 清除
+Input.Details.DescriptionPlaceholder: 此映射的用途
+Input.Details.Mapping: 映射
+Input.Details.Priority: 优先级
+Input.Details.PriorityHint: 映射重叠时，优先级高的先接收输入。
+Input.Details.Summary: "%{categories} 个类别中共有 %{actions} 个动作的 %{bindings} 个绑定。"
+Input.Details.SelectHint: 选择一个绑定或类别进行编辑。映射会在带有 Player Input 组件的对象上激活，或在脚本发布 input::AddMapping 时激活。
+Input.Details.NothingSelected: 未选择任何内容
+Input.Details.Note2DTo1D: 2D 按键驱动 1D 动作：仅使用 X。添加分量重排可改用 Y。
+Input.Details.Note2DToBool: 当摇杆或鼠标向任意方向移动超过阈值时，该动作视为按下。
+Input.Details.NoteXOnly: 此按键仅驱动 X。使用分量重排将其指向 Y，或从动作列表用现成的按键组绑定该动作。
+Input.Mapping.Summary: "%{count} 个绑定 · 优先级 %{priority}"
+Input.Mapping.IdTip: 组件或脚本引用此映射所用的固定 ID。点击复制。
+Input.Chooser.Search: 搜索…
+Input.Chooser.NoMatch: 没有匹配项
+Input.KeyPicker.NoMatch: 没有匹配的按键
+Input.KeyPicker.Press: 按下按键、点击或移动控件
+Input.KeyPicker.PressHint: 键盘、鼠标按键、滚轮和游戏手柄均可识别。按 Escape 停止监听。
+Input.KeyPicker.Stop: 停止监听
+Input.KeyPicker.Listen: 监听输入
+Input.KeyPicker.ListenTip: 按下按键、点击按钮或推动控件即可绑定
+Input.KeyPicker.OrSearch: 或在列表中搜索
+Input.Toolbar.Undo: 撤销 (Ctrl+Z)
+Input.Toolbar.UndoNamed: 撤销 %{name} (Ctrl+Z)
+Input.Toolbar.Redo: 重做 (Ctrl+Shift+Z)
+Input.Toolbar.RedoNamed: 重做 %{name} (Ctrl+Shift+Z)
+Input.Toolbar.Save: 保存
+Input.Toolbar.SaveTip: 保存 (Ctrl+S)
+Input.Toolbar.RevertTip: 放弃未保存的更改并重新加载文件
+Input.Status.Unreadable: 无法读取
+Input.Status.SaveFailed: 保存失败
+Input.Status.Unsaved: 有未保存的更改
+Input.Status.NotOnDisk: 磁盘上不存在
+Input.Status.Reloaded: 已重新加载
+Input.Status.Saved: 已保存
+Input.Banner.Unreadable: 无法读取此文件 (%{error})。除非你选择重新开始，否则不会覆盖它。
+Input.Banner.StartOver: 重新开始
+Input.Banner.SaveFailed: 无法保存：%{error}
+Input.Banner.Repaired: 加载时已修复：%{notes}
+Input.Banner.Dismiss: 忽略
+Input.World.Section: 输入
+Input.World.PlayerMapping: 玩家输入映射
+Input.World.PlayerMappingHelp: Player Controller 控制 Player Character 后，该角色接收的键盘、鼠标和手柄输入。
+Input.Name.Undo.ChangeTriggers: 更改触发器
+Input.Name.Undo.ChangeModifiers: 更改修改器
+Input.Name.Undo.FixProblem: 修复问题
+Input.Name.Undo.FixAllProblems: 修复所有问题
+Input.Name.Undo.NewActionId: 新动作 ID
+Input.Name.Undo.ChangeValueType: 更改值类型
+Input.Name.Undo.RenameScriptName: 重命名脚本名称
+Input.Name.Undo.ChangeDescription: 更改描述
+Input.Name.Undo.ChangeThreshold: 更改阈值
+Input.Name.Undo.ChangeConsumeInput: 更改输入消耗
+Input.Name.Undo.ChangeTriggerWhenPaused: 更改暂停时触发
+Input.Name.Undo.ChangeNote: 更改备注
+Input.Name.Undo.ChangeBindingTriggers: 更改绑定触发器
+Input.Name.Undo.ChangeBindingModifiers: 更改绑定修改器
+Input.Name.Undo.ChangePriority: 更改优先级
+Input.Name.Undo.AddBinding: 添加绑定
+Input.Name.Undo.RemoveBinding: 移除绑定
+Input.Name.Undo.DuplicateBinding: 复制绑定
+Input.Name.Undo.MoveBinding: 移动绑定
+Input.Name.Undo.ChangeKey: 更改按键
+Input.Name.Undo.ChangeAction: 更改动作
+Input.Name.Undo.EnableOrDisableBinding: 启用或禁用绑定
+Input.Name.Undo.AddBindings: 添加多个绑定
+Input.Name.Undo.AddCategory: 添加类别
+Input.Name.Undo.RenameCategory: 重命名类别
+Input.Name.Undo.RemoveCategory: 移除类别
+Input.Name.Undo.MoveCategory: 移动类别
+Input.Name.Undo.StartOver: 重新开始
+Input.Name.ValueType.DigitalOnOff: 数字 (开 / 关)
+Input.Name.ValueType.Axis1DNumber: 1D 轴 (数值)
+Input.Name.ValueType.Axis2DXY: 2D 轴 (X, Y)
+Input.Name.ValueType.Axis3DXYZ: 3D 轴 (X, Y, Z)
+Input.Name.ValueType.PressedOrNotJumpFireInteract: 按下或未按下。跳跃、开火、交互。
+Input.Name.ValueType.ASingleNumberATriggerPullZoomThrottle: 单个数值。扳机行程、缩放、油门。
+Input.Name.ValueType.TwoNumbersMovementAndLook: 两个数值。移动和视角。
+Input.Name.ValueType.ThreeNumbersFlyingADirectionInSpace: 三个数值。飞行、空间中的方向。
+Input.Name.Trigger.Down: 按住
+Input.Name.Trigger.Pressed: 按下
+Input.Name.Trigger.Released: 松开
+Input.Name.Trigger.Hold: 长按
+Input.Name.Trigger.HoldAndRelease: 长按后松开
+Input.Name.Trigger.Tap: 点按
+Input.Name.Trigger.Pulse: 脉冲
+Input.Name.Trigger.DoubleTap: 双击
+Input.Name.Trigger.Chorded: 组合键
+Input.Name.Trigger.FiresEveryFrameTheInputIsHeld: 只要输入保持按住，每帧都触发。
+Input.Name.Trigger.FiresOnceWhenTheInputGoesDown: 输入按下时触发一次。
+Input.Name.Trigger.FiresOnceWhenTheInputComesUp: 输入松开时触发一次。
+Input.Name.Trigger.FiresOnceTheInputHasBeenHeldLongEnough: 输入按住足够久后触发一次。
+Input.Name.Trigger.FiresOnReleaseIfItWasHeldLongEnough: 若按住足够久，则在松开时触发。
+Input.Name.Trigger.FiresOnReleaseIfItWasAQuickPress: 若是快速按下，则在松开时触发。
+Input.Name.Trigger.FiresRepeatedlyAtAnIntervalWhileHeld: 按住期间按间隔重复触发。
+Input.Name.Trigger.FiresOnAQuickSecondPress: 快速按第二次时触发。
+Input.Name.Trigger.OnlyFiresWhileAnotherActionIsFiring: 仅当另一个动作正在触发时才触发。
+Input.Name.Modifier.DeadZone: 死区
+Input.Name.Modifier.Scale: 缩放
+Input.Name.Modifier.Negate: 取反
+Input.Name.Modifier.Swizzle: 分量重排
+Input.Name.Modifier.Smooth: 平滑
+Input.Name.Modifier.ResponseCurve: 响应曲线
+Input.Name.Modifier.Clamp: 钳制
+Input.Name.Modifier.IgnoreSmallValuesSuchAsStickDrift: 忽略摇杆漂移等微小数值。
+Input.Name.Modifier.MultiplyEachComponentEGForSensitivity: 将各分量相乘，例如用于调节灵敏度。
+Input.Name.Modifier.FlipTheSignOfChosenComponents: 翻转所选分量的符号。
+Input.Name.Modifier.ReorderComponentsEGSendAKeySXToY: 重新排列分量，例如将按键的 X 送到 Y。
+Input.Name.Modifier.EaseTowardTheTargetInsteadOfJumping: 逐渐趋近目标值，而不是直接跳变。
+Input.Name.Modifier.MakeSmallMovementsFiner: 让小幅移动更精细。
+Input.Name.Modifier.KeepEachComponentWithinARange: 将各分量限制在范围内。
+Input.Name.Curve.Exponential: 指数
+Input.Name.Curve.Quadratic: 二次
+Input.Name.Curve.Cubic: 三次
+Input.Name.Curve.SmoothStep: 平滑阶跃
+Input.Name.Device.Keyboard: 键盘
+Input.Name.Device.Mouse: 鼠标
+Input.Name.Device.Gamepad: 游戏手柄
+Input.Name.Device.Button: 按钮
+Input.Name.Device.1DAxis: 1D 轴
+Input.Name.Device.2DAxis: 2D 轴
+Input.Name.Preview.SlowPush: 缓慢推动
+Input.Name.Preview.AKeyPressedAndReleasedAfter01Seconds: 按下按键并在 0.1 秒后松开
+Input.Name.Preview.AKeyHeldForASecond: 按住按键一秒
+Input.Name.Preview.TwoTaps015SecondsApart: 两次点按，间隔 0.15 秒
+Input.Name.Preview.ATriggerPulledFromRestToFullOverASecondAndAHalf: 扳机在一秒半内从静止拉到底
+Input.Name.Preview.YouPressSpaceAt02SAndLetGo01SLater: 你在 0.2 秒按下 Space，0.1 秒后松开。
+Input.Name.Preview.YouPressSpaceAt02SAndHoldItUntil12S: 你在 0.2 秒按下 Space，并按住到 1.2 秒。
+Input.Name.Preview.YouTapSpaceTwiceAt02SAndAgainAt045S: 你点按 Space 两次：分别在 0.2 秒和 0.45 秒。
+Input.Name.Preview.RightTrigger0To1: 右扳机，0 到 1
+Input.Name.Preview.RampStory: 你缓慢拉动右扳机，从 0.2 秒的静止状态到 1.7 秒拉到底。
+Input.Name.Preview.SpaceKey: Space 键，按下或松开
+Input.Mapping.SaveFirst: 请先保存映射，以便确定动作的存放位置
+Input.Mapping.NoFolder: 该映射不在任何文件夹中
+Input.Summary.HoldOnce: 长按 %{seconds} 秒，仅一次
+Input.Summary.Hold: 长按 %{seconds} 秒
+Input.Summary.HoldRelease: 长按 %{seconds} 秒后松开
+Input.Summary.Tap: "%{seconds} 秒内点按"
+Input.Summary.Pulse: 每 %{seconds} 秒脉冲一次
+Input.Summary.PulseTimes: 每 %{seconds} 秒脉冲一次，共 %{count} 次
+Input.Summary.DoubleTap: "%{seconds} 秒内双击"
+Input.Summary.DeadZone: 死区 %{lower} 至 %{upper}
+Input.Summary.Scale: 缩放 %{x}, %{y}, %{z}
+Input.Summary.NegateNothing: 不取反任何分量
+Input.Summary.Negate: 取反 %{axes}
+Input.Summary.Swizzle: 分量重排 %{order}
+Input.Summary.Smooth: 平滑，速度 %{speed}
+Input.Summary.CurveExponent: 曲线，指数 %{exponent}
+Input.Summary.Curve: 曲线，%{curve}
+Input.Summary.Clamp: 钳制 %{min} 至 %{max}
+Input.Check.Category: 类别
+Input.Check.CategoryNoName: 有一个类别没有名称
+Input.Check.CategoryTwice: 有两个类别都叫 `%{name}`
+Input.Check.UnboundEntry: 未绑定的条目
+Input.Check.NoKey: 未选择按键，因此此条目永远不会触发
+Input.Check.UnknownKey: "`%{key}` 不是此版本认识的按键 (由更新版本创建，或拼写错误)"
+Input.Check.NoAction: 未选择动作，因此此按键不起作用
+Input.Check.SharedId: 两个动作文件共用此动作的 ID (复制的文件)，因此无法确定使用哪一个
+Input.Check.ItWas: " (原为 `%{path}`)"
+Input.Check.ActionMissing: 找不到此按键触发的动作%{was}
+Input.Check.Moved: "`%{name}` 已移动到 `%{path}`；文件中记录的原位置已过时"
+Input.Check.BoundTwice: 此按键多次绑定到同一动作
+Input.Check.UnknownAction: 未知动作
+Input.Check.AlsoDrives: "%{key} 同时驱动 %{action}；除非其中一个消耗该按键或有可区分两者的触发器，否则两者会一起触发"
+Input.Check.ChordNoAction: "`%{name}` 上的组合键未选择动作"
+Input.Check.ChordSelf: "`%{name}` 不能与自身组合"
+Input.Check.ChordMissing: 找不到与 `%{name}` 组合的动作
+Input.Check.Only1D: 2D 按键驱动 1D 动作：仅使用 X。添加分量重排可改用 Y。
+Input.Check.AnyDirection: 当摇杆或鼠标向任意方向移动超过阈值时，该动作视为按下。
+Input.Check.OnlyX: 此按键仅驱动 X。使用 `Add direction keys` 或分量重排将其指向其他方向。
+Input.Check.ScriptName: 脚本名称
+Input.Check.BadName: "`%{name}` 不能用作事件名称：请使用字母、数字和下划线，且不要以数字开头"
+Input.Check.NameClash: "`%{path}` 也叫 `%{name}`，脚本无法区分它们的事件。请给其中一个设置不同的脚本名称。"
+Input.Check.Threshold: 触发阈值
+Input.Check.ThresholdZero: 阈值为 0 时，即使静止该动作也视为按下
+Input.Check.SameTrigger: 存在多个 %{kind} 触发器
+Input.Check.ZeroHold: 长按 0 秒等同于“按住”
+Input.Check.ZeroTap: 0 秒的点按永远不会发生
+Input.Check.ZeroPulse: 脉冲需要大于 0 的间隔 (最短按一帧处理)
+Input.Check.ZeroDoubleTap: 双击需要大于 0 的时间窗口
+Input.Check.NoChord: 组合键未选择动作
+Input.Check.SelfChord: 动作不能与自身组合
+Input.Check.ChordGone: 找不到与之组合的动作
+Input.Check.Newer: 更新的功能
+Input.Check.NewerNote: 由更新版本创建：按原样保留，但不参与计算
+Input.Check.DeadZone: 死区
+Input.Check.Clamp: 钳制
+Input.Check.Smooth: 平滑
+Input.Check.Bounds: 下限必须小于上限
+Input.Check.MinMax: 最小值大于最大值
+Input.Check.ZeroSpeed: 速度为 0 时永远不会移动
+Input.Describe.Once: 一次
+Input.Describe.Times: 分 %{count} 次
+Input.Describe.Fires: 它会%{runs}触发，从 %{start} 秒开始，共持续 %{frames} 帧。
+Input.Describe.Canceled: 它永远不会触发：已开始蓄积，但输入停止得太早。
+Input.Describe.Never: 此输入下它永远不会触发。
+Input.Describe.Down: 只要输入保持按住，每帧都触发
+Input.Describe.Pressed: 输入按下的瞬间触发一次
+Input.Describe.Released: 输入松开时触发一次
+Input.Describe.HoldOnce: 输入按住 %{seconds} 秒后触发一次
+Input.Describe.HoldRepeat: 输入按住 %{seconds} 秒后触发，并持续触发
+Input.Describe.HoldRelease: 若按住至少 %{seconds} 秒，则在松开时触发
+Input.Describe.Tap: 若按住不超过 %{seconds} 秒，则在松开时触发
+Input.Describe.Pulse: 按住期间每 %{seconds} 秒触发一次
+Input.Describe.UpTo: ，最多 %{count} 次
+Input.Describe.OnPress: " (并在按下时立即触发)"
+Input.Describe.DoubleTap: 在第一次按下后 %{seconds} 秒内再次按下时触发
+Input.Describe.Chorded: 仅当另一个动作正在触发时 (此处不试用)
+Input.Describe.NoTriggers: 只要输入保持按住，每帧都触发 (没有触发器)。
+Input.Describe.Or: 或者：%{trigger}。
+Input.Describe.Reshapes: 先处理数值：%{modifier}。
+Input.Describe.PressedPast: 超过 %{value} 视为按下。
+
+# Property categories (keyed by the English text)
+"Input": "输入"
+
+# Settings text (keyed by the English text)
+"Default Player Input Mapping": "玩家默认输入映射"
+"Game Controllers": "游戏手柄"
+"Stick Direction Threshold": "摇杆方向阈值"
+"Player": "玩家"
+"Devices": "设备"
+"The input mapping (.inputmap, a project path) the player gets in a level whose World Settings name none. Empty: such a level gives the player no input": "当关卡的世界设置未指定时，玩家使用的输入映射（.inputmap，项目路径）。留空：此类关卡不给玩家任何输入"
+"Game controllers are read. Off, only the keyboard and mouse count": "读取游戏手柄。关闭时仅键盘和鼠标有效"
+"How far a stick must be pushed for its Up, Down, Left and Right buttons to read as pressed": "摇杆推到多远时，其上、下、左、右按钮算作按下"
+"How the game reads its devices": "游戏读取设备的方式"
+"Input Action Editor": "Input Action 编辑器"
+"Input Mapping Editor": "Input Mapping 编辑器"
+"Input actions and mappings for keyboards, mice and controllers, and the editors for them": "键盘、鼠标和手柄的输入动作与映射，以及对应的编辑器"
+"Input Action": "Input Action"
+"Input Mapping": "Input Mapping"

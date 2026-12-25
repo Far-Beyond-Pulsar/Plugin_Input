@@ -35,7 +35,7 @@ pub fn device_icon(device: Device) -> IconName {
     match device {
         Device::Keyboard => IconName::Key,
         Device::Mouse => IconName::PcMouse,
-        Device::Gamepad => IconName::Gamepad,
+        Device::Gamepad | Device::Wheel => IconName::Gamepad,
     }
 }
 

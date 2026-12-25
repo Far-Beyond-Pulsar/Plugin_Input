@@ -14,6 +14,7 @@
 
 use crate::keys::{catalog, MouseAxis, Pad, Source};
 use crate::model::behavior::Value3;
+use crate::wheel::WheelControl;
 
 /// How far a stick must be pushed for its direction buttons to read as down,
 /// unless the project says otherwise.
@@ -40,6 +41,8 @@ struct Derived {
     dpad: [usize; 4],
     dpad_xy: usize,
     sticks: [Stick; 2],
+    wheel_hat: [usize; 4],
+    wheel_hat_xy: usize,
 }
 
 #[derive(Clone)]
@@ -85,6 +88,13 @@ impl Derived {
             ],
             dpad_xy: index("Gamepad.Dpad"),
             sticks: [stick("Left"), stick("Right")],
+            wheel_hat: [
+                index("Wheel.HatUp"),
+                index("Wheel.HatDown"),
+                index("Wheel.HatLeft"),
+                index("Wheel.HatRight"),
+            ],
+            wheel_hat_xy: index("Wheel.Hat"),
         }
     }
 }
@@ -193,6 +203,30 @@ impl RawInput {
         }
     }
 
+    /// A steering wheel control now reads `value`: 0 or 1 for a button.
+    pub fn wheel_control(&mut self, control: WheelControl, value: f32) {
+        static KEYS: std::sync::LazyLock<std::collections::HashMap<WheelControl, usize>> =
+            std::sync::LazyLock::new(|| {
+                catalog()
+                    .all()
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(i, k)| match k.source {
+                        Source::Wheel(control) => Some((control, i)),
+                        _ => None,
+                    })
+                    .collect()
+            });
+        let Some(&key) = KEYS.get(&control) else {
+            return;
+        };
+        if control.is_axis() {
+            self.set_axis(key, value);
+        } else {
+            self.set_button(key, value > 0.5);
+        }
+    }
+
     // ── Reading ────────────────────────────────────────────────────────────
 
     /// What `key` reads now.
@@ -222,6 +256,9 @@ impl RawInput {
         let dx = axis(self, d.dpad[3], d.dpad[2]);
         let dy = axis(self, d.dpad[0], d.dpad[1]);
         self.values[d.dpad_xy] = [dx, dy, 0.0];
+        let hx = axis(self, d.wheel_hat[3], d.wheel_hat[2]);
+        let hy = axis(self, d.wheel_hat[0], d.wheel_hat[1]);
+        self.values[d.wheel_hat_xy] = [hx, hy, 0.0];
         for stick in &d.sticks {
             let (x, y) = (self.values[stick.x][0], self.values[stick.y][0]);
             self.values[stick.xy] = [x, y, 0.0];
@@ -261,6 +298,21 @@ impl RawInput {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn wheel_controls_are_axes_buttons_and_a_hat_pair() {
+        let mut raw = RawInput::new();
+        raw.wheel_control(WheelControl::Steering, -0.25);
+        raw.wheel_control(WheelControl::Throttle, 0.8);
+        raw.wheel_control(WheelControl::PaddleLeft, 1.0);
+        raw.wheel_control(WheelControl::HatUp, 1.0);
+        raw.derive();
+        assert_eq!(raw.value(key("Wheel.Steering"))[0], -0.25);
+        assert_eq!(raw.value(key("Wheel.Throttle"))[0], 0.8);
+        assert!(raw.is_down(key("Wheel.PaddleLeft")));
+        assert_eq!(raw.value(key("Wheel.Hat"))[..2], [0.0, 1.0]);
+        assert_eq!(raw.value(key("Gamepad.LeftStick"))[..2], [0.0, 0.0]);
+    }
 
     fn key(id: &str) -> usize {
         index(id)

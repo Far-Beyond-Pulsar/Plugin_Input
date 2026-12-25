@@ -11,8 +11,10 @@ use rust_i18n::t;
 use ui::button::{Button, ButtonVariants};
 use ui::{h_flex, v_flex, ActiveTheme, Icon, IconName, Sizable, StyledExt};
 
-use crate::keys::{catalog, id_for_gpui_key, id_for_pad, Device};
+use crate::keys::{catalog, id_for_gpui_key, id_for_pad, id_for_wheel, Device};
 use crate::runtime::gamepad::Gamepads;
+use crate::runtime::wheel::Wheels;
+use crate::wheel::{WheelControl, WheelState};
 
 use super::chooser::{ChoiceItem, Chooser, ChosenEvent, HEIGHT, WIDTH};
 
@@ -59,6 +61,9 @@ pub struct KeyPicker {
     chooser: Entity<Chooser>,
     listening: bool,
     pads: Option<Gamepads>,
+    wheels: Option<Wheels>,
+    /// The wheel as it was when listening began: what moved is what is meant.
+    wheel_start: Option<WheelState>,
     poll: Option<Task<()>>,
     capture: FocusHandle,
     modifiers: Modifiers,
@@ -94,6 +99,8 @@ impl KeyPicker {
             chooser,
             listening: false,
             pads: None,
+            wheels: None,
+            wheel_start: None,
             poll: None,
             capture: cx.focus_handle(),
             modifiers: Modifiers::default(),
@@ -115,6 +122,8 @@ impl KeyPicker {
     fn stop_listening(&mut self) {
         self.listening = false;
         self.pads = None;
+        self.wheels = None;
+        self.wheel_start = None;
         self.poll = None;
     }
 
@@ -123,6 +132,7 @@ impl KeyPicker {
         self.modifiers = window.modifiers();
         window.focus(&self.capture, cx);
         self.pads = Some(Gamepads::spawn());
+        self.wheels = Some(Wheels::spawn());
         self.poll = Some(cx.spawn_in(window, async move |this, cx| loop {
             cx.background_executor().timer(POLL).await;
             let alive = this.update(cx, |this, cx| this.poll_pads(cx));
@@ -138,6 +148,10 @@ impl KeyPicker {
         if !self.listening {
             return false;
         }
+        if let Some(key) = self.wheel_moved() {
+            self.finish(key, cx);
+            return false;
+        }
         let Some(pads) = &self.pads else { return false };
         let pushed = pads
             .take()
@@ -150,6 +164,34 @@ impl KeyPicker {
             }
         }
         true
+    }
+
+    /// The wheel control pressed or pushed since listening began.
+    fn wheel_moved(&mut self) -> Option<String> {
+        let frame = self.wheels.as_ref()?.take()?;
+        let start = self.wheel_start.get_or_insert_with(|| frame.state.clone());
+        let moved = |control: &WheelControl| {
+            let now = frame.state.value(*control);
+            match control {
+                // Raw axes and numbered buttons duplicate the named ones.
+                WheelControl::Axis(_) | WheelControl::Button(_) | WheelControl::Gear => false,
+                WheelControl::Steering => (now - start.value(*control)).abs() >= 0.3,
+                control if control.is_axis() => now - start.value(*control) >= PUSHED,
+                control => frame.tapped.contains(control),
+            }
+        };
+        WheelControl::all()
+            .into_iter()
+            .find(moved)
+            .or_else(|| {
+                // A button the layout has no name for.
+                frame
+                    .tapped
+                    .iter()
+                    .copied()
+                    .find(|c| matches!(c, WheelControl::Button(_)))
+            })
+            .map(id_for_wheel)
     }
 
     fn on_key(&mut self, event: &KeyDownEvent, cx: &mut Context<Self>) {

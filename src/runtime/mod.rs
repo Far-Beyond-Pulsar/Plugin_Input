@@ -8,6 +8,8 @@
 //! | [`system`] | the active mappings and the per-frame evaluation |
 //! | [`events`] | the `input` event namespace, and listening to the devices' events |
 //! | [`gamepad`] | controllers, read on their own thread |
+//! | [`wheel`] | the steering wheel, read on its own thread |
+//! | [`wheel_natives`] | the `wheel::` script functions |
 //! | [`assets`] | finding the project's mappings and noticing edits |
 //! | [`driver`] | one session: the above, wired to an event hub |
 //! | [`component`] | `PlayerInputComponent` |
@@ -27,6 +29,8 @@ pub mod session;
 pub mod settings;
 pub mod system;
 pub mod trigger;
+pub mod wheel;
+pub mod wheel_natives;
 
 use std::collections::HashMap;
 use std::path::PathBuf;

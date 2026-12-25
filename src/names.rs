@@ -161,6 +161,7 @@ const NAMES: &[(&str, &str)] = &[
     ("Keyboard", "Input.Name.Device.Keyboard"),
     ("Mouse", "Input.Name.Device.Mouse"),
     ("Gamepad", "Input.Name.Device.Gamepad"),
+    ("Wheel", "Input.Name.Device.Wheel"),
     ("Button", "Input.Name.Device.Button"),
     ("1D axis", "Input.Name.Device.1DAxis"),
     ("2D axis", "Input.Name.Device.2DAxis"),

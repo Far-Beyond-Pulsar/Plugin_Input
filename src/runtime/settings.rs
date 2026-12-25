@@ -5,6 +5,9 @@
 //! What an action does with its keys (dead zones, hold times, modifiers) is
 //! authored on the input assets.
 
+use crate::wheel::{AxisChoice, WheelConfig};
+
+use super::wheel::WheelSettings;
 use engine_state::settings::{
     ConfigManager, ConfigValue, FieldType, NamespaceSchema, SchemaEntry, Validator, NS_PROJECT,
 };
@@ -23,6 +26,10 @@ pub struct InputSettings {
     /// The `.inputmap` (project-relative) the player gets in a level that
     /// names none; empty: no mapping.
     pub default_player_mapping: String,
+    /// Whether steering wheels are read.
+    pub wheel_enabled: bool,
+    /// Calibration, ranges, dead zones and axis assignments.
+    pub wheel: WheelSettings,
 }
 
 impl Default for InputSettings {
@@ -31,6 +38,8 @@ impl Default for InputSettings {
             stick_direction_threshold: super::raw::DEFAULT_STICK_DIRECTION,
             gamepad: true,
             default_player_mapping: String::new(),
+            wheel_enabled: true,
+            wheel: WheelSettings::default(),
         }
     }
 }
@@ -41,6 +50,42 @@ impl InputSettings {
     pub fn from_config(config: &ConfigManager) -> Self {
         let defaults = Self::default();
         let get = |key: &str| config.get(NS_PROJECT, OWNER, key).ok();
+        let number = |key: &str, default: f32, min: f32, max: f32| {
+            get(key)
+                .and_then(|v| v.as_float().ok())
+                .map_or(default, |v| (v as f32).clamp(min, max))
+        };
+        let flag =
+            |key: &str, default: bool| get(key).and_then(|v| v.as_bool().ok()).unwrap_or(default);
+        let text = |key: &str| {
+            get(key)
+                .and_then(|v| v.as_str().ok().map(|s| s.trim().to_owned()))
+                .unwrap_or_default()
+        };
+        let base = WheelConfig::default();
+        let axis = |key: &str| AxisChoice::parse(&text(key));
+        let wheel = WheelSettings {
+            config: WheelConfig {
+                range_degrees: number("wheel_range_degrees", base.range_degrees, 40.0, 2880.0),
+                lock_degrees: number("wheel_lock_degrees", base.lock_degrees, 0.0, 2880.0),
+                steering_dead_zone: number(
+                    "wheel_steering_dead_zone",
+                    base.steering_dead_zone,
+                    0.0,
+                    0.5,
+                ),
+                steering_center: number("wheel_steering_center", base.steering_center, -0.25, 0.25),
+                pedal_dead_zone: number("wheel_pedal_dead_zone", base.pedal_dead_zone, 0.0, 0.4),
+                pedal_saturation: number("wheel_pedal_saturation", base.pedal_saturation, 0.3, 1.0),
+                brake_saturation: number("wheel_brake_saturation", base.brake_saturation, 0.1, 1.0),
+                combined_pedals: flag("wheel_combined_pedals", base.combined_pedals),
+                steering_axis: axis("wheel_steering_axis"),
+                throttle_axis: axis("wheel_throttle_axis"),
+                brake_axis: axis("wheel_brake_axis"),
+                clutch_axis: axis("wheel_clutch_axis"),
+            },
+            device: text("wheel_device"),
+        };
         Self {
             stick_direction_threshold: get("stick_direction_threshold")
                 .and_then(|v| v.as_float().ok())
@@ -54,6 +99,8 @@ impl InputSettings {
                 .and_then(|v| v.as_str().ok().map(str::to_owned))
                 .map(|path| path.trim().replace('\\', "/"))
                 .unwrap_or(defaults.default_player_mapping),
+            wheel_enabled: flag("wheel_enabled", defaults.wheel_enabled),
+            wheel,
         }
     }
 }
@@ -102,7 +149,152 @@ pub fn register(cfg: &'static ConfigManager) {
             })
             .validator(Validator::float_range(0.05, 0.95)),
         );
-    let _ = cfg.register(NS_PROJECT, OWNER, schema);
+    let _ = cfg.register(NS_PROJECT, OWNER, wheel_settings(schema));
+}
+
+/// The "Steering Wheel" page.
+fn wheel_settings(schema: NamespaceSchema) -> NamespaceSchema {
+    let base = WheelConfig::default();
+    let slider = |label: &str, help: &str, default: f32, min: f32, max: f32, step: f32| {
+        SchemaEntry::new(help, ConfigValue::Float(f64::from(default)))
+            .label(label)
+            .page("Steering Wheel")
+            .field_type(FieldType::Slider {
+                min: f64::from(min),
+                max: f64::from(max),
+                step: f64::from(step),
+            })
+            .validator(Validator::float_range(f64::from(min), f64::from(max)))
+    };
+    let toggle = |label: &str, help: &str, default: bool| {
+        SchemaEntry::new(help, default)
+            .label(label)
+            .page("Steering Wheel")
+            .field_type(FieldType::Checkbox)
+    };
+    let text = |label: &str, help: &str, placeholder: &str| {
+        SchemaEntry::new(help, "")
+            .label(label)
+            .page("Steering Wheel")
+            .field_type(FieldType::TextInput {
+                placeholder: Some(placeholder.to_owned()),
+                multiline: false,
+            })
+    };
+    let axis_help = "`auto` (the wheel's layout), `none`, or an axis name (X, Y, Z, Rx, Ry, Rz, \
+                     Slider0, Slider1); `-` in front flips it";
+    schema
+        .setting(
+            "wheel_enabled",
+            toggle(
+                "Steering Wheels",
+                "Steering wheels, pedals and shifters are read",
+                true,
+            ),
+        )
+        .setting(
+            "wheel_range_degrees",
+            slider(
+                "Wheel Range (degrees)",
+                "The wheel's travel from lock to lock, as the wheel is set up",
+                base.range_degrees,
+                40.0,
+                2880.0,
+                10.0,
+            ),
+        )
+        .setting(
+            "wheel_lock_degrees",
+            slider(
+                "Steering Lock (degrees)",
+                "The travel, lock to lock, at which steering reads full. 0: the whole range",
+                base.lock_degrees,
+                0.0,
+                2880.0,
+                10.0,
+            ),
+        )
+        .setting(
+            "wheel_steering_dead_zone",
+            slider(
+                "Steering Dead Zone",
+                "How much around straight ahead reads as straight",
+                base.steering_dead_zone,
+                0.0,
+                0.5,
+                0.005,
+            ),
+        )
+        .setting(
+            "wheel_steering_center",
+            slider(
+                "Steering Center",
+                "Calibration: where straight ahead is, off the middle of the axis",
+                base.steering_center,
+                -0.25,
+                0.25,
+                0.002,
+            ),
+        )
+        .setting(
+            "wheel_pedal_dead_zone",
+            slider(
+                "Pedal Dead Zone",
+                "Pedal travel from released that reads as 0",
+                base.pedal_dead_zone,
+                0.0,
+                0.4,
+                0.005,
+            ),
+        )
+        .setting(
+            "wheel_pedal_saturation",
+            slider(
+                "Throttle and Clutch Full At",
+                "Pedal travel at which throttle and clutch read 1",
+                base.pedal_saturation,
+                0.3,
+                1.0,
+                0.01,
+            ),
+        )
+        .setting(
+            "wheel_brake_saturation",
+            slider(
+                "Brake Full At",
+                "Pedal travel at which the brake reads 1: lower it for a stiff pedal",
+                base.brake_saturation,
+                0.1,
+                1.0,
+                0.01,
+            ),
+        )
+        .setting(
+            "wheel_combined_pedals",
+            toggle(
+                "Combined Pedals",
+                "Throttle and brake share the throttle axis, throttle one way and brake the other",
+                false,
+            ),
+        )
+        .setting(
+            "wheel_steering_axis",
+            text("Steering Axis", axis_help, "auto"),
+        )
+        .setting(
+            "wheel_throttle_axis",
+            text("Throttle Axis", axis_help, "auto"),
+        )
+        .setting("wheel_brake_axis", text("Brake Axis", axis_help, "auto"))
+        .setting("wheel_clutch_axis", text("Clutch Axis", axis_help, "auto"))
+        .setting(
+            "wheel_device",
+            text(
+                "Wheel Device",
+                "Read the game controller whose name contains this. Empty: the first wheel found",
+                "",
+            ),
+        )
 }
 
 #[cfg(test)]
@@ -133,6 +325,20 @@ pub(crate) mod tests {
                 "default_player_mapping",
                 ConfigValue::String("input\\player.inputmap".into()),
             ),
+            ("wheel_enabled", ConfigValue::Bool(false)),
+            ("wheel_range_degrees", ConfigValue::Float(540.0)),
+            ("wheel_lock_degrees", ConfigValue::Float(360.0)),
+            ("wheel_steering_dead_zone", ConfigValue::Float(0.1)),
+            ("wheel_steering_center", ConfigValue::Float(0.1)),
+            ("wheel_pedal_dead_zone", ConfigValue::Float(0.1)),
+            ("wheel_pedal_saturation", ConfigValue::Float(0.8)),
+            ("wheel_brake_saturation", ConfigValue::Float(0.6)),
+            ("wheel_combined_pedals", ConfigValue::Bool(true)),
+            ("wheel_steering_axis", ConfigValue::String("-X".into())),
+            ("wheel_throttle_axis", ConfigValue::String("Rz".into())),
+            ("wheel_brake_axis", ConfigValue::String("none".into())),
+            ("wheel_clutch_axis", ConfigValue::String("Y".into())),
+            ("wheel_device", ConfigValue::String("G29".into())),
         ] {
             let config = config();
             config

@@ -1,7 +1,7 @@
 # Input plugin
 
 Input **actions** (`.inputaction`), input **mappings** (`.inputmap`), an editor
-for each, and the runtime that turns keyboards, mice and controllers into
+for each, and the runtime that turns keyboards, mice, controllers and steering wheels into
 Gamma events scripts and plugins can hear.
 
 ## Assets
@@ -34,7 +34,7 @@ the path it was at as a hint), so renaming or moving an action breaks nothing.
 
 `PlayerInputComponent` puts a mapping to work on an object. Each frame the
 runtime reads keys, mouse buttons, motion and wheel from the event hub, and
-controllers (on a thread of their own), evaluates the active mappings, and
+controllers and steering wheels (each on a thread of their own), evaluates the active mappings, and
 publishes the actions in the `input` namespace:
 
 * `input::Jump.started`, `.ongoing`, `.triggered`, `.completed`, `.canceled`
@@ -61,6 +61,59 @@ Blueprint handles `input::Move.triggered` with `Self` scope (`.agents/TRAITS.md`
   per world (otherwise `PULSAR_PROJECT_ROOT`, then the working directory);
 * `runtime::end_session(world)`: release the world's listeners on the hub and its
   controller thread when the game ends.
+
+## Steering wheels
+
+Wheels, pedal sets and shifters are read by a backend of their own
+(`src/wheel/`), not by the controller library: on Windows that library reports
+nothing at all for a Logitech G29 (no controller listed), and elsewhere it has
+no place for pedals or a shifter.
+
+| Platform | Backend | State |
+|---|---|---|
+| Windows | DirectInput 8, background and non-exclusive, read only | Tried with a Logitech G29 in its PlayStation mode without Logitech's software |
+| Linux | `/dev/input/event*`, read only (`input` group) | Type-checked only, never run |
+| macOS, others | none | No wheel is read |
+
+| Wheel | Layout | State |
+|---|---|---|
+| Logitech G29 (PS3/PS4/PS5 compatible) | own | Device, axes and button count read on hardware; which pedal is which axis follows the HID descriptor and Linux's `hid-logitech`; button numbers from that layout |
+| Logitech G923 (PlayStation), G920, G923 (Xbox), with Logitech's driver (a slider axis) | own | Untested code |
+| Logitech G25, G27, Driving Force GT and Pro | own pedals, generic buttons | Untested code |
+| Anything else (Thrustmaster, Fanatec, Moza, unbranded) | generic: steering X, pedals on the other axes, their rest ends learned as they move | Untested code |
+
+A generic wheel that puts a pedal on the wrong axis is corrected with the axis
+settings; its buttons and axes can always be bound by number.
+
+**Keys** (`Wheel.` in the key picker, and "Listen for input"): `Steering`
+(-1..1), `Throttle`, `Brake`, `Clutch` (0..1), `Gear` (-1 reverse, 0 neutral,
+1..7), `Gear1`..`Gear7`, `GearReverse`, `PaddleLeft`, `PaddleRight`,
+`FaceBottom`/`Right`/`Left`/`Top`, `L2`, `R2`, `L3`, `R3`, `Select`, `Start`,
+`Guide`, `Plus`, `Minus`, `DialClockwise`, `DialCounterClockwise`, `Enter`,
+`HatUp`/`Down`/`Left`/`Right`, `Hat` (X, Y), `Button1`..`Button32`,
+`Axis1`..`Axis8` (as the device reports them).
+
+**Script and Blueprint functions** (palette category Steering Wheel):
+`wheel::is_connected`, `device_name`, `layout_name`, `steering`, `angle`,
+`throttle`, `brake`, `clutch`, `gear`, `gear_label`, `hat_x`, `hat_y`,
+`is_button_down`, `control`, `raw_axis`, `pressed_text`, `calibrate_center`.
+They answer while a session reads input, which it does once a Player Input
+component with a mapping is in the world.
+
+**Settings** (Project Settings > Input > Steering Wheel): on/off, wheel range
+and steering lock in degrees, steering dead zone and center, pedal dead zone
+and full-travel points, combined pedals, an axis override for each control,
+and the device to read when there are several. A running game takes a change
+at once. `wheel::calibrate_center` sets the center until the game stops.
+
+**Force feedback** is not implemented and nothing is ever sent to the wheel.
+DirectInput can play it (constant, spring, damper and periodic effects), but it
+needs the device in exclusive foreground mode, so another program using the
+wheel loses it, and it needs a force model in the vehicle simulation to be
+worth feeling. Linux has the same through the evdev force feedback interface.
+
+Only one wheel is read at a time. What is read as a wheel is left out of the
+controllers.
 
 ## Layout
 

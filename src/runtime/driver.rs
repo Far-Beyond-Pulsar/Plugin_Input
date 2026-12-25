@@ -26,6 +26,8 @@ use super::gamepad::{self, Gamepads};
 use super::raw::RawInput;
 use super::settings::InputSettings;
 use super::system::{ContextHandle, InputSystem};
+use super::wheel::{self, Wheels};
+use crate::wheel::WheelControl;
 
 /// How often files are checked for edits.
 const WATCH_EVERY: Duration = Duration::from_millis(500);
@@ -58,6 +60,10 @@ pub struct Driver {
     raw: RawInput,
     binding: Option<HubBinding>,
     pads: Option<Gamepads>,
+    /// The wheel thread, while the project reads wheels.
+    wheels: Option<Wheels>,
+    /// The last wheel reading, to be applied again after input was released.
+    wheel_held: Option<wheel::Frame>,
     /// Whether this session reads controllers when the project allows them.
     wants_pads: bool,
     /// The project reads controllers (a host's own, `GamepadChanged`,
@@ -84,6 +90,8 @@ impl Driver {
             raw: RawInput::new(),
             binding: None,
             pads: pads.then(Gamepads::spawn),
+            wheels: pads.then(Wheels::spawn),
+            wheel_held: None,
             wants_pads: pads,
             gamepad: true,
             attached: HashMap::new(),
@@ -99,6 +107,7 @@ impl Driver {
     pub fn configure(&mut self, settings: &InputSettings) {
         self.raw
             .set_stick_direction(settings.stick_direction_threshold);
+        self.configure_wheel(settings);
         let read_pads = self.wants_pads && settings.gamepad;
         let turned_off = self.gamepad && !settings.gamepad;
         self.gamepad = settings.gamepad;
@@ -109,6 +118,21 @@ impl Driver {
             );
         } else if read_pads && self.pads.is_none() {
             self.pads = Some(Gamepads::spawn());
+        }
+    }
+
+    /// Read the wheel as `settings` say, or not at all.
+    fn configure_wheel(&mut self, settings: &InputSettings) {
+        wheel::configure(settings.wheel.clone());
+        if !(self.wants_pads && settings.wheel_enabled) {
+            if self.wheels.take().is_some() {
+                self.wheel_held = None;
+                for control in WheelControl::all() {
+                    self.raw.wheel_control(control, 0.0);
+                }
+            }
+        } else if self.wheels.is_none() {
+            self.wheels = Some(Wheels::spawn());
         }
     }
 
@@ -189,6 +213,7 @@ impl Driver {
             .map(HubBinding::drain)
             .unwrap_or_default();
         let pads = self.pads.as_ref().map(Gamepads::take);
+        let wheel = self.wheels.as_ref().and_then(Wheels::take);
         if self.suppressed {
             self.raw.release_all();
         } else {
@@ -196,6 +221,7 @@ impl Driver {
             if let Some(pads) = pads {
                 gamepad::apply(&mut self.raw, pads);
             }
+            self.apply_wheel(wheel);
         }
 
         {
@@ -216,6 +242,22 @@ impl Driver {
                 binding.publish(event);
             }
         }
+    }
+
+    /// Put the wheel's reading into the key state: what changed, or what it
+    /// holds again after input was released (a menu closed with a pedal down).
+    fn apply_wheel(&mut self, frame: Option<wheel::Frame>) {
+        if self.wheels.is_none() {
+            return;
+        }
+        let Some(frame) = frame.or_else(|| self.wheel_held.clone()) else {
+            return;
+        };
+        wheel::apply(&mut self.raw, &frame);
+        self.wheel_held = Some(wheel::Frame {
+            tapped: Vec::new(),
+            ..frame
+        });
     }
 
     fn feed(&mut self, inbox: &Inbox) {

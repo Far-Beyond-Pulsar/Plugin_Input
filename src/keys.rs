@@ -15,22 +15,32 @@ use std::sync::LazyLock;
 
 use pulsar_events::keycodes;
 
+use crate::wheel::WheelControl;
+
 /// The kind of device a key belongs to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Device {
     Keyboard,
     Mouse,
     Gamepad,
+    /// A steering wheel, its pedals and shifter.
+    Wheel,
 }
 
 impl Device {
-    pub const ALL: [Device; 3] = [Device::Keyboard, Device::Mouse, Device::Gamepad];
+    pub const ALL: [Device; 4] = [
+        Device::Keyboard,
+        Device::Mouse,
+        Device::Gamepad,
+        Device::Wheel,
+    ];
 
     pub fn label(self) -> &'static str {
         match self {
             Device::Keyboard => "Keyboard",
             Device::Mouse => "Mouse",
             Device::Gamepad => "Gamepad",
+            Device::Wheel => "Wheel",
         }
     }
 }
@@ -145,6 +155,8 @@ pub enum Source {
     MouseAxis(MouseAxis),
     /// A gamepad control, read straight from the pad.
     Pad(Pad),
+    /// A steering wheel's control ([`crate::wheel`]).
+    Wheel(WheelControl),
     /// Worked out from other keys (a stick as a pair, a stick pushed in a
     /// direction, the D-pad as a pair, the wheel as buttons).
     Derived,
@@ -552,6 +564,8 @@ impl Catalog {
             Source::Pad(Pad::RightThumb),
         );
 
+        wheel_keys(&mut add);
+
         let by_id = keys
             .iter()
             .enumerate()
@@ -608,6 +622,69 @@ impl Catalog {
     }
 }
 
+/// The keys of a steering wheel.
+fn wheel_keys(add: &mut impl FnMut(&str, &str, Device, &'static str, KeyKind, Source)) {
+    let wheel = Device::Wheel;
+    for control in WheelControl::all() {
+        use WheelControl::*;
+        let group = match control {
+            Steering | Throttle | Brake | Clutch => "Steering and pedals",
+            Gear | GearSlot(_) | GearReverse | PaddleLeft | PaddleRight => "Gears and paddles",
+            HatUp | HatDown | HatLeft | HatRight => "Hat",
+            Button(_) => "Buttons by number",
+            Axis(_) => "Axes by number",
+            _ => "Buttons",
+        };
+        let label = match control {
+            Throttle => "Throttle Pedal".to_owned(),
+            Brake => "Brake Pedal".to_owned(),
+            Clutch => "Clutch Pedal".to_owned(),
+            Gear => "Gear (-1, 0, 1...)".to_owned(),
+            PaddleLeft => "Left Paddle".to_owned(),
+            PaddleRight => "Right Paddle".to_owned(),
+            South => "Face Bottom (A / Cross)".to_owned(),
+            East => "Face Right (B / Circle)".to_owned(),
+            West => "Face Left (X / Square)".to_owned(),
+            North => "Face Top (Y / Triangle)".to_owned(),
+            Select => "Select (View / Share)".to_owned(),
+            Start => "Start (Menu / Options)".to_owned(),
+            Guide => "Guide (Xbox / PS)".to_owned(),
+            DialClockwise => "Dial Clockwise".to_owned(),
+            DialCounterClockwise => "Dial Counterclockwise".to_owned(),
+            GearSlot(n) => format!("Shifter Gear {n}"),
+            GearReverse => "Shifter Reverse".to_owned(),
+            HatUp => "Hat Up".to_owned(),
+            HatDown => "Hat Down".to_owned(),
+            HatLeft => "Hat Left".to_owned(),
+            HatRight => "Hat Right".to_owned(),
+            Button(n) => format!("Button {n}"),
+            Axis(n) => format!("Axis {n}"),
+            other => other.name(),
+        };
+        let kind = if control.is_axis() {
+            KeyKind::Axis1D
+        } else {
+            KeyKind::Button
+        };
+        add(
+            &format!("Wheel.{}", control.name()),
+            &label,
+            wheel,
+            group,
+            kind,
+            Source::Wheel(control),
+        );
+    }
+    add(
+        "Wheel.Hat",
+        "Hat (X, Y)",
+        wheel,
+        "Hat",
+        KeyKind::Axis2D,
+        Source::Derived,
+    );
+}
+
 struct Board {
     code: i64,
     name: &'static str,
@@ -655,6 +732,12 @@ pub fn id_for_pad(pad: Pad) -> Option<String> {
             .clone(),
     };
     Some(id)
+}
+
+/// The key that drives when something is bound to it by moving or pressing a
+/// wheel control.
+pub fn id_for_wheel(control: WheelControl) -> String {
+    format!("Wheel.{}", control.name())
 }
 
 /// The key for a GPUI key name (`"w"`, `"space"`).

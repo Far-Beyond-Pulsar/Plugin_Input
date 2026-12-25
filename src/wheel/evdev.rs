@@ -124,6 +124,8 @@ impl Device for EvdevWheel {
     }
 }
 
+// The machine's own device nodes, not project files.
+#[allow(clippy::disallowed_methods)]
 fn open(path: &std::path::Path, filter: &str) -> Option<EvdevWheel> {
     let file = OpenOptions::new()
         .read(true)
@@ -181,6 +183,8 @@ fn open(path: &std::path::Path, filter: &str) -> Option<EvdevWheel> {
 }
 
 /// Open the attached wheels, driving devices first.
+// /dev/input is the machine's own device nodes, not project files.
+#[allow(clippy::disallowed_methods)]
 pub fn open_wheels(filter: &str) -> Vec<Box<dyn Device>> {
     let Ok(entries) = std::fs::read_dir("/dev/input") else {
         return Vec::new();

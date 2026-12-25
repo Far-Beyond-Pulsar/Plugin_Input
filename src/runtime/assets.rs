@@ -145,8 +145,11 @@ impl Assets {
         };
         let (send, receive) = std::sync::mpsc::channel();
         let started = editor_task_queue::spawn_thread(
-            editor_task_queue::ThreadSpec::new("pulsar-input-scan", editor_task_queue::ThreadRole::Io)
-                .owner("input_plugin"),
+            editor_task_queue::ThreadSpec::new(
+                "pulsar-input-scan",
+                editor_task_queue::ThreadRole::Io,
+            )
+            .owner("input_plugin"),
             move || {
                 profiling::profile_scope!("Input::scan_project");
                 let _ = send.send(Library::scan(&root));
@@ -186,7 +189,10 @@ impl Assets {
         self.poll_scan();
         if self.library.is_none() && self.scan.is_none() {
             // The session start scanned the project already.
-            let prescanned = self.root.as_deref().and_then(crate::library::take_prescanned);
+            let prescanned = self
+                .root
+                .as_deref()
+                .and_then(crate::library::take_prescanned);
             match prescanned {
                 Some(library) => {
                     self.scanned = Some(Instant::now());
@@ -355,7 +361,10 @@ mod tests {
         std::fs::write(root.join("input/Game.inputmap"), map.to_text()).unwrap();
         let mut assets = Assets::new(Some(root.clone()));
         assets.scan_in_background();
-        assert!(assets.mapping("input/Game.inputmap").is_none(), "answered while scanning");
+        assert!(
+            assets.mapping("input/Game.inputmap").is_none(),
+            "answered while scanning"
+        );
         let deadline = Instant::now() + Duration::from_secs(10);
         let found = loop {
             if let Some(found) = assets.mapping("input/Game.inputmap") {
@@ -385,7 +394,10 @@ mod tests {
             assets.library().mapping_entry(&late.id).is_none(),
             "the first frame used the session start's scan, not a new one"
         );
-        assert!(crate::library::take_prescanned(&root).is_none(), "taken once");
+        assert!(
+            crate::library::take_prescanned(&root).is_none(),
+            "taken once"
+        );
         std::fs::remove_dir_all(&root).ok();
     }
 

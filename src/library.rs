@@ -565,7 +565,11 @@ mod tests {
         write(&dir, "NoId.inputmap", "{}".into());
         write(&dir, "Broken.inputaction", "{ nope".into());
         let lib = Library::scan(&dir);
-        assert_eq!(lib.len(), mounted_baseline().0, "no file of this project is indexed");
+        assert_eq!(
+            lib.len(),
+            mounted_baseline().0,
+            "no file of this project is indexed"
+        );
         let kinds: Vec<_> = lib.problems().iter().map(|p| p.kind.clone()).collect();
         assert_eq!(kinds.iter().filter(|k| **k == ProblemKind::NoId).count(), 2);
         assert!(kinds

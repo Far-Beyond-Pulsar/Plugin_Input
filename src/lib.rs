@@ -20,7 +20,7 @@
 //! ## Reaching scripts and plugins
 //!
 //! The runtime reads the devices from the engine's event hub (key, mouse and
-//! wheel events) and from game controllers, evaluates the active mappings
+//! wheel events), from game controllers and steering wheels, evaluates the active mappings
 //! every frame, and publishes what the actions do as Gamma events in the
 //! `input` namespace: `input::Jump.triggered`, `input::Move.ongoing`, and so
 //! on (see [`runtime::events`]). A `PlayerInputComponent` makes a mapping
@@ -34,6 +34,7 @@
 //! | Module | What |
 //! |--------|------|
 //! | [`keys`] | every bindable key of every device |
+//! | [`wheel`] | steering wheel backends, layouts, calibration |
 //! | [`model`] | ids, triggers and modifiers, the two files, editing operations, validation |
 //! | [`library`] | the project's actions and mappings by id: scanning, conflicts, usage |
 //! | [`runtime`] | devices, evaluation, the Gamma events, the component |
@@ -78,6 +79,7 @@ mod names;
 pub mod preview;
 pub mod registrations;
 pub mod runtime;
+pub mod wheel;
 
 #[cfg(feature = "editor")]
 pub use editor::{ACTION_EDITOR_ID, MAPPING_EDITOR_ID};

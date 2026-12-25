@@ -4,7 +4,7 @@
 # (`pulsar_plugins::installed!`).
 id = "pulsar.input"
 name = "Input"
-description = "Input actions and mappings, their editors, and the runtime that publishes their events"
+description = "Input actions and mappings for keyboards, mice, controllers and steering wheels, their editors, and the runtime that publishes their events"
 enabled_by_default = true
 provides = [
     { id = "pulsar.input.classes", kind = "class", members = ["PlayerInputComponent"], version = 1 },

@@ -193,6 +193,15 @@ mod imp {
                         let Some(event) = gilrs.next_event_blocking(Some(WAIT)) else {
                             continue;
                         };
+                        // A steering wheel is read on its own thread, not as a pad.
+                        let wheel = gilrs.connected_gamepad(event.id).is_some_and(|pad| {
+                            pad.vendor_id()
+                                .zip(pad.product_id())
+                                .is_some_and(|(v, p)| super::super::wheel::is_claimed(v, p))
+                        });
+                        if wheel {
+                            continue;
+                        }
                         let changes = report_of(&event.event).map(changes_of).unwrap_or_default();
                         if changes.is_empty() {
                             continue;

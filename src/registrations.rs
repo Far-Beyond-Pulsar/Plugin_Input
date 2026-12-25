@@ -49,6 +49,15 @@ pub(crate) fn build(p: &mut pulsar_plugins::PluginBuilder) {
         look_value: crate::runtime::pointer_action_value,
     });
 
+    // ── Script functions ────────────────────────────────────────────────────
+
+    // The `wheel::` functions: what the steering wheel reads now.
+    p.add(pulsar_world_registry::ScriptFunctionsRegistration {
+        origin: p.origin(),
+        namespace: "wheel",
+        functions: crate::runtime::wheel_natives::all,
+    });
+
     // ── Events for scripts ──────────────────────────────────────────────────
 
     // A component that names a mapping offers its actions as one

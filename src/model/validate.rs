@@ -4,6 +4,7 @@
 //! probably not what was meant, info is worth knowing. Some come with a
 //! [`MappingFix`] / [`ActionFix`] the editor offers as one click.
 
+use rust_i18n::t;
 use std::collections::HashMap;
 
 use crate::keys::{catalog, KeyKind};
@@ -101,19 +102,23 @@ impl MappingAsset {
         for c in &self.categories {
             if c.name.trim().is_empty() {
                 issues.push(
-                    Issue::new(Severity::Warning, "Category", "A category has no name")
-                        .on_category(c.id)
-                        .with_fix(MappingFix::RenameCategory {
-                            category: c.id,
-                            name: self.unique_category_name("Category"),
-                        }),
+                    Issue::new(
+                        Severity::Warning,
+                        t!("Input.Check.Category"),
+                        t!("Input.Check.CategoryNoName"),
+                    )
+                    .on_category(c.id)
+                    .with_fix(MappingFix::RenameCategory {
+                        category: c.id,
+                        name: self.unique_category_name("Category"),
+                    }),
                 );
             } else if seen.insert(c.name.to_lowercase(), c.id).is_some() {
                 issues.push(
                     Issue::new(
                         Severity::Warning,
                         c.name.clone(),
-                        format!("Two categories are called `{}`", c.name),
+                        t!("Input.Check.CategoryTwice", name = c.name).into_owned(),
                     )
                     .on_category(c.id)
                     .with_fix(MappingFix::RenameCategory {
@@ -131,7 +136,7 @@ impl MappingAsset {
             let at = |issue: Issue<MappingFix>| issue.on_entry(category.id, entry.id);
             let key = keys.get(&entry.key);
             let subject = if entry.key.is_empty() {
-                "Unbound entry".to_string()
+                t!("Input.Check.UnboundEntry").into_owned()
             } else {
                 key.map_or(entry.key.clone(), |k| k.label.clone())
             };
@@ -140,13 +145,13 @@ impl MappingAsset {
                 issues.push(at(Issue::new(
                     Severity::Warning,
                     &subject,
-                    "No key is chosen, so this entry never fires",
+                    t!("Input.Check.NoKey").into_owned(),
                 )));
             } else if key.is_none() {
                 issues.push(at(Issue::new(
                     Severity::Error,
                     &subject,
-                    format!("`{}` isn't a key this version knows (made by a newer version, or mistyped)", entry.key),
+                    t!("Input.Check.UnknownKey", key = entry.key).into_owned(),
                 )));
             }
 
@@ -154,7 +159,7 @@ impl MappingAsset {
                 issues.push(at(Issue::new(
                     Severity::Warning,
                     &subject,
-                    "No action is chosen, so this key does nothing",
+                    t!("Input.Check.NoAction").into_owned(),
                 )));
                 continue;
             };
@@ -163,7 +168,7 @@ impl MappingAsset {
                 issues.push(at(Issue::new(
                     Severity::Error,
                     &subject,
-                    "Two action files share this action's id (a copied file), so it can't tell which to use",
+                    t!("Input.Check.SharedId").into_owned(),
                 )
                 .with_fix(MappingFix::ClearAction { entry: entry.id })));
                 None
@@ -175,12 +180,12 @@ impl MappingAsset {
                     let was = if reference.hint.is_empty() {
                         String::new()
                     } else {
-                        format!(" (it was `{}`)", reference.hint)
+                        t!("Input.Check.ItWas", path = reference.hint).into_owned()
                     };
                     issues.push(at(Issue::new(
                         Severity::Error,
                         &subject,
-                        format!("The action this key triggers can't be found{was}"),
+                        t!("Input.Check.ActionMissing", was = was).into_owned(),
                     )
                     .with_fix(MappingFix::ClearAction { entry: entry.id })));
                 }
@@ -191,10 +196,7 @@ impl MappingAsset {
                 issues.push(at(Issue::new(
                     Severity::Info,
                     &subject,
-                    format!(
-                        "`{}` has moved to `{}`; the file's note of where it was is out of date",
-                        info.name, info.path
-                    ),
+                    t!("Input.Check.Moved", name = info.name, path = info.path),
                 )
                 .with_fix(MappingFix::RefreshHint {
                     entry: entry.id,
@@ -249,7 +251,7 @@ impl MappingAsset {
                     Issue::new(
                         Severity::Warning,
                         label,
-                        "This key is bound to the same action more than once",
+                        t!("Input.Check.BoundTwice").into_owned(),
                     )
                     .on_entry(category.id, entry.id)
                     .with_fix(MappingFix::RemoveEntry { entry: entry.id }),
@@ -290,7 +292,7 @@ impl MappingAsset {
             let name_of = |id: &AssetId| {
                 actions
                     .action(id)
-                    .map_or_else(|| "an unknown action".to_string(), |a| a.name)
+                    .map_or_else(|| t!("Input.Check.UnknownAction").into_owned(), |a| a.name)
             };
             // Report on every entry after the first, naming the first.
             let first_action = users[0].2;
@@ -300,7 +302,12 @@ impl MappingAsset {
                         Issue::new(
                             Severity::Warning,
                             label.clone(),
-                            format!("{label} also drives {}; both fire together unless one consumes the key or has a trigger that tells them apart", name_of(first_action)),
+                            t!(
+                                "Input.Check.AlsoDrives",
+                                key = label,
+                                action = name_of(first_action)
+                            )
+                            .into_owned(),
                         )
                         .on_entry(category, entry),
                     );
@@ -323,31 +330,31 @@ fn check_chord(
         issues.push(at(Issue::new(
             Severity::Warning,
             subject,
-            format!("A chord on `{owner_name}` has no action chosen"),
+            t!("Input.Check.ChordNoAction", name = owner_name).into_owned(),
         )));
     } else if &chord.id == owner {
         issues.push(at(Issue::new(
             Severity::Error,
             subject,
-            format!("`{owner_name}` can't be chorded with itself"),
+            t!("Input.Check.ChordSelf", name = owner_name).into_owned(),
         )));
     } else if actions.action(&chord.id).is_none() {
         issues.push(at(Issue::new(
             Severity::Error,
             subject,
-            format!("The action chorded with `{owner_name}` can't be found"),
+            t!("Input.Check.ChordMissing", name = owner_name).into_owned(),
         )));
     }
 }
 
 /// What gets lost when `key` drives an action of `value`, if anything worth
 /// saying. `plain` is true when the entry has no modifiers of its own to fix it.
-fn conversion_note(key: KeyKind, value: ValueType, plain: bool) -> Option<&'static str> {
+fn conversion_note(key: KeyKind, value: ValueType, plain: bool) -> Option<String> {
     match (key, value) {
-        (KeyKind::Axis2D, ValueType::Axis1D) => Some("A 2D key drives a 1D action: only X is used. Add a Swizzle to use Y instead."),
-        (KeyKind::Axis2D, ValueType::Bool) => Some("The action counts as pressed when the stick or mouse moves past the threshold, in any direction."),
+        (KeyKind::Axis2D, ValueType::Axis1D) => Some(t!("Input.Check.Only1D").into_owned()),
+        (KeyKind::Axis2D, ValueType::Bool) => Some(t!("Input.Check.AnyDirection").into_owned()),
         (KeyKind::Button | KeyKind::Axis1D, ValueType::Axis2D | ValueType::Axis3D) if plain => {
-            Some("This key only drives X. Use `Add direction keys`, or a Swizzle, to point it somewhere else.")
+            Some(t!("Input.Check.OnlyX").into_owned())
         }
         _ => None,
     }
@@ -373,23 +380,27 @@ impl ActionAsset {
             && !ActionAsset::is_valid_identifier(self.identifier.trim())
         {
             issues.push(
-                Issue::new(Severity::Error, "Script name", format!("`{}` can't be an event name: use letters, digits and underscores, and don't start with a digit", self.identifier))
-                    .with_fix(ActionFix::SetIdentifier(to_identifier(&self.identifier))),
+                Issue::new(
+                    Severity::Error,
+                    t!("Input.Check.ScriptName").into_owned(),
+                    t!("Input.Check.BadName", name = self.identifier).into_owned(),
+                )
+                .with_fix(ActionFix::SetIdentifier(to_identifier(&self.identifier))),
             );
         }
         if let Some(path) = others.name_clash(&name, &self.id) {
             issues.push(Issue::new(
                 Severity::Error,
-                "Script name",
-                format!("`{path}` is also called `{name}`, so scripts can't tell their events apart. Give one a different script name."),
+                t!("Input.Check.ScriptName").into_owned(),
+                t!("Input.Check.NameClash", path = path, name = name).into_owned(),
             ));
         }
         if self.actuation_threshold <= 0.0 {
             issues.push(
                 Issue::new(
                     Severity::Warning,
-                    "Actuation threshold",
-                    "At 0 the action counts as pressed even at rest",
+                    t!("Input.Check.Threshold").into_owned(),
+                    t!("Input.Check.ThresholdZero").into_owned(),
                 )
                 .with_fix(ActionFix::UseDefaultThreshold),
             );
@@ -401,8 +412,12 @@ impl ActionAsset {
             if kinds.contains(&kind) {
                 issues.push(Issue::new(
                     Severity::Info,
-                    kind.label(),
-                    format!("There is more than one {} trigger", kind.label()),
+                    crate::names::shown(kind.label()),
+                    t!(
+                        "Input.Check.SameTrigger",
+                        kind = crate::names::shown(kind.label())
+                    )
+                    .into_owned(),
                 ));
             }
             kinds.push(kind);
@@ -412,49 +427,49 @@ impl ActionAsset {
                 {
                     issues.push(Issue::new(
                         Severity::Warning,
-                        kind.label(),
-                        "A hold of 0 seconds is the same as Down",
+                        crate::names::shown(kind.label()),
+                        t!("Input.Check.ZeroHold").into_owned(),
                     ));
                 }
                 Trigger::Tap { max_seconds } if *max_seconds <= 0.0 => {
                     issues.push(Issue::new(
                         Severity::Warning,
-                        kind.label(),
-                        "A tap of 0 seconds can never happen",
+                        crate::names::shown(kind.label()),
+                        t!("Input.Check.ZeroTap").into_owned(),
                     ));
                 }
                 Trigger::Pulse { interval, .. } if *interval <= 0.0 => {
                     issues.push(Issue::new(
                         Severity::Warning,
-                        kind.label(),
-                        "A pulse needs an interval above 0 (it is held to one frame)",
+                        crate::names::shown(kind.label()),
+                        t!("Input.Check.ZeroPulse").into_owned(),
                     ));
                 }
                 Trigger::DoubleTap { window } if *window <= 0.0 => {
                     issues.push(Issue::new(
                         Severity::Warning,
-                        kind.label(),
-                        "A double tap needs a window above 0",
+                        crate::names::shown(kind.label()),
+                        t!("Input.Check.ZeroDoubleTap").into_owned(),
                     ));
                 }
                 Trigger::Chorded { action } => {
                     if !action.id.is_assigned() {
                         issues.push(Issue::new(
                             Severity::Warning,
-                            kind.label(),
-                            "No action is chosen for the chord",
+                            crate::names::shown(kind.label()),
+                            t!("Input.Check.NoChord").into_owned(),
                         ));
                     } else if action.id == self.id {
                         issues.push(Issue::new(
                             Severity::Error,
-                            kind.label(),
-                            "An action can't be chorded with itself",
+                            crate::names::shown(kind.label()),
+                            t!("Input.Check.SelfChord").into_owned(),
                         ));
                     } else if others.action(&action.id).is_none() {
                         issues.push(Issue::new(
                             Severity::Error,
-                            kind.label(),
-                            "The action this is chorded with can't be found",
+                            crate::names::shown(kind.label()),
+                            t!("Input.Check.ChordGone").into_owned(),
                         ));
                     }
                 }
@@ -466,8 +481,8 @@ impl ActionAsset {
         {
             issues.push(Issue::new(
                 Severity::Info,
-                "Newer features",
-                "Made by a newer version: kept as is, but not evaluated",
+                t!("Input.Check.Newer").into_owned(),
+                t!("Input.Check.NewerNote").into_owned(),
             ));
         }
         for modifier in self.known_modifiers() {
@@ -475,22 +490,22 @@ impl ActionAsset {
                 Modifier::DeadZone { lower, upper, .. } if lower >= upper => {
                     issues.push(Issue::new(
                         Severity::Error,
-                        "Dead zone",
-                        "The lower bound must be below the upper",
+                        t!("Input.Check.DeadZone"),
+                        t!("Input.Check.Bounds").into_owned(),
                     ));
                 }
                 Modifier::Clamp { min, max } if min > max => {
                     issues.push(Issue::new(
                         Severity::Error,
-                        "Clamp",
-                        "The minimum is above the maximum",
+                        t!("Input.Check.Clamp"),
+                        t!("Input.Check.MinMax").into_owned(),
                     ));
                 }
                 Modifier::Smooth { speed } if *speed <= 0.0 => {
                     issues.push(Issue::new(
                         Severity::Warning,
-                        "Smooth",
-                        "A speed of 0 never moves",
+                        t!("Input.Check.Smooth"),
+                        t!("Input.Check.ZeroSpeed").into_owned(),
                     ));
                 }
                 _ => {}

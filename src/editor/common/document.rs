@@ -85,7 +85,7 @@ const MERGE_WINDOW: Duration = Duration::from_millis(900);
 
 impl<A: Send + 'static> UndoEntry for AssetEdit<A> {
     fn label(&self) -> String {
-        self.label.to_string()
+        crate::names::shown(self.label)
     }
 
     /// Edits with the same key in quick succession fold into the earliest,

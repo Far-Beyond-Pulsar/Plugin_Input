@@ -212,7 +212,12 @@ impl DetailsPanel {
                     .w_full()
                     .gap_2()
                     .items_center()
-                    .child(chip(info.as_ref().map_or("", |i| i.value_type.label()), cx))
+                    .child(chip(
+                        info.as_ref().map_or_else(String::new, |i| {
+                            crate::names::shown(i.value_type.label())
+                        }),
+                        cx,
+                    ))
                     .child(div().flex_1())
                     .child(
                         Button::new("open-action")

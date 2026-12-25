@@ -2,6 +2,7 @@
 //! modifiers that reshape the value, and the triggers that decide when the
 //! action fires.
 
+use rust_i18n::t;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
 
@@ -315,21 +316,35 @@ impl Trigger {
     pub fn summary(&self) -> String {
         match self {
             Trigger::Hold { seconds, once } => {
-                format!("Hold {seconds:.2}s{}", if *once { ", once" } else { "" })
+                let seconds = format!("{seconds:.2}");
+                if *once {
+                    t!("Input.Summary.HoldOnce", seconds = seconds).into_owned()
+                } else {
+                    t!("Input.Summary.Hold", seconds = seconds).into_owned()
+                }
             }
-            Trigger::HoldAndRelease { seconds } => format!("Hold {seconds:.2}s, then release"),
-            Trigger::Tap { max_seconds } => format!("Tap within {max_seconds:.2}s"),
+            Trigger::HoldAndRelease { seconds } => t!(
+                "Input.Summary.HoldRelease",
+                seconds = format!("{seconds:.2}")
+            )
+            .into_owned(),
+            Trigger::Tap { max_seconds } => {
+                t!("Input.Summary.Tap", seconds = format!("{max_seconds:.2}")).into_owned()
+            }
             Trigger::Pulse {
                 interval, limit, ..
             } => {
+                let seconds = format!("{interval:.2}");
                 if *limit == 0 {
-                    format!("Pulse every {interval:.2}s")
+                    t!("Input.Summary.Pulse", seconds = seconds).into_owned()
                 } else {
-                    format!("Pulse every {interval:.2}s, {limit} times")
+                    t!("Input.Summary.PulseTimes", seconds = seconds, count = limit).into_owned()
                 }
             }
-            Trigger::DoubleTap { window } => format!("Double tap within {window:.2}s"),
-            other => other.kind().label().to_string(),
+            Trigger::DoubleTap { window } => {
+                t!("Input.Summary.DoubleTap", seconds = format!("{window:.2}")).into_owned()
+            }
+            other => crate::names::shown(other.kind().label()),
         }
     }
 }
@@ -583,10 +598,19 @@ impl Modifier {
 
     pub fn summary(&self) -> String {
         match self {
-            Modifier::DeadZone { lower, upper, .. } => {
-                format!("Dead zone {lower:.2} to {upper:.2}")
-            }
-            Modifier::Scale { x, y, z } => format!("Scale {x:.2}, {y:.2}, {z:.2}"),
+            Modifier::DeadZone { lower, upper, .. } => t!(
+                "Input.Summary.DeadZone",
+                lower = format!("{lower:.2}"),
+                upper = format!("{upper:.2}")
+            )
+            .into_owned(),
+            Modifier::Scale { x, y, z } => t!(
+                "Input.Summary.Scale",
+                x = format!("{x:.2}"),
+                y = format!("{y:.2}"),
+                z = format!("{z:.2}")
+            )
+            .into_owned(),
             Modifier::Negate { x, y, z } => {
                 let axes: String = [(*x, 'X'), (*y, 'Y'), (*z, 'Z')]
                     .iter()
@@ -594,20 +618,37 @@ impl Modifier {
                     .map(|(_, c)| *c)
                     .collect();
                 if axes.is_empty() {
-                    "Negate nothing".to_string()
+                    t!("Input.Summary.NegateNothing").into_owned()
                 } else {
-                    format!("Negate {axes}")
+                    t!("Input.Summary.Negate", axes = axes).into_owned()
                 }
             }
-            Modifier::Swizzle { order } => {
-                format!("Swizzle {}", order.label().split(' ').next().unwrap_or(""))
+            Modifier::Swizzle { order } => t!(
+                "Input.Summary.Swizzle",
+                order = order.label().split(' ').next().unwrap_or("")
+            )
+            .into_owned(),
+            Modifier::Smooth { speed } => {
+                t!("Input.Summary.Smooth", speed = format!("{speed:.1}")).into_owned()
             }
-            Modifier::Smooth { speed } => format!("Smooth, speed {speed:.1}"),
             Modifier::ResponseCurve { curve, exponent } => match curve {
-                Curve::Exponential => format!("Curve, exponent {exponent:.2}"),
-                other => format!("Curve, {}", other.label().to_lowercase()),
+                Curve::Exponential => t!(
+                    "Input.Summary.CurveExponent",
+                    exponent = format!("{exponent:.2}")
+                )
+                .into_owned(),
+                other => t!(
+                    "Input.Summary.Curve",
+                    curve = crate::names::shown(other.label()).to_lowercase()
+                )
+                .into_owned(),
             },
-            Modifier::Clamp { min, max } => format!("Clamp {min:.2} to {max:.2}"),
+            Modifier::Clamp { min, max } => t!(
+                "Input.Summary.Clamp",
+                min = format!("{min:.2}"),
+                max = format!("{max:.2}")
+            )
+            .into_owned(),
         }
     }
 }

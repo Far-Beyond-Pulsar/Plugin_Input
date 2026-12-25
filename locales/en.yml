@@ -192,3 +192,191 @@ Input.Banner.Dismiss: Dismiss
 Input.World.Section: "Input"
 Input.World.PlayerMapping: "Player Input Mapping"
 Input.World.PlayerMappingHelp: "The keys, mouse and pad the Player Character hears once the Player Controller possesses it."
+Input.Name.Undo.ChangeTriggers: Change triggers
+Input.Name.Undo.ChangeModifiers: Change modifiers
+Input.Name.Undo.FixProblem: Fix problem
+Input.Name.Undo.FixAllProblems: Fix all problems
+Input.Name.Undo.NewActionId: New action id
+Input.Name.Undo.ChangeValueType: Change value type
+Input.Name.Undo.RenameScriptName: Rename script name
+Input.Name.Undo.ChangeDescription: Change description
+Input.Name.Undo.ChangeThreshold: Change threshold
+Input.Name.Undo.ChangeConsumeInput: Change consume input
+Input.Name.Undo.ChangeTriggerWhenPaused: Change trigger when paused
+Input.Name.Undo.ChangeNote: Change note
+Input.Name.Undo.ChangeBindingTriggers: Change binding triggers
+Input.Name.Undo.ChangeBindingModifiers: Change binding modifiers
+Input.Name.Undo.ChangePriority: Change priority
+Input.Name.Undo.AddBinding: Add binding
+Input.Name.Undo.RemoveBinding: Remove binding
+Input.Name.Undo.DuplicateBinding: Duplicate binding
+Input.Name.Undo.MoveBinding: Move binding
+Input.Name.Undo.ChangeKey: Change key
+Input.Name.Undo.ChangeAction: Change action
+Input.Name.Undo.EnableOrDisableBinding: Enable or disable binding
+Input.Name.Undo.AddBindings: Add bindings
+Input.Name.Undo.AddCategory: Add category
+Input.Name.Undo.RenameCategory: Rename category
+Input.Name.Undo.RemoveCategory: Remove category
+Input.Name.Undo.MoveCategory: Move category
+Input.Name.Undo.StartOver: Start over
+Input.Name.ValueType.DigitalOnOff: Digital (on / off)
+Input.Name.ValueType.Axis1DNumber: Axis 1D (number)
+Input.Name.ValueType.Axis2DXY: Axis 2D (X, Y)
+Input.Name.ValueType.Axis3DXYZ: Axis 3D (X, Y, Z)
+Input.Name.ValueType.PressedOrNotJumpFireInteract: Pressed or not. Jump, fire, interact.
+Input.Name.ValueType.ASingleNumberATriggerPullZoomThrottle: A single number. A trigger pull, zoom, throttle.
+Input.Name.ValueType.TwoNumbersMovementAndLook: Two numbers. Movement and look.
+Input.Name.ValueType.ThreeNumbersFlyingADirectionInSpace: Three numbers. Flying, a direction in space.
+Input.Name.Trigger.Down: Down
+Input.Name.Trigger.Pressed: Pressed
+Input.Name.Trigger.Released: Released
+Input.Name.Trigger.Hold: Hold
+Input.Name.Trigger.HoldAndRelease: Hold and release
+Input.Name.Trigger.Tap: Tap
+Input.Name.Trigger.Pulse: Pulse
+Input.Name.Trigger.DoubleTap: Double tap
+Input.Name.Trigger.Chorded: Chorded
+Input.Name.Trigger.FiresEveryFrameTheInputIsHeld: Fires every frame the input is held.
+Input.Name.Trigger.FiresOnceWhenTheInputGoesDown: Fires once when the input goes down.
+Input.Name.Trigger.FiresOnceWhenTheInputComesUp: Fires once when the input comes up.
+Input.Name.Trigger.FiresOnceTheInputHasBeenHeldLongEnough: Fires once the input has been held long enough.
+Input.Name.Trigger.FiresOnReleaseIfItWasHeldLongEnough: Fires on release, if it was held long enough.
+Input.Name.Trigger.FiresOnReleaseIfItWasAQuickPress: Fires on release, if it was a quick press.
+Input.Name.Trigger.FiresRepeatedlyAtAnIntervalWhileHeld: Fires repeatedly at an interval while held.
+Input.Name.Trigger.FiresOnAQuickSecondPress: Fires on a quick second press.
+Input.Name.Trigger.OnlyFiresWhileAnotherActionIsFiring: Only fires while another action is firing.
+Input.Name.Modifier.DeadZone: Dead zone
+Input.Name.Modifier.Scale: Scale
+Input.Name.Modifier.Negate: Negate
+Input.Name.Modifier.Swizzle: Swizzle
+Input.Name.Modifier.Smooth: Smooth
+Input.Name.Modifier.ResponseCurve: Response curve
+Input.Name.Modifier.Clamp: Clamp
+Input.Name.Modifier.IgnoreSmallValuesSuchAsStickDrift: Ignore small values such as stick drift.
+Input.Name.Modifier.MultiplyEachComponentEGForSensitivity: Multiply each component, e.g. for sensitivity.
+Input.Name.Modifier.FlipTheSignOfChosenComponents: Flip the sign of chosen components.
+Input.Name.Modifier.ReorderComponentsEGSendAKeySXToY: Reorder components, e.g. send a key's X to Y.
+Input.Name.Modifier.EaseTowardTheTargetInsteadOfJumping: Ease toward the target instead of jumping.
+Input.Name.Modifier.MakeSmallMovementsFiner: Make small movements finer.
+Input.Name.Modifier.KeepEachComponentWithinARange: Keep each component within a range.
+Input.Name.Curve.Exponential: Exponential
+Input.Name.Curve.Quadratic: Quadratic
+Input.Name.Curve.Cubic: Cubic
+Input.Name.Curve.SmoothStep: Smooth step
+Input.Name.Device.Keyboard: Keyboard
+Input.Name.Device.Mouse: Mouse
+Input.Name.Device.Gamepad: Gamepad
+Input.Name.Device.Button: Button
+Input.Name.Device.1DAxis: 1D axis
+Input.Name.Device.2DAxis: 2D axis
+Input.Name.Preview.SlowPush: Slow push
+Input.Name.Preview.AKeyPressedAndReleasedAfter01Seconds: A key pressed and released after 0.1 seconds
+Input.Name.Preview.AKeyHeldForASecond: A key held for a second
+Input.Name.Preview.TwoTaps015SecondsApart: Two taps, 0.15 seconds apart
+Input.Name.Preview.ATriggerPulledFromRestToFullOverASecondAndAHalf: A trigger pulled from rest to full over a second and a half
+Input.Name.Preview.YouPressSpaceAt02SAndLetGo01SLater: You press Space at 0.2 s and let go 0.1 s later.
+Input.Name.Preview.YouPressSpaceAt02SAndHoldItUntil12S: You press Space at 0.2 s and hold it until 1.2 s.
+Input.Name.Preview.YouTapSpaceTwiceAt02SAndAgainAt045S: "You tap Space twice: at 0.2 s, and again at 0.45 s."
+Input.Name.Preview.RightTrigger0To1: Right trigger, 0 to 1
+Input.Name.Preview.RampStory: You pull the right trigger slowly from rest at 0.2 s to full at 1.7 s.
+Input.Name.Preview.SpaceKey: Space key, down or up
+Input.Mapping.SaveFirst: "Save the mapping first so the action has somewhere to go"
+Input.Mapping.NoFolder: "The mapping isn't in a folder"
+Input.Summary.HoldOnce: "Hold %{seconds}s, once"
+Input.Summary.Hold: "Hold %{seconds}s"
+Input.Summary.HoldRelease: "Hold %{seconds}s, then release"
+Input.Summary.Tap: "Tap within %{seconds}s"
+Input.Summary.Pulse: "Pulse every %{seconds}s"
+Input.Summary.PulseTimes: "Pulse every %{seconds}s, %{count} times"
+Input.Summary.DoubleTap: "Double tap within %{seconds}s"
+Input.Summary.DeadZone: "Dead zone %{lower} to %{upper}"
+Input.Summary.Scale: "Scale %{x}, %{y}, %{z}"
+Input.Summary.NegateNothing: "Negate nothing"
+Input.Summary.Negate: "Negate %{axes}"
+Input.Summary.Swizzle: "Swizzle %{order}"
+Input.Summary.Smooth: "Smooth, speed %{speed}"
+Input.Summary.CurveExponent: "Curve, exponent %{exponent}"
+Input.Summary.Curve: "Curve, %{curve}"
+Input.Summary.Clamp: "Clamp %{min} to %{max}"
+Input.Check.Category: "Category"
+Input.Check.CategoryNoName: "A category has no name"
+Input.Check.CategoryTwice: "Two categories are called `%{name}`"
+Input.Check.UnboundEntry: "Unbound entry"
+Input.Check.NoKey: "No key is chosen, so this entry never fires"
+Input.Check.UnknownKey: "`%{key}` isn't a key this version knows (made by a newer version, or mistyped)"
+Input.Check.NoAction: "No action is chosen, so this key does nothing"
+Input.Check.SharedId: "Two action files share this action's id (a copied file), so it can't tell which to use"
+Input.Check.ItWas: " (it was `%{path}`)"
+Input.Check.ActionMissing: "The action this key triggers can't be found%{was}"
+Input.Check.Moved: "`%{name}` has moved to `%{path}`; the file's note of where it was is out of date"
+Input.Check.BoundTwice: "This key is bound to the same action more than once"
+Input.Check.UnknownAction: "an unknown action"
+Input.Check.AlsoDrives: "%{key} also drives %{action}; both fire together unless one consumes the key or has a trigger that tells them apart"
+Input.Check.ChordNoAction: "A chord on `%{name}` has no action chosen"
+Input.Check.ChordSelf: "`%{name}` can't be chorded with itself"
+Input.Check.ChordMissing: "The action chorded with `%{name}` can't be found"
+Input.Check.Only1D: "A 2D key drives a 1D action: only X is used. Add a Swizzle to use Y instead."
+Input.Check.AnyDirection: "The action counts as pressed when the stick or mouse moves past the threshold, in any direction."
+Input.Check.OnlyX: "This key only drives X. Use `Add direction keys`, or a Swizzle, to point it somewhere else."
+Input.Check.ScriptName: "Script name"
+Input.Check.BadName: "`%{name}` can't be an event name: use letters, digits and underscores, and don't start with a digit"
+Input.Check.NameClash: "`%{path}` is also called `%{name}`, so scripts can't tell their events apart. Give one a different script name."
+Input.Check.Threshold: "Actuation threshold"
+Input.Check.ThresholdZero: "At 0 the action counts as pressed even at rest"
+Input.Check.SameTrigger: "There is more than one %{kind} trigger"
+Input.Check.ZeroHold: "A hold of 0 seconds is the same as Down"
+Input.Check.ZeroTap: "A tap of 0 seconds can never happen"
+Input.Check.ZeroPulse: "A pulse needs an interval above 0 (it is held to one frame)"
+Input.Check.ZeroDoubleTap: "A double tap needs a window above 0"
+Input.Check.NoChord: "No action is chosen for the chord"
+Input.Check.SelfChord: "An action can't be chorded with itself"
+Input.Check.ChordGone: "The action this is chorded with can't be found"
+Input.Check.Newer: "Newer features"
+Input.Check.NewerNote: "Made by a newer version: kept as is, but not evaluated"
+Input.Check.DeadZone: "Dead zone"
+Input.Check.Clamp: "Clamp"
+Input.Check.Smooth: "Smooth"
+Input.Check.Bounds: "The lower bound must be below the upper"
+Input.Check.MinMax: "The minimum is above the maximum"
+Input.Check.ZeroSpeed: "A speed of 0 never moves"
+Input.Describe.Once: "once"
+Input.Describe.Times: "%{count} separate times"
+Input.Describe.Fires: "It fires %{runs}, for %{frames} frames in all, starting at %{start} s."
+Input.Describe.Canceled: "It never fires: it started to build up, then the input stopped too soon."
+Input.Describe.Never: "It never fires with this input."
+Input.Describe.Down: "fires every frame the input is held"
+Input.Describe.Pressed: "fires once, the moment the input goes down"
+Input.Describe.Released: "fires once, when the input comes up"
+Input.Describe.HoldOnce: "fires after the input has been held %{seconds} s, once"
+Input.Describe.HoldRepeat: "fires after the input has been held %{seconds} s, and keeps firing"
+Input.Describe.HoldRelease: "fires on release, if it was held at least %{seconds} s"
+Input.Describe.Tap: "fires on release, if it was held no longer than %{seconds} s"
+Input.Describe.Pulse: "while held, fires every %{seconds} s"
+Input.Describe.UpTo: ", up to %{count} times"
+Input.Describe.OnPress: " (and at once on press)"
+Input.Describe.DoubleTap: "fires on a second press within %{seconds} s of the first"
+Input.Describe.Chorded: "only while another action is firing (not tried here)"
+Input.Describe.NoTriggers: "Fires every frame the input is held (it has no triggers)."
+Input.Describe.Or: "Or: %{trigger}."
+Input.Describe.Reshapes: "Reshapes the value first: %{modifier}."
+Input.Describe.PressedPast: "Counts as pressed past %{value}."
+
+# Property categories (keyed by the English text)
+"Input": "Input"
+
+# Settings text (keyed by the English text)
+"Default Player Input Mapping": "Default Player Input Mapping"
+"Game Controllers": "Game Controllers"
+"Stick Direction Threshold": "Stick Direction Threshold"
+"Player": "Player"
+"Devices": "Devices"
+"The input mapping (.inputmap, a project path) the player gets in a level whose World Settings name none. Empty: such a level gives the player no input": "The input mapping (.inputmap, a project path) the player gets in a level whose World Settings name none. Empty: such a level gives the player no input"
+"Game controllers are read. Off, only the keyboard and mouse count": "Game controllers are read. Off, only the keyboard and mouse count"
+"How far a stick must be pushed for its Up, Down, Left and Right buttons to read as pressed": "How far a stick must be pushed for its Up, Down, Left and Right buttons to read as pressed"
+"How the game reads its devices": "How the game reads its devices"
+"Input Action Editor": "Input Action Editor"
+"Input Mapping Editor": "Input Mapping Editor"
+"Input actions and mappings for keyboards, mice and controllers, and the editors for them": "Input actions and mappings for keyboards, mice and controllers, and the editors for them"
+"Input Action": "Input Action"
+"Input Mapping": "Input Mapping"

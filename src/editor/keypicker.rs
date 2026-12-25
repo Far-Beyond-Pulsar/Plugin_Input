@@ -39,10 +39,14 @@ pub fn key_items() -> Vec<ChoiceItem> {
             {
                 items.push(
                     ChoiceItem::new(key.id.clone(), key.label.clone())
-                        .group(format!("{} · {}", device.label(), group))
+                        .group(format!(
+                            "{} · {}",
+                            crate::names::shown(device.label()),
+                            group
+                        ))
                         .tag(match key.kind {
                             crate::keys::KeyKind::Button => String::new(),
-                            other => other.label().to_string(),
+                            other => crate::names::shown(other.label()),
                         }),
                 );
             }

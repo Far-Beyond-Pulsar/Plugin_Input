@@ -1,0 +1,382 @@
+# Input plugin translations - ja
+
+Input.Control.Seconds: 秒数
+Input.Control.OnlyOnce: 一度だけ
+Input.Control.LongestTap: タップの最長時間 (秒)
+Input.Control.Interval: 間隔 (秒)
+Input.Control.Limit: "上限 (0: なし)"
+Input.Control.FireOnPress: 押した瞬間に発火
+Input.Control.Window: 受付時間 (秒)
+Input.Control.While: 条件
+Input.Control.Lower: 下限
+Input.Control.Upper: 上限
+Input.Control.Radial: 放射状 (スティック全体で判定)
+Input.Control.Order: 順序
+Input.Control.Speed: 速度
+Input.Control.Curve: カーブ
+Input.Control.Exponent: 指数
+Input.Control.Minimum: 最小値
+Input.Control.Maximum: 最大値
+Input.Control.AxisX: X
+Input.Control.NegateX: X を反転
+Input.Control.AxisY: "Y"
+Input.Control.NegateY: Y を反転
+Input.Control.AxisZ: Z
+Input.Control.NegateZ: Z を反転
+Input.Swizzle.Yxz: YXZ (X と Y を入れ替え)
+Input.Swizzle.Xzy: XZY (Y と Z を入れ替え)
+Input.Swizzle.Zyx: ZYX (X と Z を入れ替え)
+Input.Swizzle.Yzx: YZX
+Input.Swizzle.Zxy: ZXY
+Input.Curve.Exponential: 指数関数
+Input.Curve.Quadratic: 2次
+Input.Curve.Cubic: 3次
+Input.Curve.SmoothStep: スムーズステップ
+Input.Behavior.AddTrigger: トリガーを追加
+Input.Behavior.UnknownTrigger: 不明なトリガー
+Input.Behavior.AddModifier: モディファイアを追加
+Input.Behavior.UnknownModifier: 不明なモディファイア
+Input.Behavior.NewerVersion: 新しいバージョンで作成
+Input.Behavior.NotEvaluated: そのまま保持され、評価されません。
+Input.Common.MissingAction: アクションがありません
+Input.Common.ChooseAction: アクションを選択
+Input.Behavior.MoveEarlier: 前へ移動
+Input.Behavior.MoveLater: 後ろへ移動
+Input.Common.Remove: 削除
+Input.Action.NoTriggers: "なし: 入力を保持している間、毎フレーム発火します。"
+Input.Action.NoModifiers: "なし: 値はキーが報告したまま渡されます。"
+Input.Action.TriggersSection: "トリガー: 発火するタイミング"
+Input.Action.ModifiersSection: "モディファイア: 値の加工方法"
+Input.Panel.Issues: 問題
+Input.Fix.UseName: "`%{name}` を使用"
+Input.Fix.UseDefaultThreshold: 0.5 を使用
+Input.Issues.NoProblems: 問題は見つかりませんでした
+Input.Count.Errors: エラー %{count} 件
+Input.Count.Warnings: 警告 %{count} 件
+Input.Count.Notes: 注記 %{count} 件
+Input.Issues.FixAll: すべて修正
+Input.Issues.FixAllTip: 提案された修正をすべて適用
+Input.Panel.Parts: トリガーとモディファイア
+Input.Action.IdTip: マッピングがこのアクションを参照するための固定 ID です。クリックでコピーします。
+Input.Count.Issues: 問題 %{count} 件
+Input.Action.IdConflict: "%{files} はこのアクションと同じ ID を持っています (コピー?)。どちらかに新しい ID を付けるまで、どちらを使うマッピングも区別できません。"
+Input.Action.NewId: このアクションに新しい ID を付ける
+Input.Panel.Preview: プレビュー
+Input.Preview.WhatYouDo: 操作
+Input.Preview.ActionValue: アクションの値
+Input.Preview.ActionValueHint: モディファイア適用後にアクションが読み取る値。最大の高さは %{scale}
+Input.Preview.ActionDoing: アクションの状態
+Input.Preview.ActionDoingHint: 待機中、蓄積中、または発火中
+Input.Preview.Building: "蓄積中: 開始済み、まだ発火していない"
+Input.Preview.Firing: "発火中: スクリプトは triggered を受け取る"
+Input.Preview.Stopped: 発火する前に中断
+Input.Preview.Span: "%{from} ～ %{to} 秒"
+Input.Preview.Frames: (%{count} フレーム)
+Input.Preview.TryWith: 試す入力
+Input.Preview.SetTo: アクションの設定値
+Input.Preview.WhatHappens: 結果
+Input.Preview.ScriptsHear: スクリプトが受け取るもの
+Input.Panel.Action: アクション
+Input.Action.CopyEventName: イベント名をコピー
+Input.Action.DescriptionPlaceholder: このアクションの用途
+Input.Action.ScriptName: スクリプト名
+Input.Common.Description: 説明
+Input.Action.Reports: 通知
+Input.Action.Threshold: 作動しきい値
+Input.Action.ConsumeInput: 入力を消費
+Input.Action.ConsumeInputHint: このアクションが使うキーは、有効な間、優先度の低いマッピングから隠されます。
+Input.Action.WorksPaused: ポーズ中も動作
+Input.Action.WorksPausedHint: ゲームがポーズ中でも動作します。メニュー向けです。
+Input.Action.Events: スクリプトが受け取るイベント (それぞれ entity, value, x, y, z, elapsed, triggered_for を持ちます)
+Input.Panel.UsedBy: 使用元
+Input.Count.Keys: "%{count} 個のキー"
+Input.Usage.Unused: このアクションを使うマッピングはありません
+Input.Usage.UnusedHint: 入力マッピングでキーに割り当てると、ここに表示されます。
+Input.Usage.UsedByMappings: "%{count} 個のマッピングで使用"
+Input.Panel.Actions: アクション
+Input.Actions.Search: アクションを検索…
+Input.Actions.Bound: "%{count} 件割り当て済み"
+Input.Actions.BindWithTip: キーのセットで割り当て
+Input.Actions.BindWith: 次で割り当て…
+Input.Common.OpenAction: アクションを開く
+Input.Actions.New: 新規
+Input.Actions.NewTip: このマッピングの隣にアクションを作成
+Input.Actions.NewThatReports: 次を通知する新規アクション…
+Input.Actions.Empty: このプロジェクトにはアクションがありません
+Input.Actions.EmptyHint: 上の「新規」で作成するか、ファイルブラウザーから Input Action を作成してください。
+Input.Actions.NoMatch: 一致するアクションはありません
+Input.Actions.NoMatchHint: 語数を減らしてみてください。
+Input.Actions.Footer: "%{total} 件中 %{count} 件のアクション · ダブルクリックで割り当て、カテゴリへドラッグ"
+Input.Fix.UpdateNote: メモを更新
+Input.Fix.ClearAction: アクションをクリア
+Input.Fix.RenameTo: "`%{name}` に名前を変更"
+Input.Panel.Bindings: バインディング
+Input.Common.CategoryName: カテゴリ名
+Input.Bindings.Search: バインディングを検索…
+Input.Bindings.NoActions: プロジェクトにはまだアクションがありません
+Input.Common.NoAction: アクションなし
+Input.Common.LeaveUnassigned: このキーを未割り当てのままにする
+Input.Common.NewAction: 新規アクション…
+Input.Common.NewActionDetail: このマッピングの隣にアクションファイルを作成
+Input.Common.ChooseKey: キーを選択
+Input.Bindings.DuplicateTip: 複製 (Ctrl+D)
+Input.Bindings.RemoveTip: 削除 (Delete)
+Input.Common.Binding: バインディング
+Input.Bindings.AddBindingTip: このカテゴリにバインディングを追加
+Input.Bindings.Rename: 名前を変更
+Input.Bindings.MoveUp: 上へ移動
+Input.Bindings.MoveDown: 下へ移動
+Input.Common.DeleteCategory: カテゴリを削除
+Input.Bindings.NoMatch: 一致するものはありません
+Input.Bindings.DropHint: ここにアクションをドロップするか、バインディングを追加
+Input.Common.Category: カテゴリ
+Input.Bindings.AddCategoryTip: カテゴリを追加
+Input.Bindings.Empty: まだ何も割り当てられていません
+Input.Bindings.EmptyHint: カテゴリにバインディングを追加するか、左の一覧からアクションをドラッグしてください。一覧でアクションを選ぶと、WASD などの定番キーセットを使えます。
+Input.Panel.Details: 詳細
+Input.Details.NotePlaceholder: このバインディングがある理由
+Input.Details.Key: キー
+Input.Details.KeyHint: 一覧を検索するか、キーを押して検出します。
+Input.Details.ActionHint: このキーで発動するもの。
+Input.Details.Enabled: 有効
+Input.Details.EnabledHint: 無効なバインディングは保持されますが、何もしません。
+Input.Details.Note: メモ
+Input.Details.NoTriggers: "なし: アクション自体のトリガーに従います。ダブルタップや、別のアクションの保持中のみなど、このキーだけ挙動を変えるには追加してください。"
+Input.Details.NoModifiers: "なし: キーの値はそのままアクションに渡されます。スウィズルを追加するとキーを Y に送れ、反転を追加すると逆方向に作用します。"
+Input.Details.KeyTriggers: このキーのトリガー
+Input.Details.KeyModifiers: このキーのモディファイア
+Input.Details.Name: 名前
+Input.Details.CategoryHint: カテゴリは一覧を整理するだけで、実行時には意味を持ちません。
+Input.Count.Bindings: "%{count} 件のバインディング"
+Input.Details.AddBinding: バインディングを追加
+Input.Details.Clear: クリア
+Input.Details.DescriptionPlaceholder: このマッピングの用途
+Input.Details.Mapping: マッピング
+Input.Details.Priority: 優先度
+Input.Details.PriorityHint: マッピングが重なる場合、優先度の高い方が先に入力を受け取ります。
+Input.Details.Summary: "%{categories} 個のカテゴリに %{actions} 個のアクションの %{bindings} 件のバインディング。"
+Input.Details.SelectHint: 編集するバインディングまたはカテゴリを選択してください。マッピングは Player Input コンポーネントを持つオブジェクト上、またはスクリプトが input::AddMapping を発行したときに有効になります。
+Input.Details.NothingSelected: 何も選択されていません
+Input.Details.Note2DTo1D: "2D キーが 1D アクションを駆動しています: X のみ使われます。Y を使うにはスウィズルを追加してください。"
+Input.Details.Note2DToBool: スティックやマウスがいずれかの方向にしきい値を超えて動くと、アクションは押されたとみなされます。
+Input.Details.NoteXOnly: このキーは X のみを駆動します。スウィズルで Y に向けるか、アクション一覧の定番キーセットで割り当ててください。
+Input.Mapping.Summary: "%{count} 件のバインディング · 優先度 %{priority}"
+Input.Mapping.IdTip: コンポーネントやスクリプトがこのマッピングを参照するための固定 ID です。クリックでコピーします。
+Input.Chooser.Search: 検索…
+Input.Chooser.NoMatch: 一致するものはありません
+Input.KeyPicker.NoMatch: 一致するキーはありません
+Input.KeyPicker.Press: キーを押すか、クリックするか、コントロールを動かしてください
+Input.KeyPicker.PressHint: キーボード、マウスボタン、ホイール、ゲームコントローラーを検出します。Escape で検出を終了します。
+Input.KeyPicker.Stop: 検出を終了
+Input.KeyPicker.Listen: 入力を検出
+Input.KeyPicker.ListenTip: 割り当てるキーを押すか、ボタンをクリックするか、コントロールを操作してください
+Input.KeyPicker.OrSearch: または一覧を検索
+Input.Toolbar.Undo: 元に戻す (Ctrl+Z)
+Input.Toolbar.UndoNamed: "元に戻す: %{name} (Ctrl+Z)"
+Input.Toolbar.Redo: やり直し (Ctrl+Shift+Z)
+Input.Toolbar.RedoNamed: "やり直し: %{name} (Ctrl+Shift+Z)"
+Input.Toolbar.Save: 保存
+Input.Toolbar.SaveTip: 保存 (Ctrl+S)
+Input.Toolbar.RevertTip: 未保存の変更を破棄してファイルを再読み込み
+Input.Status.Unreadable: 読み取り不可
+Input.Status.SaveFailed: 保存に失敗
+Input.Status.Unsaved: 未保存の変更
+Input.Status.NotOnDisk: ディスク上にありません
+Input.Status.Reloaded: 再読み込みしました
+Input.Status.Saved: 保存しました
+Input.Banner.Unreadable: このファイルを読み取れませんでした (%{error})。最初からやり直さない限り、上書きされません。
+Input.Banner.StartOver: 最初からやり直す
+Input.Banner.SaveFailed: "保存できませんでした: %{error}"
+Input.Banner.Repaired: "読み込み時に修復しました: %{notes}"
+Input.Banner.Dismiss: 閉じる
+Input.World.Section: 入力
+Input.World.PlayerMapping: プレイヤー入力マッピング
+Input.World.PlayerMappingHelp: Player Controller が所有した後に Player Character が受け取るキー、マウス、パッドの入力です。
+Input.Name.Undo.ChangeTriggers: トリガーを変更
+Input.Name.Undo.ChangeModifiers: モディファイアを変更
+Input.Name.Undo.FixProblem: 問題を修正
+Input.Name.Undo.FixAllProblems: すべての問題を修正
+Input.Name.Undo.NewActionId: 新しいアクション ID
+Input.Name.Undo.ChangeValueType: 値の型を変更
+Input.Name.Undo.RenameScriptName: スクリプト名を変更
+Input.Name.Undo.ChangeDescription: 説明を変更
+Input.Name.Undo.ChangeThreshold: しきい値を変更
+Input.Name.Undo.ChangeConsumeInput: 入力の消費を変更
+Input.Name.Undo.ChangeTriggerWhenPaused: ポーズ中の発火を変更
+Input.Name.Undo.ChangeNote: メモを変更
+Input.Name.Undo.ChangeBindingTriggers: バインディングのトリガーを変更
+Input.Name.Undo.ChangeBindingModifiers: バインディングのモディファイアを変更
+Input.Name.Undo.ChangePriority: 優先度を変更
+Input.Name.Undo.AddBinding: バインディングを追加
+Input.Name.Undo.RemoveBinding: バインディングを削除
+Input.Name.Undo.DuplicateBinding: バインディングを複製
+Input.Name.Undo.MoveBinding: バインディングを移動
+Input.Name.Undo.ChangeKey: キーを変更
+Input.Name.Undo.ChangeAction: アクションを変更
+Input.Name.Undo.EnableOrDisableBinding: バインディングの有効/無効を切り替え
+Input.Name.Undo.AddBindings: バインディングを追加
+Input.Name.Undo.AddCategory: カテゴリを追加
+Input.Name.Undo.RenameCategory: カテゴリ名を変更
+Input.Name.Undo.RemoveCategory: カテゴリを削除
+Input.Name.Undo.MoveCategory: カテゴリを移動
+Input.Name.Undo.StartOver: 最初からやり直す
+Input.Name.ValueType.DigitalOnOff: デジタル (オン / オフ)
+Input.Name.ValueType.Axis1DNumber: 1D 軸 (数値)
+Input.Name.ValueType.Axis2DXY: 2D 軸 (X, Y)
+Input.Name.ValueType.Axis3DXYZ: 3D 軸 (X, Y, Z)
+Input.Name.ValueType.PressedOrNotJumpFireInteract: 押されているかどうか。ジャンプ、射撃、インタラクト。
+Input.Name.ValueType.ASingleNumberATriggerPullZoomThrottle: 単一の数値。トリガーの引き具合、ズーム、スロットル。
+Input.Name.ValueType.TwoNumbersMovementAndLook: 2つの数値。移動と視点。
+Input.Name.ValueType.ThreeNumbersFlyingADirectionInSpace: 3つの数値。飛行、空間内の方向。
+Input.Name.Trigger.Down: 押下中
+Input.Name.Trigger.Pressed: 押した時
+Input.Name.Trigger.Released: 離した時
+Input.Name.Trigger.Hold: 長押し
+Input.Name.Trigger.HoldAndRelease: 長押しして離す
+Input.Name.Trigger.Tap: タップ
+Input.Name.Trigger.Pulse: パルス
+Input.Name.Trigger.DoubleTap: ダブルタップ
+Input.Name.Trigger.Chorded: 同時押し
+Input.Name.Trigger.FiresEveryFrameTheInputIsHeld: 入力を保持している間、毎フレーム発火します。
+Input.Name.Trigger.FiresOnceWhenTheInputGoesDown: 入力が押されたときに一度発火します。
+Input.Name.Trigger.FiresOnceWhenTheInputComesUp: 入力が離されたときに一度発火します。
+Input.Name.Trigger.FiresOnceTheInputHasBeenHeldLongEnough: 入力が十分長く保持されると一度発火します。
+Input.Name.Trigger.FiresOnReleaseIfItWasHeldLongEnough: 十分長く保持されていた場合、離したときに発火します。
+Input.Name.Trigger.FiresOnReleaseIfItWasAQuickPress: 素早く押した場合、離したときに発火します。
+Input.Name.Trigger.FiresRepeatedlyAtAnIntervalWhileHeld: 保持している間、一定間隔で繰り返し発火します。
+Input.Name.Trigger.FiresOnAQuickSecondPress: 素早い2回目の押下で発火します。
+Input.Name.Trigger.OnlyFiresWhileAnotherActionIsFiring: 別のアクションが発火している間のみ発火します。
+Input.Name.Modifier.DeadZone: デッドゾーン
+Input.Name.Modifier.Scale: スケール
+Input.Name.Modifier.Negate: 反転
+Input.Name.Modifier.Swizzle: スウィズル
+Input.Name.Modifier.Smooth: スムージング
+Input.Name.Modifier.ResponseCurve: 応答カーブ
+Input.Name.Modifier.Clamp: クランプ
+Input.Name.Modifier.IgnoreSmallValuesSuchAsStickDrift: スティックのドリフトなどの小さな値を無視します。
+Input.Name.Modifier.MultiplyEachComponentEGForSensitivity: 感度調整などのため、各成分に乗算します。
+Input.Name.Modifier.FlipTheSignOfChosenComponents: 選択した成分の符号を反転します。
+Input.Name.Modifier.ReorderComponentsEGSendAKeySXToY: "成分を並べ替えます。例: キーの X を Y に送る。"
+Input.Name.Modifier.EaseTowardTheTargetInsteadOfJumping: 値を一気に変えず、目標値へ滑らかに近づけます。
+Input.Name.Modifier.MakeSmallMovementsFiner: 小さな動きをより細かくします。
+Input.Name.Modifier.KeepEachComponentWithinARange: 各成分を範囲内に保ちます。
+Input.Name.Curve.Exponential: 指数関数
+Input.Name.Curve.Quadratic: 2次
+Input.Name.Curve.Cubic: 3次
+Input.Name.Curve.SmoothStep: スムーズステップ
+Input.Name.Device.Keyboard: キーボード
+Input.Name.Device.Mouse: マウス
+Input.Name.Device.Gamepad: ゲームパッド
+Input.Name.Device.Button: ボタン
+Input.Name.Device.1DAxis: 1D 軸
+Input.Name.Device.2DAxis: 2D 軸
+Input.Name.Preview.SlowPush: ゆっくり押し込む
+Input.Name.Preview.AKeyPressedAndReleasedAfter01Seconds: キーを押して 0.1 秒後に離す
+Input.Name.Preview.AKeyHeldForASecond: キーを 1 秒間保持
+Input.Name.Preview.TwoTaps015SecondsApart: 0.15 秒間隔の 2 回タップ
+Input.Name.Preview.ATriggerPulledFromRestToFullOverASecondAndAHalf: トリガーを静止状態から 1.5 秒かけて引き切る
+Input.Name.Preview.YouPressSpaceAt02SAndLetGo01SLater: 0.2 秒で Space を押し、0.1 秒後に離します。
+Input.Name.Preview.YouPressSpaceAt02SAndHoldItUntil12S: 0.2 秒で Space を押し、1.2 秒まで保持します。
+Input.Name.Preview.YouTapSpaceTwiceAt02SAndAgainAt045S: "Space を 2 回タップします: 0.2 秒と 0.45 秒。"
+Input.Name.Preview.RightTrigger0To1: 右トリガー、0 から 1
+Input.Name.Preview.RampStory: 右トリガーを 0.2 秒の静止状態から 1.7 秒の全開までゆっくり引きます。
+Input.Name.Preview.SpaceKey: Space キー、押下または解放
+Input.Mapping.SaveFirst: アクションの保存先を決めるため、先にマッピングを保存してください
+Input.Mapping.NoFolder: マッピングがフォルダー内にありません
+Input.Summary.HoldOnce: "%{seconds}秒長押し、一度だけ"
+Input.Summary.Hold: "%{seconds}秒長押し"
+Input.Summary.HoldRelease: "%{seconds}秒長押しして離す"
+Input.Summary.Tap: "%{seconds}秒以内にタップ"
+Input.Summary.Pulse: "%{seconds}秒ごとにパルス"
+Input.Summary.PulseTimes: "%{seconds}秒ごとにパルス、%{count}回"
+Input.Summary.DoubleTap: "%{seconds}秒以内にダブルタップ"
+Input.Summary.DeadZone: デッドゾーン %{lower} ～ %{upper}
+Input.Summary.Scale: スケール %{x}, %{y}, %{z}
+Input.Summary.NegateNothing: 反転なし
+Input.Summary.Negate: "%{axes} を反転"
+Input.Summary.Swizzle: スウィズル %{order}
+Input.Summary.Smooth: スムージング、速度 %{speed}
+Input.Summary.CurveExponent: カーブ、指数 %{exponent}
+Input.Summary.Curve: カーブ、%{curve}
+Input.Summary.Clamp: クランプ %{min} ～ %{max}
+Input.Check.Category: カテゴリ
+Input.Check.CategoryNoName: 名前のないカテゴリがあります
+Input.Check.CategoryTwice: "`%{name}` という名前のカテゴリが2つあります"
+Input.Check.UnboundEntry: 未割り当てのエントリ
+Input.Check.NoKey: キーが選択されていないため、このエントリは発火しません
+Input.Check.UnknownKey: "`%{key}` はこのバージョンが認識するキーではありません (新しいバージョンで作成されたか、入力ミス)"
+Input.Check.NoAction: アクションが選択されていないため、このキーは何もしません
+Input.Check.SharedId: 2つのアクションファイルがこのアクションの ID を共有しているため (コピーされたファイル)、どちらを使うか判別できません
+Input.Check.ItWas: " (以前は `%{path}`)"
+Input.Check.ActionMissing: このキーが発動するアクションが見つかりません%{was}
+Input.Check.Moved: "`%{name}` は `%{path}` に移動しました。ファイルに記録された以前の場所は古くなっています"
+Input.Check.BoundTwice: このキーは同じアクションに複数回割り当てられています
+Input.Check.UnknownAction: 不明なアクション
+Input.Check.AlsoDrives: "%{key} は %{action} も駆動します。一方がキーを消費するか、区別できるトリガーを持たない限り、両方が同時に発火します"
+Input.Check.ChordNoAction: "`%{name}` の同時押しにアクションが選択されていません"
+Input.Check.ChordSelf: "`%{name}` を自分自身と同時押しにすることはできません"
+Input.Check.ChordMissing: "`%{name}` と同時押しするアクションが見つかりません"
+Input.Check.Only1D: "2D キーが 1D アクションを駆動しています: X のみ使われます。Y を使うにはスウィズルを追加してください。"
+Input.Check.AnyDirection: スティックやマウスがいずれかの方向にしきい値を超えて動くと、アクションは押されたとみなされます。
+Input.Check.OnlyX: このキーは X のみを駆動します。別の軸に向けるには `Add direction keys` かスウィズルを使ってください。
+Input.Check.ScriptName: スクリプト名
+Input.Check.BadName: "`%{name}` はイベント名にできません: 英字、数字、アンダースコアを使い、数字で始めないでください"
+Input.Check.NameClash: "`%{path}` も `%{name}` という名前のため、スクリプトがイベントを区別できません。一方に別のスクリプト名を付けてください。"
+Input.Check.Threshold: 作動しきい値
+Input.Check.ThresholdZero: 0 では、静止状態でもアクションが押されたとみなされます
+Input.Check.SameTrigger: "%{kind} トリガーが複数あります"
+Input.Check.ZeroHold: 0 秒の長押しは「押下中」と同じです
+Input.Check.ZeroTap: 0 秒のタップは成立しません
+Input.Check.ZeroPulse: パルスには 0 より大きい間隔が必要です (1フレームに制限されます)
+Input.Check.ZeroDoubleTap: ダブルタップには 0 より大きい受付時間が必要です
+Input.Check.NoChord: 同時押しのアクションが選択されていません
+Input.Check.SelfChord: アクションを自分自身と同時押しにすることはできません
+Input.Check.ChordGone: 同時押しの相手のアクションが見つかりません
+Input.Check.Newer: 新しい機能
+Input.Check.NewerNote: "新しいバージョンで作成: そのまま保持されますが、評価されません"
+Input.Check.DeadZone: デッドゾーン
+Input.Check.Clamp: クランプ
+Input.Check.Smooth: スムージング
+Input.Check.Bounds: 下限は上限より小さくする必要があります
+Input.Check.MinMax: 最小値が最大値を超えています
+Input.Check.ZeroSpeed: 速度が 0 では動きません
+Input.Describe.Once: 一度
+Input.Describe.Times: "%{count} 回に分けて"
+Input.Describe.Fires: "%{runs}発火し、%{start} 秒から合計 %{frames} フレーム続きます。"
+Input.Describe.Canceled: "発火しません: 蓄積が始まりましたが、入力が早く終わりすぎました。"
+Input.Describe.Never: この入力では発火しません。
+Input.Describe.Down: 入力を保持している間、毎フレーム発火
+Input.Describe.Pressed: 入力が押された瞬間に一度発火
+Input.Describe.Released: 入力が離されたときに一度発火
+Input.Describe.HoldOnce: 入力を %{seconds} 秒保持すると一度発火
+Input.Describe.HoldRepeat: 入力を %{seconds} 秒保持すると発火し、その後も発火し続ける
+Input.Describe.HoldRelease: "%{seconds} 秒以上保持していた場合、離したときに発火"
+Input.Describe.Tap: 保持が %{seconds} 秒以内の場合、離したときに発火
+Input.Describe.Pulse: 保持している間、%{seconds} 秒ごとに発火
+Input.Describe.UpTo: 、最大 %{count} 回
+Input.Describe.OnPress: " (押した瞬間にも発火)"
+Input.Describe.DoubleTap: 最初の押下から %{seconds} 秒以内の2回目の押下で発火
+Input.Describe.Chorded: 別のアクションが発火している間のみ (ここでは試せません)
+Input.Describe.NoTriggers: 入力を保持している間、毎フレーム発火します (トリガーなし)。
+Input.Describe.Or: "または: %{trigger}。"
+Input.Describe.Reshapes: "先に値を加工します: %{modifier}。"
+Input.Describe.PressedPast: "%{value} を超えると押されたとみなします。"
+
+# Property categories (keyed by the English text)
+"Input": "入力"
+
+# Settings text (keyed by the English text)
+"Default Player Input Mapping": "プレイヤーのデフォルト入力マッピング"
+"Game Controllers": "ゲームコントローラー"
+"Stick Direction Threshold": "スティック方向のしきい値"
+"Player": "プレイヤー"
+"Devices": "デバイス"
+"The input mapping (.inputmap, a project path) the player gets in a level whose World Settings name none. Empty: such a level gives the player no input": "ワールド設定で指定がないレベルでプレイヤーに適用される入力マッピング (.inputmap、プロジェクトパス)。空の場合、そのようなレベルではプレイヤーに入力がありません"
+"Game controllers are read. Off, only the keyboard and mouse count": "ゲームコントローラーを読み取ります。オフの場合はキーボードとマウスのみが有効です"
+"How far a stick must be pushed for its Up, Down, Left and Right buttons to read as pressed": "スティックの上下左右ボタンが押されたと判定されるまでの傾き量"
+"How the game reads its devices": "ゲームがデバイスを読み取る方法"
+"Input Action Editor": "Input Action エディター"
+"Input Mapping Editor": "Input Mapping エディター"
+"Input actions and mappings for keyboards, mice and controllers, and the editors for them": "キーボード、マウス、コントローラー用の入力アクションとマッピング、およびそのエディター"
+"Input Action": "Input Action"
+"Input Mapping": "Input Mapping"

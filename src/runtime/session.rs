@@ -83,6 +83,12 @@ pub fn possess(
     pawn: Entity,
     context: &PossessionContext<'_>,
 ) -> Result<Option<Entity>, String> {
+    // The runtime otherwise finds the project from the environment, the open
+    // project or the working directory; this session knows better, and it is
+    // per world. Set before anything returns: a pawn's own component needs it
+    // even when neither the level nor the project names a mapping.
+    super::set_world_project_root(world, Some(context.project_root.to_path_buf()));
+
     let project = InputSettings::from_config(engine_state::settings::global_config());
     let Some(mapping) = mapping_or_default(player_input_mapping(context), &project) else {
         tracing::warn!(
@@ -91,10 +97,6 @@ pub fn possess(
         );
         return Ok(None);
     };
-    // The runtime otherwise finds the project from the environment or the
-    // working directory; this session knows better, and it is per world.
-    super::set_world_project_root(world, Some(context.project_root.to_path_buf()));
-
     let existing = own_player_input(world, pawn);
     if let Some(&instance) = existing
         .iter()

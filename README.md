@@ -106,12 +106,6 @@ and full-travel points, combined pedals, an axis override for each control,
 and the device to read when there are several. A running game takes a change
 at once. `wheel::calibrate_center` sets the center until the game stops.
 
-**Force feedback** is not implemented and nothing is ever sent to the wheel.
-DirectInput can play it (constant, spring, damper and periodic effects), but it
-needs the device in exclusive foreground mode, so another program using the
-wheel loses it, and it needs a force model in the vehicle simulation to be
-worth feeling. Linux has the same through the evdev force feedback interface.
-
 Only one wheel is read at a time. What is read as a wheel is left out of the
 controllers.
 

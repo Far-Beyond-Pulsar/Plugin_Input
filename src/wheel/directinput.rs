@@ -1,9 +1,9 @@
 //! Wheels on Windows, through DirectInput 8.
 //!
 //! Devices are opened non-exclusive and in the background, and only their
-//! state is read: nothing is ever sent to them, so another program using the
-//! same wheel is not disturbed. Force feedback needs exclusive access and is
-//! not done.
+//! state is read: nothing is ever sent to them here, so another program using
+//! the same wheel is not disturbed. Force feedback needs exclusive access and
+//! is a second opening of the device (`crate::ffb::directinput`).
 //!
 //! Each device's thread of use needs a window of its own for DirectInput's
 //! cooperative level: a message-only window, never shown.
@@ -33,6 +33,19 @@ const AXES: [(AxisId, GUID); 8] = [
     (AxisId::Slider0, GUID_Slider),
     (AxisId::Slider1, GUID_Slider),
 ];
+/// What [`object_formats`] is given: the axes' and the hat's.
+pub(crate) const FORMAT_GUIDS: [GUID; 9] = [
+    GUID_XAxis,
+    GUID_YAxis,
+    GUID_ZAxis,
+    GUID_RxAxis,
+    GUID_RyAxis,
+    GUID_RzAxis,
+    GUID_Slider,
+    GUID_Slider,
+    GUID_POV,
+];
+pub(crate) const STATE_SIZE: u32 = size_of::<State>() as u32;
 const POVS: usize = 4;
 const BUTTONS: usize = 128;
 
@@ -48,7 +61,7 @@ const ANY_INSTANCE: u32 = 0x00FF_FF00;
 const OPTIONAL: u32 = 0x8000_0000;
 
 /// The data format that fills [`State`].
-fn object_formats(guids: &[GUID; 9]) -> Vec<DIOBJECTDATAFORMAT> {
+pub(crate) fn object_formats(guids: &[GUID; 9]) -> Vec<DIOBJECTDATAFORMAT> {
     let mut formats = Vec::with_capacity(8 + POVS + BUTTONS);
     for (i, _) in AXES.iter().enumerate() {
         formats.push(DIOBJECTDATAFORMAT {
@@ -79,7 +92,7 @@ fn object_formats(guids: &[GUID; 9]) -> Vec<DIOBJECTDATAFORMAT> {
     formats
 }
 
-struct Window(HWND);
+pub(crate) struct Window(pub(crate) HWND);
 
 impl Window {
     fn new() -> Option<Window> {
@@ -208,13 +221,13 @@ unsafe extern "system" fn collect_devices(
     BOOL(1)
 }
 
-fn text(wide: &[u16]) -> String {
+pub(crate) fn text(wide: &[u16]) -> String {
     let end = wide.iter().position(|c| *c == 0).unwrap_or(wide.len());
     String::from_utf16_lossy(&wide[..end])
 }
 
 /// Every attached game controller as DirectInput lists it, with its identity.
-fn enumerate(input: &IDirectInput8W) -> Vec<DIDEVICEINSTANCEW> {
+pub(crate) fn enumerate(input: &IDirectInput8W) -> Vec<DIDEVICEINSTANCEW> {
     let mut found: Vec<DIDEVICEINSTANCEW> = Vec::new();
     // SAFETY: the callback only writes to `found`, which outlives the call.
     let listed = unsafe {
@@ -231,20 +244,27 @@ fn enumerate(input: &IDirectInput8W) -> Vec<DIDEVICEINSTANCEW> {
     found
 }
 
+/// A listed device's name, ids and whether it says it is a driving one, when it
+/// is one that is read as a wheel.
+pub(crate) fn identity(
+    instance: &DIDEVICEINSTANCEW,
+    filter: &str,
+) -> Option<(String, u16, u16, bool)> {
+    let name = text(&instance.tszProductName);
+    // A HID device's product GUID holds its product and vendor ids.
+    let ids = instance.guidProduct.data1;
+    let (vendor, product) = (ids as u16, (ids >> 16) as u16);
+    let driving = instance.dwDevType & 0xFF == DI8DEVTYPE_DRIVING;
+    wanted(&name, vendor, product, driving, filter).then_some((name, vendor, product, driving))
+}
+
 fn open(
     input: &IDirectInput8W,
     instance: &DIDEVICEINSTANCEW,
     window: &std::rc::Rc<Window>,
     filter: &str,
 ) -> Option<DirectInputWheel> {
-    let name = text(&instance.tszProductName);
-    // A HID device's product GUID holds its product and vendor ids.
-    let ids = instance.guidProduct.data1;
-    let (vendor, product) = (ids as u16, (ids >> 16) as u16);
-    let driving = instance.dwDevType & 0xFF == DI8DEVTYPE_DRIVING;
-    if !wanted(&name, vendor, product, driving, filter) {
-        return None;
-    }
+    let (name, vendor, product, driving) = identity(instance, filter)?;
     // SAFETY: calls on live COM objects with structures of the sizes they say.
     unsafe {
         let mut device: Option<IDirectInputDevice8W> = None;
@@ -253,17 +273,7 @@ fn open(
             .ok()?;
         let device = device?;
 
-        let guids: [GUID; 9] = [
-            GUID_XAxis,
-            GUID_YAxis,
-            GUID_ZAxis,
-            GUID_RxAxis,
-            GUID_RyAxis,
-            GUID_RzAxis,
-            GUID_Slider,
-            GUID_Slider,
-            GUID_POV,
-        ];
+        let guids = FORMAT_GUIDS;
         let mut formats = object_formats(&guids);
         let mut format = DIDATAFORMAT {
             dwSize: size_of::<DIDATAFORMAT>() as u32,
@@ -323,6 +333,7 @@ fn open(
                 product,
                 driving,
                 axes,
+                force_feedback: caps.dwFlags & DIDC_FORCEFEEDBACK != 0,
                 buttons: caps.dwButtons.min(BUTTONS as u32) as u16,
                 hats: caps.dwPOVs.min(POVS as u32) as u8,
             },
@@ -331,7 +342,7 @@ fn open(
     }
 }
 
-fn direct_input() -> Option<IDirectInput8W> {
+pub(crate) fn direct_input() -> Option<IDirectInput8W> {
     // SAFETY: the interface id matches the type the pointer is read as.
     unsafe {
         let module = GetModuleHandleW(PCWSTR::null()).ok()?;

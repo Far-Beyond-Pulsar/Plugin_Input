@@ -22,6 +22,7 @@ use pulsar_events::EventHub;
 
 use super::assets::{Assets, Stamps};
 use super::events::{Command, HubBinding, Inbox, Raw};
+use super::force::{self, ForceSettings, Forces};
 use super::gamepad::{self, Gamepads};
 use super::raw::RawInput;
 use super::settings::InputSettings;
@@ -64,6 +65,8 @@ pub struct Driver {
     wheels: Option<Wheels>,
     /// The last wheel reading, to be applied again after input was released.
     wheel_held: Option<wheel::Frame>,
+    /// Force feedback, for a session that has real devices.
+    forces: Option<Forces>,
     /// Whether this session reads controllers when the project allows them.
     wants_pads: bool,
     /// The project reads controllers (a host's own, `GamepadChanged`,
@@ -92,6 +95,7 @@ impl Driver {
             pads: pads.then(Gamepads::spawn),
             wheels: pads.then(Wheels::spawn),
             wheel_held: None,
+            forces: pads.then(Forces::start),
             wants_pads: pads,
             gamepad: true,
             attached: HashMap::new(),
@@ -108,6 +112,14 @@ impl Driver {
         self.raw
             .set_stick_direction(settings.stick_direction_threshold);
         self.configure_wheel(settings);
+        if self.forces.is_some() {
+            force::configure(ForceSettings {
+                config: settings.force,
+                wheel_device: settings.wheel.device.clone(),
+                wheels: settings.wheel_enabled,
+                gamepads: settings.gamepad,
+            });
+        }
         let read_pads = self.wants_pads && settings.gamepad;
         let turned_off = self.gamepad && !settings.gamepad;
         self.gamepad = settings.gamepad;
@@ -198,6 +210,14 @@ impl Driver {
 
     /// Run one frame.
     pub fn frame(&mut self, hub: &EventHub, dt: f32, wanted: &[Wanted]) {
+        // The force feedback watchdog: no ticks, or a menu, no force.
+        if self.forces.is_some() {
+            if self.suppressed {
+                force::suspend();
+            } else {
+                force::beat();
+            }
+        }
         if !self.binding.as_ref().is_some_and(|b| b.hub().ptr_eq(hub)) {
             // A different hub is a different session: nothing carries over.
             self.system.remove_all();

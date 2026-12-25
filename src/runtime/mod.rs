@@ -10,6 +10,8 @@
 //! | [`gamepad`] | controllers, read on their own thread |
 //! | [`wheel`] | the steering wheel, read on its own thread |
 //! | [`wheel_natives`] | the `wheel::` script functions |
+//! | [`force`] | force feedback, played on its own thread |
+//! | [`force_natives`] | the `force_feedback::` script functions |
 //! | [`assets`] | finding the project's mappings and noticing edits |
 //! | [`driver`] | one session: the above, wired to an event hub |
 //! | [`component`] | `PlayerInputComponent` |
@@ -22,6 +24,8 @@ pub mod assets;
 pub mod component;
 pub mod driver;
 pub mod events;
+pub mod force;
+pub mod force_natives;
 pub mod gamepad;
 pub mod modify;
 pub mod raw;
@@ -86,6 +90,8 @@ pub fn end_session(world: &World) {
         .lock()
         .unwrap_or_else(|p| p.into_inner())
         .remove(&key);
+    // What the game asked of a motor ends with it.
+    force::stop_all();
     // Stopping the controller thread waits for it: not under the lock.
     drop(session);
     ROOTS.lock().unwrap_or_else(|p| p.into_inner()).remove(&key);

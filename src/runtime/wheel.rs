@@ -41,6 +41,8 @@ pub struct Snapshot {
     pub layout: String,
     pub vendor: u16,
     pub product: u16,
+    /// It has a motor the platform can drive.
+    pub force_feedback: bool,
     pub state: WheelState,
 }
 
@@ -231,6 +233,7 @@ fn run(shared: &Mutex<Shared>, stop: &AtomicBool, beat: impl Fn()) {
                     layout: open_wheel.mapper.layout().name.to_owned(),
                     vendor: info.vendor,
                     product: info.product,
+                    force_feedback: info.force_feedback,
                     state: state.clone(),
                 };
             }

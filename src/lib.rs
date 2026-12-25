@@ -35,6 +35,7 @@
 //! |--------|------|
 //! | [`keys`] | every bindable key of every device |
 //! | [`wheel`] | steering wheel backends, layouts, calibration |
+//! | [`ffb`] | force feedback: wheel motors and gamepad rumble, limits and safety |
 //! | [`model`] | ids, triggers and modifiers, the two files, editing operations, validation |
 //! | [`library`] | the project's actions and mappings by id: scanning, conflicts, usage |
 //! | [`runtime`] | devices, evaluation, the Gamma events, the component |
@@ -70,6 +71,7 @@ rust_i18n::i18n!("locales", fallback = "en");
 mod editor;
 pub mod event_source;
 mod examples;
+pub mod ffb;
 #[cfg(feature = "editor")]
 mod file_types;
 pub mod keys;

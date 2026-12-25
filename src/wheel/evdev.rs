@@ -15,6 +15,7 @@ use super::{wanted, AxisId, Device, DeviceInfo, RawState};
 
 const EV_KEY: u32 = 0x01;
 const EV_ABS: u32 = 0x03;
+const EV_FF: usize = 0x15;
 /// Buttons start here; below are keyboard keys.
 const BTN_MISC: usize = 0x100;
 const KEY_MAX: usize = 0x2ff;
@@ -173,6 +174,7 @@ fn open(path: &std::path::Path, filter: &str) -> Option<EvdevWheel> {
             product: id.product,
             driving,
             axes,
+            force_feedback: bit(&kinds, EV_FF),
             buttons: buttons.len().min(128) as u16,
             hats: u8::from(hat),
         },

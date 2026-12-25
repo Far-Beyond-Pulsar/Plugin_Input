@@ -60,8 +60,8 @@ editor_task_queue = { workspace = true }
 gilrs = { version = "0.11.2", optional = true }
 
 [target.'cfg(windows)'.dependencies]
-# Steering wheels (`wheel::directinput`).
-windows = { version = "0.62", features = ["Win32_Devices_HumanInterfaceDevice", "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_LibraryLoader", "Win32_UI_WindowsAndMessaging"] }
+# Steering wheels (`wheel::directinput`) and force feedback (`ffb`).
+windows = { version = "0.62", features = ["Win32_Devices_HumanInterfaceDevice", "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_LibraryLoader", "Win32_System_Threading", "Win32_UI_Input_XboxController", "Win32_UI_WindowsAndMessaging"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # Steering wheels (`wheel::evdev`).

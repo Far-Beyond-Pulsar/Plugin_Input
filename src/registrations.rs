@@ -58,6 +58,24 @@ pub(crate) fn build(p: &mut pulsar_plugins::PluginBuilder) {
         functions: crate::runtime::wheel_natives::all,
     });
 
+    // The `force_feedback::` functions, and what stops the forces: a pause
+    // silences them until the game goes on, leaving a level ends them.
+    p.add(pulsar_world_registry::ScriptFunctionsRegistration {
+        origin: p.origin(),
+        namespace: "force_feedback",
+        functions: crate::runtime::force_natives::all,
+    });
+    p.add(engine_backend::scene::game_hooks::PauseRegistration {
+        origin: p.origin(),
+        name: "input.force_feedback",
+        paused: |_| crate::runtime::force::suspend(),
+    });
+    p.add(engine_backend::scene::game_hooks::LevelEndRegistration {
+        origin: p.origin(),
+        name: "input.force_feedback",
+        level_ended: |_, _| crate::runtime::force::stop_all(),
+    });
+
     // ── Events for scripts ──────────────────────────────────────────────────
 
     // A component that names a mapping offers its actions as one

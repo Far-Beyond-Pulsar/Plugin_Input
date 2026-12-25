@@ -6,7 +6,7 @@
 //! libraries lose most of that, so wheels are read by a backend of their own:
 //!
 //! * [`directinput`] on Windows (DirectInput 8, background and
-//!   non-exclusive: it only reads, nothing is ever sent to the wheel),
+//!   non-exclusive: it only reads; forces are `crate::ffb`),
 //! * [`evdev`] on Linux (`/dev/input/event*`, read only),
 //! * none elsewhere.
 //!
@@ -98,6 +98,8 @@ pub struct DeviceInfo {
     pub axes: Vec<AxisId>,
     pub buttons: u16,
     pub hats: u8,
+    /// It has a motor the platform can drive.
+    pub force_feedback: bool,
 }
 
 /// One reading of a device.
@@ -659,6 +661,7 @@ mod tests {
             axes: vec![AxisId::X, AxisId::Y, AxisId::Z, AxisId::Rz],
             buttons: 25,
             hats: 1,
+            force_feedback: true,
         }
     }
 

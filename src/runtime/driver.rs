@@ -14,7 +14,7 @@
 //! parent module is the thin layer that reads components and calls it.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -47,6 +47,14 @@ pub struct Wanted {
     pub priority: i32,
 }
 
+/// What a background check of the attached files found.
+struct Stale {
+    holders: Vec<u64>,
+    commanded: Vec<(String, u64)>,
+    /// The project read again, when anything changed.
+    library: Option<Arc<crate::library::Library>>,
+}
+
 struct Attachment {
     mapping: String,
     priority: i32,
@@ -77,6 +85,9 @@ pub struct Driver {
     /// Mappings scripts added, by (mapping, owner).
     commanded: HashMap<(String, u64), Attachment>,
     last_watch: Instant,
+    /// A check of the attached files running off the tick
+    /// ([`Assets::scan_in_background`]).
+    watch: Option<std::sync::mpsc::Receiver<Stale>>,
     /// Problems already reported, so they're said once.
     reported: std::collections::HashSet<String>,
     /// The game is in a menu: the devices read nothing.
@@ -101,6 +112,7 @@ impl Driver {
             attached: HashMap::new(),
             commanded: HashMap::new(),
             last_watch: Instant::now(),
+            watch: None,
             reported: Default::default(),
             suppressed: false,
         }
@@ -449,6 +461,10 @@ impl Driver {
     // ── Hot reload ─────────────────────────────────────────────────────────
 
     fn watch_files(&mut self) {
+        if self.assets.is_background() {
+            self.watch_files_in_background();
+            return;
+        }
         if self.last_watch.elapsed() < WATCH_EVERY {
             return;
         }
@@ -470,6 +486,76 @@ impl Driver {
             return;
         }
         self.assets.rescan();
+        self.reattach(holders, commanded);
+    }
+
+    /// [`Self::watch_files`] for a game: its tick runs with the world locked,
+    /// so the files' times are read, and a changed project scanned, on
+    /// another thread. A later tick takes the answer.
+    fn watch_files_in_background(&mut self) {
+        if let Some(watch) = &self.watch {
+            match watch.try_recv() {
+                Ok(stale) => {
+                    self.watch = None;
+                    if let Some(library) = stale.library {
+                        self.assets.set_library(library);
+                        self.reattach(stale.holders, stale.commanded);
+                    }
+                }
+                Err(std::sync::mpsc::TryRecvError::Empty) => {}
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => self.watch = None,
+            }
+            return;
+        }
+        if self.last_watch.elapsed() < WATCH_EVERY {
+            return;
+        }
+        self.last_watch = Instant::now();
+        let holders: Vec<(u64, Stamps)> = self
+            .attached
+            .iter()
+            .filter(|(_, a)| a.handle.is_some())
+            .map(|(h, a)| (*h, a.stamps.clone()))
+            .collect();
+        let commanded: Vec<((String, u64), Stamps)> = self
+            .commanded
+            .iter()
+            .filter(|(_, a)| a.handle.is_some())
+            .map(|(k, a)| (k.clone(), a.stamps.clone()))
+            .collect();
+        if holders.is_empty() && commanded.is_empty() {
+            return;
+        }
+        let root = self.assets.root().map(Path::to_path_buf);
+        let (send, receive) = std::sync::mpsc::channel();
+        editor_task_queue::pools::spawn_background(move || {
+            let holders: Vec<u64> = holders
+                .into_iter()
+                .filter(|(_, stamps)| stamps.changed())
+                .map(|(h, _)| h)
+                .collect();
+            let commanded: Vec<(String, u64)> = commanded
+                .into_iter()
+                .filter(|(_, stamps)| stamps.changed())
+                .map(|(k, _)| k)
+                .collect();
+            let library = (!holders.is_empty() || !commanded.is_empty()).then(|| {
+                Arc::new(match &root {
+                    Some(root) => crate::library::Library::scan(root),
+                    None => crate::library::Library::empty(PathBuf::new()),
+                })
+            });
+            let _ = send.send(Stale {
+                holders,
+                commanded,
+                library,
+            });
+        });
+        self.watch = Some(receive);
+    }
+
+    /// Attach again what was read from files that changed.
+    fn reattach(&mut self, holders: Vec<u64>, commanded: Vec<(String, u64)>) {
         self.reported.clear();
         for holder in holders {
             if let Some(a) = self.attached.remove(&holder) {
@@ -782,6 +868,44 @@ mod tests {
             1,
             "fires once, not every frame, now that it is a Pressed trigger"
         );
+    }
+
+    #[test]
+    fn a_game_reads_a_changed_action_off_its_tick() {
+        let project = Project::new("hot_background");
+        let hub = EventHub::new();
+        let mut driver = Driver::new(Some(project.root.clone()), false);
+        driver.scan_in_background();
+        for _ in 0..500 {
+            frame(&mut driver, &hub, &wanted(3));
+            if driver.active_mappings() == 1 {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert_eq!(driver.active_mappings(), 1);
+        let pressed = listen(&hub, "input::Jump.triggered", Channel::Entity(3));
+        let mut jump = project.jump.clone();
+        jump.triggers = vec![Tolerant::Known(Trigger::Pressed)];
+        std::thread::sleep(Duration::from_millis(20));
+        std::fs::write(project.root.join("input/Jump.inputaction"), jump.to_text()).unwrap();
+        driver.last_watch = Instant::now() - WATCH_EVERY * 2;
+        // The check is started by one tick and taken by a later one.
+        for _ in 0..500 {
+            frame(&mut driver, &hub, &wanted(3));
+            if driver.watch.is_none() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        hub.publish(
+            Channel::Global,
+            pulsar_events::builtin::KeyDown { key: SPACE },
+        );
+        for _ in 0..4 {
+            frame(&mut driver, &hub, &wanted(3));
+        }
+        assert_eq!(pressed.lock().unwrap().len(), 1);
     }
 
     #[test]

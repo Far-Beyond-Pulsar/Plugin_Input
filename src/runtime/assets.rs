@@ -215,6 +215,13 @@ impl Assets {
             .unwrap_or_else(|| Arc::new(Library::empty(PathBuf::new())))
     }
 
+    /// Use `library`, a scan made elsewhere.
+    pub(crate) fn set_library(&mut self, library: Arc<Library>) {
+        self.scanned = Some(Instant::now());
+        self.library = Some(library);
+        self.scan = None;
+    }
+
     /// Read the project again.
     pub fn rescan(&mut self) {
         profiling::profile_scope!("Input::scan_project");

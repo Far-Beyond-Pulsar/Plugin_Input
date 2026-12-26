@@ -420,9 +420,6 @@ impl Asset for MappingAsset {
         let value = parse_object(text)?;
         let mut notes = Vec::new();
         let mut mapping: MappingAsset = serde_json::from_value(value).map_err(|e| e.to_string())?;
-        if !mapping.id.is_assigned() {
-            notes.push("This mapping had no id, so it was given one.".to_string());
-        }
         if mapping.categories.is_empty() {
             mapping.categories.push(Category {
                 id: 1,

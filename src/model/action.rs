@@ -141,10 +141,6 @@ impl Asset for ActionAsset {
         let value = parse_object(text)?;
         let mut notes = Vec::new();
         let mut action: ActionAsset = serde_json::from_value(value).map_err(|e| e.to_string())?;
-        if !action.id.is_assigned() {
-            // `stamp` gives it one; a file that is only being read has none.
-            notes.push("This action had no id, so it was given one.".to_string());
-        }
         let unknown = action
             .triggers
             .iter()
@@ -190,7 +186,8 @@ mod tests {
     fn an_empty_file_is_a_new_action_that_gets_an_id_on_stamp() {
         let (mut action, notes) = ActionAsset::parse("").unwrap();
         assert!(!action.id.is_assigned());
-        assert!(!notes.is_empty());
+        // What the "new file" template leaves out is nothing to report.
+        assert!(notes.is_empty());
         assert!(action.stamp());
         assert!(action.id.is_assigned());
         assert!(!action.stamp(), "stamping twice changes nothing");

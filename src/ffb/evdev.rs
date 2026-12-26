@@ -6,7 +6,7 @@
 //! kernel ends it if this program stops running. Closing the file removes the
 //! effects.
 
-use std::fs::{File, OpenOptions};
+use std::fs::File;
 use std::io::Write;
 use std::os::fd::AsRawFd;
 use std::time::Instant;
@@ -14,6 +14,7 @@ use std::time::Instant;
 use super::{
     ForceDevice, RumbleDevice, RumbleOutput, Sent, Supports, WheelOutput, EFFECT_LIFETIME,
 };
+use crate::wheel::evdev::{event_nodes, open_node};
 
 const EV_FF: u16 = 0x15;
 const FF_RUMBLE: u16 = 0x50;
@@ -183,22 +184,11 @@ impl Pad {
     }
 }
 
-// The machine's own device nodes, not project files.
-#[allow(clippy::disallowed_methods)]
 fn pads() -> Vec<Pad> {
-    let Ok(entries) = std::fs::read_dir("/dev/input") else {
-        return Vec::new();
-    };
-    let mut paths: Vec<_> = entries
-        .flatten()
-        .filter(|e| e.file_name().to_string_lossy().starts_with("event"))
-        .map(|e| e.path())
-        .collect();
-    paths.sort();
-    paths
+    event_nodes()
         .iter()
         .filter_map(|path| {
-            let file = OpenOptions::new().read(true).write(true).open(path).ok()?;
+            let file = open_node(path, true, 0)?;
             let mut features = [0u8; 16];
             let mut name = [0u8; 256];
             // EVIOCGBIT(EV_FF), EVIOCGNAME

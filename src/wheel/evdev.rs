@@ -10,6 +10,7 @@
 use std::fs::{File, OpenOptions};
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::OpenOptionsExt;
+use std::path::{Path, PathBuf};
 
 use super::{wanted, AxisId, Device, DeviceInfo, RawState};
 
@@ -125,14 +126,38 @@ impl Device for EvdevWheel {
     }
 }
 
-// The machine's own device nodes, not project files.
+/// The event device nodes (`/dev/input/event*`), in order. Force feedback
+/// (`crate::ffb::evdev`) finds its devices here too.
+// /dev/input is the machine's own device nodes, not project files.
 #[allow(clippy::disallowed_methods)]
-fn open(path: &std::path::Path, filter: &str) -> Option<EvdevWheel> {
-    let file = OpenOptions::new()
+pub(crate) fn event_nodes() -> Vec<PathBuf> {
+    let Ok(entries) = std::fs::read_dir("/dev/input") else {
+        return Vec::new();
+    };
+    let mut paths: Vec<_> = entries
+        .flatten()
+        .filter(|e| e.file_name().to_string_lossy().starts_with("event"))
+        .map(|e| e.path())
+        .collect();
+    paths.sort();
+    paths
+}
+
+/// Open one of [`event_nodes`] for reading, and for writing if `write`, with
+/// the `open(2)` flags `flags`.
+// A device node of this machine, not a project file.
+#[allow(clippy::disallowed_methods)]
+pub(crate) fn open_node(path: &Path, write: bool, flags: i32) -> Option<File> {
+    OpenOptions::new()
         .read(true)
-        .custom_flags(libc::O_NONBLOCK)
+        .write(write)
+        .custom_flags(flags)
         .open(path)
-        .ok()?;
+        .ok()
+}
+
+fn open(path: &Path, filter: &str) -> Option<EvdevWheel> {
+    let file = open_node(path, false, libc::O_NONBLOCK)?;
     let mut kinds = [0u8; 4];
     let mut absolute = [0u8; 8];
     let mut keys = [0u8; KEY_MAX / 8 + 1];
@@ -185,19 +210,11 @@ fn open(path: &std::path::Path, filter: &str) -> Option<EvdevWheel> {
 }
 
 /// Open the attached wheels, driving devices first.
-// /dev/input is the machine's own device nodes, not project files.
-#[allow(clippy::disallowed_methods)]
 pub fn open_wheels(filter: &str) -> Vec<Box<dyn Device>> {
-    let Ok(entries) = std::fs::read_dir("/dev/input") else {
-        return Vec::new();
-    };
-    let mut paths: Vec<_> = entries
-        .flatten()
-        .filter(|e| e.file_name().to_string_lossy().starts_with("event"))
-        .map(|e| e.path())
+    let mut wheels: Vec<EvdevWheel> = event_nodes()
+        .iter()
+        .filter_map(|p| open(p, filter))
         .collect();
-    paths.sort();
-    let mut wheels: Vec<EvdevWheel> = paths.iter().filter_map(|p| open(p, filter)).collect();
     wheels.sort_by_key(|wheel| !wheel.info.driving);
     wheels
         .into_iter()

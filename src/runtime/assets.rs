@@ -43,8 +43,9 @@ pub fn find_project_root() -> Option<PathBuf> {
     }
     if let Some(root) = engine_state::get_project_path()
         .map(PathBuf::from)
-        .filter(|p| engine_fs::virtual_fs::is_dir(p))
     {
+        // The open project is a folder already: asking the file system here
+        // blocked the UI thread.
         return Some(root);
     }
     let is_project = |dir: &Path| {

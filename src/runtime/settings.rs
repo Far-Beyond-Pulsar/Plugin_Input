@@ -206,7 +206,7 @@ fn force_settings(schema: NamespaceSchema) -> NamespaceSchema {
             "ffb_strength",
             strength(
                 "Wheel Strength",
-                "The most of the wheel motor's power all forces together may use. A direct drive                  wheel can hurt: raise it with care",
+                "The most of the wheel motor's power all forces together may use. A direct drive wheel can hurt: raise it with care",
                 base.wheel_strength,
             ),
         )

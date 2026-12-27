@@ -37,9 +37,27 @@ static PRESCANNED: Mutex<Vec<(PathBuf, Arc<Library>)>> = Mutex::new(Vec::new());
 /// yet (a host with several worlds); the oldest is forgotten past this.
 const PRESCANNED_KEPT: usize = 8;
 
-/// Scan `root` and keep the result for [`take_prescanned`].
-pub fn prescan(root: &Path) -> Arc<Library> {
+/// A scan made before a session starts, off the thread that starts it, for its
+/// [`prescan`].
+static AHEAD: Mutex<Option<(PathBuf, Arc<Library>)>> = Mutex::new(None);
+
+/// Scan `root` now for the next [`prescan`] of it.
+pub fn scan_ahead(root: &Path) {
     let library = Arc::new(Library::scan(root));
+    *AHEAD.lock().unwrap_or_else(|p| p.into_inner()) = Some((root.to_path_buf(), library));
+}
+
+fn take_ahead(root: &Path) -> Option<Arc<Library>> {
+    let mut ahead = AHEAD.lock().unwrap_or_else(|p| p.into_inner());
+    ahead
+        .take_if(|(kept_root, _)| kept_root.as_path() == root)
+        .map(|(_, library)| library)
+}
+
+/// Scan `root` (or take what [`scan_ahead`] read) and keep the result for
+/// [`take_prescanned`].
+pub fn prescan(root: &Path) -> Arc<Library> {
+    let library = take_ahead(root).unwrap_or_else(|| Arc::new(Library::scan(root)));
     let mut kept = PRESCANNED.lock().unwrap_or_else(|p| p.into_inner());
     kept.retain(|(kept_root, _)| kept_root != root);
     kept.push((root.to_path_buf(), library.clone()));

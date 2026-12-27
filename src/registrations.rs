@@ -37,6 +37,11 @@ pub(crate) fn build(p: &mut pulsar_plugins::PluginBuilder) {
         possess: Some(crate::runtime::session::possess),
         end: Some(crate::runtime::end_session),
     });
+    p.add(engine_backend::scene::game_hooks::GameSessionPrepare {
+        origin: p.origin(),
+        name: "input.player",
+        prepare: crate::library::scan_ahead,
+    });
 
     // ── The frame's late look ───────────────────────────────────────────────
 

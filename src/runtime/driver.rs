@@ -20,7 +20,7 @@ use std::time::{Duration, Instant};
 
 use pulsar_events::EventHub;
 
-use super::assets::{Assets, Stamps};
+use super::assets::{read_outside, Assets, OutsideMapping, Stamps};
 use super::events::{Command, HubBinding, Inbox, Raw};
 use super::force::{self, ForceSettings, Forces};
 use super::gamepad::{self, Gamepads};
@@ -49,6 +49,8 @@ pub struct Wanted {
 
 /// What a background check of the attached files found.
 struct Stale {
+    /// Outside mappings that changed, read again.
+    outside: Vec<(PathBuf, Option<OutsideMapping>)>,
     holders: Vec<u64>,
     commanded: Vec<(String, u64)>,
     /// The project read again, when anything changed.
@@ -414,8 +416,8 @@ impl Driver {
             stamps,
         };
         let Some(entry) = self.assets.mapping(mapping) else {
-            // The project is still being read: ask again next frame.
-            if self.assets.scanning() {
+            // Still being read: ask again next frame.
+            if self.assets.scanning() || self.assets.reading(mapping) {
                 return none(Stamps::default());
             }
             if !mapping.trim().is_empty() && self.reported.insert(format!("missing:{mapping}")) {
@@ -448,7 +450,7 @@ impl Driver {
             priority,
             owner,
             handle: Some(handle),
-            stamps: Stamps::of(watched),
+            stamps: self.assets.stamps(watched),
         }
     }
 
@@ -497,6 +499,9 @@ impl Driver {
             match watch.try_recv() {
                 Ok(stale) => {
                     self.watch = None;
+                    for (path, read) in stale.outside {
+                        self.assets.set_outside(path, read);
+                    }
                     if let Some(library) = stale.library {
                         self.assets.set_library(library);
                         self.reattach(stale.holders, stale.commanded);
@@ -526,6 +531,7 @@ impl Driver {
         if holders.is_empty() && commanded.is_empty() {
             return;
         }
+        let outside = self.assets.outside_stamps();
         let root = self.assets.root().map(Path::to_path_buf);
         let (send, receive) = std::sync::mpsc::channel();
         editor_task_queue::pools::spawn_background(move || {
@@ -545,7 +551,16 @@ impl Driver {
                     None => crate::library::Library::empty(PathBuf::new()),
                 })
             });
+            let outside = outside
+                .into_iter()
+                .filter(|(_, stamps)| stamps.changed())
+                .map(|(path, _)| {
+                    let read = read_outside(&path);
+                    (path, read)
+                })
+                .collect();
             let _ = send.send(Stale {
+                outside,
                 holders,
                 commanded,
                 library,

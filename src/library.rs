@@ -147,6 +147,9 @@ pub struct Library {
     actions: HashMap<AssetId, Vec<ActionEntry>>,
     mappings: HashMap<AssetId, Vec<MappingEntry>>,
     problems: Vec<Problem>,
+    /// The modification time of each file the scan read, taken before reading
+    /// it, so a write made meanwhile is noticed.
+    stamps: HashMap<PathBuf, Option<u128>>,
 }
 
 impl Library {
@@ -176,7 +179,17 @@ impl Library {
         library
     }
 
+    /// When `path` was written, as of the scan reading it. `None` for a file
+    /// the scan did not read.
+    pub(crate) fn file_stamp(&self, path: &Path) -> Option<Option<u128>> {
+        self.stamps.get(path).copied()
+    }
+
     fn add_file(&mut self, path: &Path, is_action: bool) {
+        let written = engine_fs::virtual_fs::metadata(path)
+            .ok()
+            .and_then(|m| m.modified_nanos());
+        self.stamps.insert(path.to_path_buf(), written);
         let text = match engine_fs::virtual_fs::read_to_string(path) {
             Ok(text) => text,
             Err(error) => {

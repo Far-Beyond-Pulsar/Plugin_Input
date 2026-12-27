@@ -41,9 +41,7 @@ pub fn find_project_root() -> Option<PathBuf> {
     {
         return Some(root);
     }
-    if let Some(root) = engine_state::get_project_path()
-        .map(PathBuf::from)
-    {
+    if let Some(root) = engine_state::get_project_path().map(PathBuf::from) {
         // The open project is a folder already: asking the file system here
         // blocked the UI thread.
         return Some(root);
@@ -112,6 +110,30 @@ pub struct Assets {
     outside: HashMap<PathBuf, (Stamps, MappingEntry)>,
     /// Absolute paths that were not found, and when: not read again every frame.
     outside_missing: HashMap<PathBuf, Instant>,
+    /// Outside mappings being read off the tick.
+    outside_reading: HashMap<PathBuf, std::sync::mpsc::Receiver<Option<OutsideMapping>>>,
+}
+
+/// A mapping read from outside the project, with when it was written.
+pub(crate) type OutsideMapping = (Stamps, MappingEntry);
+
+/// Read the mapping at `path`. Its time is taken first, so a write made during
+/// the read is noticed.
+pub(crate) fn read_outside(path: &Path) -> Option<OutsideMapping> {
+    let stamps = Stamps::of([path.to_path_buf()]);
+    let text = engine_fs::virtual_fs::read_to_string(path).ok()?;
+    let (asset, _) = MappingAsset::parse(&text).ok()?;
+    let entry = MappingEntry {
+        id: asset.id.clone(),
+        path: path.to_path_buf(),
+        relative: path.to_string_lossy().replace('\\', "/"),
+        stem: path
+            .file_stem()
+            .map(|stem| stem.to_string_lossy().into_owned())
+            .unwrap_or_default(),
+        asset: Arc::new(asset),
+    };
+    Some((stamps, entry))
 }
 
 impl Assets {
@@ -125,6 +147,7 @@ impl Assets {
             scan: None,
             outside: HashMap::new(),
             outside_missing: HashMap::new(),
+            outside_reading: HashMap::new(),
         }
     }
 
@@ -173,6 +196,11 @@ impl Assets {
         }
     }
 
+    /// A background scan is on its way, whether or not an older library is in.
+    pub(crate) fn rescanning(&self) -> bool {
+        self.scan.is_some()
+    }
+
     /// Take the background scan's result if it is in.
     fn poll_scan(&mut self) {
         let Some(receive) = &self.scan else {
@@ -186,6 +214,51 @@ impl Assets {
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {}
             Err(std::sync::mpsc::TryRecvError::Disconnected) => self.scan = None,
+        }
+    }
+
+    /// The times of `paths` as they were when the scan (or an outside read)
+    /// read them. Asks the disk nothing: this runs in the game's tick.
+    pub(crate) fn stamps(&mut self, paths: Vec<PathBuf>) -> Stamps {
+        let library = self.library();
+        Stamps(
+            paths
+                .into_iter()
+                .map(|path| {
+                    let at = library.file_stamp(&path).unwrap_or_else(|| {
+                        let (stamps, _) = self.outside.get(&path)?;
+                        stamps.0.first().and_then(|(_, at)| *at)
+                    });
+                    (path, at)
+                })
+                .collect(),
+        )
+    }
+
+    /// Whether the outside mapping `key` names is still being read.
+    pub(crate) fn reading(&self, key: &str) -> bool {
+        self.outside_reading.contains_key(Path::new(key))
+    }
+
+    /// The outside mappings held, with when each was written.
+    pub(crate) fn outside_stamps(&self) -> Vec<(PathBuf, Stamps)> {
+        self.outside
+            .iter()
+            .map(|(path, (stamps, _))| (path.clone(), stamps.clone()))
+            .collect()
+    }
+
+    /// Take a read of the outside mapping at `path`; `None`: it is not there.
+    pub(crate) fn set_outside(&mut self, path: PathBuf, read: Option<OutsideMapping>) {
+        match read {
+            Some(read) => {
+                self.outside_missing.remove(&path);
+                self.outside.insert(path, read);
+            }
+            None => {
+                self.outside.remove(&path);
+                self.outside_missing.insert(path, Instant::now());
+            }
         }
     }
 
@@ -263,6 +336,9 @@ impl Assets {
                 return Some(entry);
             }
         }
+        if self.reading(key) {
+            return None;
+        }
         if self.scanning() || self.scanned.is_some_and(|at| at.elapsed() < RESCAN_MISSING) {
             return None;
         }
@@ -289,42 +365,56 @@ impl Assets {
         if !is_mapping {
             return None;
         }
+        if self.background {
+            return self.outside_mapping_in_background(path);
+        }
         if let Some((stamps, entry)) = self.outside.get(path) {
             if !stamps.changed() {
                 return Some(entry.clone());
             }
             self.outside.remove(path);
-        } else if self
-            .outside_missing
-            .get(path)
-            .is_some_and(|at| at.elapsed() < RESCAN_MISSING)
-        {
+        } else if self.recently_missing(path) {
             return None;
         }
-        let read = engine_fs::virtual_fs::read_to_string(path)
-            .ok()
-            .and_then(|text| MappingAsset::parse(&text).ok());
-        let Some((asset, _)) = read else {
-            self.outside_missing
-                .insert(path.to_path_buf(), Instant::now());
-            return None;
-        };
-        self.outside_missing.remove(path);
-        let entry = MappingEntry {
-            id: asset.id.clone(),
-            path: path.to_path_buf(),
-            relative: path.to_string_lossy().replace('\\', "/"),
-            stem: path
-                .file_stem()
-                .map(|stem| stem.to_string_lossy().into_owned())
-                .unwrap_or_default(),
-            asset: Arc::new(asset),
-        };
-        self.outside.insert(
-            path.to_path_buf(),
-            (Stamps::of([path.to_path_buf()]), entry.clone()),
-        );
-        Some(entry)
+        let read = read_outside(path);
+        let entry = read.as_ref().map(|(_, entry)| entry.clone());
+        self.set_outside(path.to_path_buf(), read);
+        entry
+    }
+
+    fn recently_missing(&self, path: &Path) -> bool {
+        self.outside_missing
+            .get(path)
+            .is_some_and(|at| at.elapsed() < RESCAN_MISSING)
+    }
+
+    /// [`Self::outside_mapping`] for a game's tick: the file is read on another
+    /// thread and a later call takes it. An edit of a mapping held is noticed
+    /// and read again by the driver's file check.
+    fn outside_mapping_in_background(&mut self, path: &Path) -> Option<MappingEntry> {
+        if let Some((_, entry)) = self.outside.get(path) {
+            return Some(entry.clone());
+        }
+        if let Some(receive) = self.outside_reading.get(path) {
+            let read = match receive.try_recv() {
+                Ok(read) => read,
+                Err(std::sync::mpsc::TryRecvError::Empty) => return None,
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => None,
+            };
+            self.outside_reading.remove(path);
+            let entry = read.as_ref().map(|(_, entry)| entry.clone());
+            self.set_outside(path.to_path_buf(), read);
+            return entry;
+        }
+        if !self.recently_missing(path) {
+            let (send, receive) = std::sync::mpsc::channel();
+            let file = path.to_path_buf();
+            editor_task_queue::pools::spawn_background(move || {
+                let _ = send.send(read_outside(&file));
+            });
+            self.outside_reading.insert(path.to_path_buf(), receive);
+        }
+        None
     }
 
     /// The project root a mapping's library paths are relative to.
@@ -446,6 +536,52 @@ mod tests {
         std::fs::remove_file(&file).unwrap();
         assert!(stamps.changed(), "removed");
         std::fs::remove_dir_all(&root).ok();
+    }
+
+    /// The times watched for an edit are the ones the scan read the files at:
+    /// taking them asks the disk nothing, and a write between the scan and the
+    /// attach is noticed.
+    #[test]
+    fn stamps_of_scanned_files_are_the_scans() {
+        let root = dir("scan_stamps");
+        let path = root.join("Game.inputmap");
+        std::fs::write(&path, MappingAsset::new().to_text()).unwrap();
+        let mut assets = Assets::new(Some(root.clone()));
+        let entry = assets.mapping("Game.inputmap").unwrap();
+        std::fs::remove_file(&path).unwrap();
+        assert!(assets.stamps(vec![entry.path]).changed());
+        std::fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn a_game_reads_an_outside_mapping_off_its_tick() {
+        let root = dir("outside_background");
+        let elsewhere = std::env::temp_dir().join(format!(
+            "input_plugin_outside_background_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&elsewhere);
+        std::fs::create_dir_all(&elsewhere).unwrap();
+        let path = elsewhere.join("Rebind.inputmap");
+        let map = MappingAsset::new();
+        std::fs::write(&path, map.to_text()).unwrap();
+        let mut assets = Assets::new(Some(root.clone()));
+        assets.scan_in_background();
+        let key = path.to_str().unwrap();
+        assert!(assets.mapping(key).is_none(), "not read in the call");
+        assert!(assets.reading(key));
+        let deadline = Instant::now() + Duration::from_secs(10);
+        let found = loop {
+            if let Some(found) = assets.mapping(key) {
+                break found;
+            }
+            assert!(Instant::now() < deadline, "the read never arrived");
+            std::thread::sleep(Duration::from_millis(5));
+        };
+        assert_eq!(found.id, map.id);
+        assert!(!assets.reading(key));
+        std::fs::remove_dir_all(&root).ok();
+        std::fs::remove_dir_all(&elsewhere).ok();
     }
 
     /// A game's key rebinding writes a mapping wherever the game likes (the

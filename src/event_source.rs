@@ -56,7 +56,9 @@ fn declare(cx: &mut SourceCx<'_>, reference: &str) -> ComponentEventCatalog {
         ));
         return catalog;
     };
-    let library = Library::scan(cx.root());
+    // One scan reads every action and mapping of the project; a prefab with
+    // many player inputs names many mappings, and they share it.
+    let library = cx.shared(Library::scan);
     let relative = relative_path(cx.root(), &path);
     let Some(mapping) = library.mapping_at_relative(&relative) else {
         catalog

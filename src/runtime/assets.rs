@@ -196,6 +196,11 @@ impl Assets {
         }
     }
 
+    /// A background scan is on its way, whether or not an older library is in.
+    pub(crate) fn rescanning(&self) -> bool {
+        self.scan.is_some()
+    }
+
     /// Take the background scan's result if it is in.
     fn poll_scan(&mut self) {
         let Some(receive) = &self.scan else {

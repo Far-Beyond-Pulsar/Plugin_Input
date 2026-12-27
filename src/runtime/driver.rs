@@ -63,6 +63,10 @@ struct Attachment {
     owner: Option<u64>,
     handle: Option<ContextHandle>,
     stamps: Stamps,
+    /// Its mapping was still being read: try again.
+    pending: bool,
+    /// Scripts can switch a mapping off before it is in.
+    enabled: bool,
 }
 
 pub struct Driver {
@@ -334,6 +338,20 @@ impl Driver {
             let attachment = self.attach(&w.mapping, w.priority, Some(w.owner));
             self.attached.insert(w.holder, attachment);
         }
+        // A script asks for its mapping once: one that was still being read
+        // then is attached when it is in.
+        let pending: Vec<(String, u64)> = self
+            .commanded
+            .iter()
+            .filter(|(_, a)| a.pending)
+            .map(|(key, _)| key.clone())
+            .collect();
+        for key in pending {
+            if let Some(a) = self.commanded.remove(&key) {
+                let again = self.attach_again(a);
+                self.commanded.insert(key, again);
+            }
+        }
         // A mapping that wasn't found yet may exist now.
         let retry: Vec<u64> = self
             .attached
@@ -347,6 +365,17 @@ impl Driver {
                 self.attached.insert(holder, again);
             }
         }
+    }
+
+    /// [`Self::attach`] what `old` asked for, keeping it switched off if a
+    /// script did that.
+    fn attach_again(&mut self, old: Attachment) -> Attachment {
+        let mut again = self.attach(&old.mapping, old.priority, old.owner);
+        again.enabled = old.enabled;
+        if let (Some(handle), false) = (again.handle, again.enabled) {
+            self.system.set_enabled(handle, false);
+        }
+        again
     }
 
     fn run_commands(&mut self, commands: Vec<Command>) {
@@ -379,12 +408,11 @@ impl Driver {
                     entity,
                     enabled,
                 } => {
-                    if let Some(handle) = self
-                        .commanded
-                        .get(&(mapping, entity))
-                        .and_then(|a| a.handle)
-                    {
-                        self.system.set_enabled(handle, enabled);
+                    if let Some(a) = self.commanded.get_mut(&(mapping, entity)) {
+                        a.enabled = enabled;
+                        if let Some(handle) = a.handle {
+                            self.system.set_enabled(handle, enabled);
+                        }
                     }
                 }
                 Command::Rebind {
@@ -408,22 +436,25 @@ impl Driver {
     }
 
     fn attach(&mut self, mapping: &str, priority: i32, owner: Option<u64>) -> Attachment {
-        let none = |stamps: Stamps| Attachment {
+        let none = |pending: bool| Attachment {
             mapping: mapping.to_string(),
             priority,
             owner,
             handle: None,
-            stamps,
+            stamps: Stamps::default(),
+            pending,
+            enabled: true,
         };
         let Some(entry) = self.assets.mapping(mapping) else {
             // Still being read: ask again next frame.
             if self.assets.scanning() || self.assets.reading(mapping) {
-                return none(Stamps::default());
+                return none(true);
             }
             if !mapping.trim().is_empty() && self.reported.insert(format!("missing:{mapping}")) {
                 tracing::warn!("input: the mapping `{mapping}` can't be found in the project");
             }
-            return none(Stamps::default());
+            // A scan asked for just now may still find it.
+            return none(self.assets.rescanning());
         };
         let library = self.assets.library();
         let used = entry.asset.used_actions();
@@ -451,6 +482,8 @@ impl Driver {
             owner,
             handle: Some(handle),
             stamps: self.assets.stamps(watched),
+            pending: false,
+            enabled: true,
         }
     }
 
@@ -582,9 +615,10 @@ impl Driver {
         }
         for key in commanded {
             if let Some(a) = self.commanded.remove(&key) {
-                let (mapping, priority, owner) = (a.mapping.clone(), a.priority, a.owner);
-                self.detach(a);
-                let again = self.attach(&mapping, priority, owner);
+                if let Some(handle) = a.handle {
+                    self.system.remove(handle);
+                }
+                let again = self.attach_again(a);
                 self.commanded.insert(key, again);
             }
         }
@@ -882,6 +916,42 @@ mod tests {
             pressed.lock().unwrap().len(),
             1,
             "fires once, not every frame, now that it is a Pressed trigger"
+        );
+    }
+
+    #[test]
+    fn a_mapping_a_script_adds_from_outside_the_project_arrives() {
+        let project = Project::new("added_outside");
+        let outside = Project::new("added_outside_file");
+        let file = outside.root.join("input/Game.inputmap");
+        let hub = EventHub::new();
+        let mut driver = Driver::new(Some(project.root.clone()), false);
+        driver.scan_in_background();
+        frame(&mut driver, &hub, &[]);
+        let mapping = file.to_str().unwrap().to_string();
+        driver.run_commands(vec![
+            Command::Add {
+                mapping: mapping.clone(),
+                priority: 0,
+                entity: 0,
+            },
+            Command::SetEnabled {
+                mapping: mapping.clone(),
+                entity: 0,
+                enabled: false,
+            },
+        ]);
+        for _ in 0..500 {
+            frame(&mut driver, &hub, &[]);
+            if driver.active_mappings() == 1 {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert_eq!(driver.active_mappings(), 1);
+        assert!(
+            !driver.commanded[&(mapping, 0)].enabled,
+            "still switched off"
         );
     }
 

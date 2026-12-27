@@ -267,6 +267,7 @@ Input.Name.Curve.SmoothStep: Smoothstep
 Input.Name.Device.Keyboard: Tastatur
 Input.Name.Device.Mouse: Maus
 Input.Name.Device.Gamepad: Gamepad
+Input.Name.Device.Wheel: Lenkrad
 Input.Name.Device.Button: Taste
 Input.Name.Device.1DAxis: 1D-Achse
 Input.Name.Device.2DAxis: 2D-Achse
@@ -380,3 +381,5 @@ Input.Describe.PressedPast: Gilt ab %{value} als gedrückt.
 "Input actions and mappings for keyboards, mice and controllers, and the editors for them": "Input Actions und Mappings für Tastaturen, Mäuse und Controller sowie die Editoren dafür"
 "Input Action": "Input Action"
 "Input Mapping": "Input Mapping"
+"Force Feedback": "Force Feedback"
+"Steering Wheel": "Lenkrad"

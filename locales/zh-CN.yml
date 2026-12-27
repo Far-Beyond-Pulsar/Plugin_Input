@@ -267,6 +267,7 @@ Input.Name.Curve.SmoothStep: 平滑阶跃
 Input.Name.Device.Keyboard: 键盘
 Input.Name.Device.Mouse: 鼠标
 Input.Name.Device.Gamepad: 游戏手柄
+Input.Name.Device.Wheel: 方向盘
 Input.Name.Device.Button: 按钮
 Input.Name.Device.1DAxis: 1D 轴
 Input.Name.Device.2DAxis: 2D 轴
@@ -380,3 +381,5 @@ Input.Describe.PressedPast: 超过 %{value} 视为按下。
 "Input actions and mappings for keyboards, mice and controllers, and the editors for them": "键盘、鼠标和手柄的输入动作与映射，以及对应的编辑器"
 "Input Action": "Input Action"
 "Input Mapping": "Input Mapping"
+"Force Feedback": "力反馈"
+"Steering Wheel": "方向盘"

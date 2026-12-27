@@ -267,6 +267,7 @@ Input.Name.Curve.SmoothStep: Lissage (smooth step)
 Input.Name.Device.Keyboard: Clavier
 Input.Name.Device.Mouse: Souris
 Input.Name.Device.Gamepad: Manette
+Input.Name.Device.Wheel: Volant
 Input.Name.Device.Button: Bouton
 Input.Name.Device.1DAxis: Axe 1D
 Input.Name.Device.2DAxis: Axe 2D
@@ -380,3 +381,5 @@ Input.Describe.PressedPast: Compte comme enfoncé au-delà de %{value}.
 "Input actions and mappings for keyboards, mice and controllers, and the editors for them": "Actions et mappages d'entrée pour claviers, souris et manettes, et leurs éditeurs"
 "Input Action": "Input Action"
 "Input Mapping": "Input Mapping"
+"Force Feedback": "Retour de force"
+"Steering Wheel": "Volant"

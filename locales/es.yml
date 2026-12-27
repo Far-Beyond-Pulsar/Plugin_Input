@@ -267,6 +267,7 @@ Input.Name.Curve.SmoothStep: Escalón suave
 Input.Name.Device.Keyboard: Teclado
 Input.Name.Device.Mouse: Ratón
 Input.Name.Device.Gamepad: Mando
+Input.Name.Device.Wheel: Volante
 Input.Name.Device.Button: Botón
 Input.Name.Device.1DAxis: Eje 1D
 Input.Name.Device.2DAxis: Eje 2D
@@ -380,3 +381,5 @@ Input.Describe.PressedPast: Cuenta como pulsado a partir de %{value}.
 "Input actions and mappings for keyboards, mice and controllers, and the editors for them": "Acciones y mapeos de entrada para teclados, ratones y mandos, y sus editores"
 "Input Action": "Input Action"
 "Input Mapping": "Input Mapping"
+"Force Feedback": "Respuesta de fuerza"
+"Steering Wheel": "Volante"

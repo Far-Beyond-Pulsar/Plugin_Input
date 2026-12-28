@@ -53,6 +53,8 @@ engine_state = { workspace = true }
 profiling = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+# A scan reads the project's input files side by side.
+rayon = "1"
 uuid = { workspace = true }
 tracing = { workspace = true }
 # The first scan of the project runs on a thread of the engine's registry, not in the tick.

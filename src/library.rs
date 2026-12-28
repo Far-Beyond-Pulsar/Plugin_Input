@@ -15,6 +15,8 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
+use rayon::prelude::*;
+
 use crate::model::action::ACTION_EXTENSION;
 use crate::model::mapping::MAPPING_EXTENSION;
 use crate::model::validate::{ActionInfo, ActionSource};
@@ -140,6 +142,67 @@ pub enum ProblemKind {
     Unreadable(String),
 }
 
+/// What the scan learned from one file.
+struct ReadFile {
+    /// When it was written, taken before reading it.
+    written: Option<u128>,
+    found: Result<Found, ProblemKind>,
+}
+
+enum Found {
+    Action(ActionEntry),
+    Mapping(MappingEntry),
+}
+
+impl ReadFile {
+    fn read(root: &Path, path: &Path, is_action: bool) -> Self {
+        let written = engine_fs::virtual_fs::metadata(path)
+            .ok()
+            .and_then(|m| m.modified_nanos());
+        let found = Found::read(root, path, is_action);
+        Self { written, found }
+    }
+}
+
+impl Found {
+    fn read(root: &Path, path: &Path, is_action: bool) -> Result<Self, ProblemKind> {
+        let text = engine_fs::virtual_fs::read_to_string(path)
+            .map_err(|error| ProblemKind::Unreadable(error.to_string()))?;
+        // A file with no id can't be referenced yet; it is not an error.
+        if peek_id(&text).is_none() {
+            return Err(match serde_json::from_str::<serde_json::Value>(&text) {
+                Ok(serde_json::Value::Object(_)) => ProblemKind::NoId,
+                _ if text.trim().is_empty() => ProblemKind::NoId,
+                _ => ProblemKind::Unreadable("not an input file".to_string()),
+            });
+        }
+        let stem = path
+            .file_stem()
+            .map(|s| s.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let (path, relative) = (path.to_path_buf(), relative_path(root, path));
+        Ok(if is_action {
+            let (asset, _) = ActionAsset::parse(&text).map_err(ProblemKind::Unreadable)?;
+            Self::Action(ActionEntry {
+                id: asset.id.clone(),
+                path,
+                relative,
+                stem,
+                asset: Arc::new(asset),
+            })
+        } else {
+            let (asset, _) = MappingAsset::parse(&text).map_err(ProblemKind::Unreadable)?;
+            Self::Mapping(MappingEntry {
+                id: asset.id.clone(),
+                path,
+                relative,
+                stem,
+                asset: Arc::new(asset),
+            })
+        })
+    }
+}
+
 /// An index of the project's input assets at one moment.
 #[derive(Clone, Debug, Default)]
 pub struct Library {
@@ -172,8 +235,14 @@ impl Library {
         let mut library = Self::empty(root.to_path_buf());
         let mut files = Vec::new();
         collect(root, &mut files);
-        for (path, is_action) in files {
-            library.add_file(&path, is_action);
+        // Opening a file costs far more than parsing it, so they are read side by
+        // side; they are added in the order found, which lookups by id keep.
+        let read: Vec<ReadFile> = files
+            .par_iter()
+            .map(|(path, is_action)| ReadFile::read(root, path, *is_action))
+            .collect();
+        for ((path, _), file) in files.into_iter().zip(read) {
+            library.add(path, file);
         }
         library.problems.sort_by(|a, b| a.path.cmp(&b.path));
         library
@@ -185,79 +254,22 @@ impl Library {
         self.stamps.get(path).copied()
     }
 
-    fn add_file(&mut self, path: &Path, is_action: bool) {
-        let written = engine_fs::virtual_fs::metadata(path)
-            .ok()
-            .and_then(|m| m.modified_nanos());
-        self.stamps.insert(path.to_path_buf(), written);
-        let text = match engine_fs::virtual_fs::read_to_string(path) {
-            Ok(text) => text,
-            Err(error) => {
-                self.problems.push(Problem {
-                    path: path.to_path_buf(),
-                    kind: ProblemKind::Unreadable(error.to_string()),
-                });
-                return;
+    fn add(&mut self, path: PathBuf, file: ReadFile) {
+        self.stamps.insert(path.clone(), file.written);
+        match file.found {
+            Ok(Found::Action(entry)) => {
+                self.actions
+                    .entry(entry.id.clone())
+                    .or_default()
+                    .push(entry);
             }
-        };
-        // A file with no id can't be referenced yet; it is not an error.
-        if peek_id(&text).is_none() {
-            let kind = match serde_json::from_str::<serde_json::Value>(&text) {
-                Ok(serde_json::Value::Object(_)) => ProblemKind::NoId,
-                _ if text.trim().is_empty() => ProblemKind::NoId,
-                _ => ProblemKind::Unreadable("not an input file".to_string()),
-            };
-            self.problems.push(Problem {
-                path: path.to_path_buf(),
-                kind,
-            });
-            return;
-        }
-        let stem = path
-            .file_stem()
-            .map(|s| s.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        let relative = relative_path(&self.root, path);
-        if is_action {
-            match ActionAsset::parse(&text) {
-                Ok((asset, _)) => {
-                    let id = asset.id.clone();
-                    self.actions
-                        .entry(id.clone())
-                        .or_default()
-                        .push(ActionEntry {
-                            id,
-                            path: path.to_path_buf(),
-                            relative,
-                            stem,
-                            asset: Arc::new(asset),
-                        });
-                }
-                Err(error) => self.problems.push(Problem {
-                    path: path.to_path_buf(),
-                    kind: ProblemKind::Unreadable(error),
-                }),
+            Ok(Found::Mapping(entry)) => {
+                self.mappings
+                    .entry(entry.id.clone())
+                    .or_default()
+                    .push(entry);
             }
-        } else {
-            match MappingAsset::parse(&text) {
-                Ok((asset, _)) => {
-                    let id = asset.id.clone();
-                    self.mappings
-                        .entry(id.clone())
-                        .or_default()
-                        .push(MappingEntry {
-                            id,
-                            path: path.to_path_buf(),
-                            relative,
-                            stem,
-                            asset: Arc::new(asset),
-                        });
-                }
-                Err(error) => self.problems.push(Problem {
-                    path: path.to_path_buf(),
-                    kind: ProblemKind::Unreadable(error),
-                }),
-            }
+            Err(kind) => self.problems.push(Problem { path, kind }),
         }
     }
 

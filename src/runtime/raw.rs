@@ -293,6 +293,16 @@ impl RawInput {
         }
         self.latched.iter_mut().for_each(|l| *l = false);
     }
+
+    /// Release every key but `keys`.
+    pub fn retain(&mut self, keys: &[usize]) {
+        for (index, (value, latched)) in self.values.iter_mut().zip(&mut self.latched).enumerate() {
+            if !keys.contains(&index) {
+                *value = [0.0; 3];
+                *latched = false;
+            }
+        }
+    }
 }
 
 #[cfg(test)]

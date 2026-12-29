@@ -26,7 +26,7 @@ use super::force::{self, ForceSettings, Forces};
 use super::gamepad::{self, Gamepads};
 use super::raw::RawInput;
 use super::settings::InputSettings;
-use super::system::{ContextHandle, InputSystem};
+use super::system::{ContextHandle, InputSystem, Phase};
 use super::wheel::{self, Wheels};
 use crate::wheel::WheelControl;
 
@@ -98,6 +98,8 @@ pub struct Driver {
     reported: std::collections::HashSet<String>,
     /// The game is in a menu: the devices read nothing.
     suppressed: bool,
+    /// Actions still read while suppressed (a cutscene's skip).
+    passthrough: Vec<String>,
 }
 
 impl Driver {
@@ -121,6 +123,7 @@ impl Driver {
             watch: None,
             reported: Default::default(),
             suppressed: false,
+            passthrough: Vec::new(),
         }
     }
 
@@ -172,6 +175,14 @@ impl Driver {
     /// the menu counts again once it is pressed again.
     pub fn set_suppressed(&mut self, suppressed: bool) {
         self.suppressed = suppressed;
+    }
+
+    /// While [suppressed](Self::set_suppressed), still read the keys of these
+    /// actions and publish them. Every other key reads released.
+    pub fn set_passthrough(&mut self, actions: &[String]) {
+        if self.passthrough != actions {
+            self.passthrough = actions.to_vec();
+        }
     }
 
     /// Look for mappings in the project at `root` from now on. Nothing
@@ -252,7 +263,8 @@ impl Driver {
             .unwrap_or_default();
         let pads = self.pads.as_ref().map(Gamepads::take);
         let wheel = self.wheels.as_ref().and_then(Wheels::take);
-        if self.suppressed {
+        let only_passthrough = self.suppressed && !self.passthrough.is_empty();
+        if self.suppressed && !only_passthrough {
             self.raw.release_all();
         } else {
             self.feed(&inbox);
@@ -273,10 +285,21 @@ impl Driver {
         }
 
         self.raw.derive();
+        // After deriving: an action may be bound to a derived key.
+        if only_passthrough {
+            self.raw.retain(&self.system.keys_behind(&self.passthrough));
+        }
         let events = self.system.update(&self.raw, dt, false);
         self.raw.end_frame();
         if let Some(binding) = &self.binding {
             for event in &events {
+                // Another action on the same key stays silent, but may end.
+                if only_passthrough
+                    && !matches!(event.phase, Phase::Completed | Phase::Canceled)
+                    && !self.passthrough.iter().any(|a| **a == *event.name)
+                {
+                    continue;
+                }
                 binding.publish(event);
             }
         }
@@ -774,6 +797,45 @@ mod tests {
             "the game reads it again"
         );
         assert_eq!(driver.active_mappings(), 1);
+    }
+
+    #[test]
+    fn a_staged_game_still_hears_the_actions_let_through() {
+        let project = Project::new("staged");
+        let hub = EventHub::new();
+        let mut driver = Driver::new(Some(project.root.clone()), false);
+        frame(&mut driver, &hub, &wanted(7));
+        let triggered = listen(&hub, "input::Jump.triggered", Channel::Entity(7));
+        let completed = listen(&hub, "input::Jump.completed", Channel::Entity(7));
+        let key = |down| {
+            if down {
+                hub.publish(
+                    Channel::Global,
+                    pulsar_events::builtin::KeyDown { key: SPACE },
+                )
+            } else {
+                hub.publish(
+                    Channel::Global,
+                    pulsar_events::builtin::KeyUp { key: SPACE },
+                )
+            }
+        };
+        driver.set_suppressed(true);
+        driver.set_passthrough(&["Skip".to_string()]);
+        key(true);
+        frame(&mut driver, &hub, &wanted(7));
+        key(false);
+        frame(&mut driver, &hub, &wanted(7));
+        assert!(triggered.lock().unwrap().is_empty(), "not let through");
+
+        driver.set_passthrough(&["Jump".to_string()]);
+        key(true);
+        frame(&mut driver, &hub, &wanted(7));
+        frame(&mut driver, &hub, &wanted(7));
+        assert_eq!(triggered.lock().unwrap().len(), 2, "held and read");
+        key(false);
+        frame(&mut driver, &hub, &wanted(7));
+        assert_eq!(completed.lock().unwrap().len(), 1);
     }
 
     #[test]

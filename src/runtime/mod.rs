@@ -216,12 +216,14 @@ pub(crate) fn run(ctx: &mut SystemContext<'_>) {
     if let Some(root) = root {
         session.driver.use_project_root(root);
     }
-    session.driver.set_suppressed(
-        ctx.runtime
-            .scope()
-            .resource::<pulsar_world_registry::GameplayInputSuppressed>()
-            .is_some(),
-    );
+    let suppressed = ctx
+        .runtime
+        .scope()
+        .resource::<pulsar_world_registry::GameplayInputSuppressed>();
+    session.driver.set_suppressed(suppressed.is_some());
+    session
+        .driver
+        .set_passthrough(suppressed.map_or(&[][..], |s| &s.passthrough[..]));
     session.driver.frame(events, delta_seconds, &wanted);
 }
 

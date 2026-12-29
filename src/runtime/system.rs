@@ -464,6 +464,30 @@ impl InputSystem {
             })
     }
 
+    /// The keys that drive the actions named (by event name) in any mapping,
+    /// those of the actions they are chorded with included.
+    pub fn keys_behind(&self, names: &[String]) -> Vec<usize> {
+        let mut keys = Vec::new();
+        for context in &self.contexts {
+            let mut wanted: Vec<usize> = (0..context.actions.len())
+                .filter(|&i| names.iter().any(|n| **n == *context.actions[i].name))
+                .collect();
+            let mut next = 0;
+            while let Some(&index) = wanted.get(next) {
+                next += 1;
+                let action = &context.actions[index];
+                let chords = action.entries.iter().flat_map(|e| &e.gates);
+                for gate in action.gates.iter().chain(chords).flatten() {
+                    if !wanted.contains(gate) {
+                        wanted.push(*gate);
+                    }
+                }
+                keys.extend(action.entries.iter().map(|e| e.key));
+            }
+        }
+        keys
+    }
+
     /// The value `action` (by its event name) of a mapping attached to `owner` would
     /// take for `motion` of the pointer (`Mouse.XY`: x right, y up, device counts)
     /// alone, if that is known ahead of the frame that evaluates it: the action is

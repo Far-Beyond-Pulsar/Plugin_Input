@@ -624,7 +624,7 @@ mod tests {
         let _subscription = hub.bus().subscribe_dyn(
             pulsar_events::builtin::ControllerChanged::stable_type_id(),
             SubscribeOptions::default(),
-            Box::new(move |event| into.lock().unwrap().push(text(event, 0))),
+            Box::new(move |event: &DynEvent| into.lock().unwrap().push(text(event, 0))),
         );
         binding.publish_control(Pad::FaceBottom, 1.0);
         binding.publish_control(Pad::LeftStickY, -1.0);

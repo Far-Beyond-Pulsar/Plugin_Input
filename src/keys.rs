@@ -845,7 +845,10 @@ mod tests {
         let c = catalog();
         let hits = c.search("stick left", None);
         assert!(hits.iter().any(|k| k.id == "Gamepad.LeftStick"));
-        assert!(hits.iter().all(|k| k.device == Device::Gamepad));
+        assert!(hits.iter().any(|k| k.id == "Touch.LeftStick"));
+        assert!(hits
+            .iter()
+            .all(|k| matches!(k.device, Device::Gamepad | Device::Touch)));
         assert!(c
             .search("w", Some(Device::Mouse))
             .iter()

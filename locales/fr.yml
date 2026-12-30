@@ -268,6 +268,7 @@ Input.Name.Device.Keyboard: Clavier
 Input.Name.Device.Mouse: Souris
 Input.Name.Device.Gamepad: Manette
 Input.Name.Device.Wheel: Volant
+Input.Name.Device.Touch: Tactile
 Input.Name.Device.Button: Bouton
 Input.Name.Device.1DAxis: Axe 1D
 Input.Name.Device.2DAxis: Axe 2D

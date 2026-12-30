@@ -203,6 +203,22 @@ impl RawInput {
         }
     }
 
+    /// The on-screen control `id` now reads `(x, y)`: a button is down when
+    /// `x` is more than half.
+    pub fn touch(&mut self, id: &str, x: f32, y: f32) {
+        let Some(key) = catalog().index_of(id) else {
+            return;
+        };
+        let def = catalog().at(key);
+        if def.source != Source::Touch {
+            return;
+        }
+        match def.kind {
+            crate::keys::KeyKind::Button => self.set_button(key, x > 0.5),
+            _ => self.values[key] = [x, y, 0.0],
+        }
+    }
+
     /// A steering wheel control now reads `value`: 0 or 1 for a button.
     pub fn wheel_control(&mut self, control: WheelControl, value: f32) {
         static KEYS: std::sync::LazyLock<std::collections::HashMap<WheelControl, usize>> =
@@ -419,6 +435,18 @@ mod tests {
         raw.pad(Pad::FaceBottom, 1.0);
         assert_eq!(raw.value(key("Gamepad.RightTrigger"))[0], 0.7);
         assert!(raw.is_down(key("Gamepad.FaceBottom")));
+    }
+
+    #[test]
+    fn on_screen_controls_feed_only_the_touch_keys() {
+        let mut raw = RawInput::new();
+        raw.touch("Touch.LeftStick", 0.5, -1.0);
+        raw.touch("Touch.ButtonA", 1.0, 0.0);
+        raw.touch("Keyboard.Space", 1.0, 0.0);
+        raw.derive();
+        assert_eq!(raw.value(key("Touch.LeftStick"))[..2], [0.5, -1.0]);
+        assert!(raw.is_down(key("Touch.ButtonA")));
+        assert!(!raw.is_down(key("Keyboard.Space")));
     }
 
     #[test]

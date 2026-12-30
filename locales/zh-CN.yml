@@ -120,6 +120,8 @@ Input.Common.NewAction: 新建动作…
 Input.Common.NewActionDetail: 在此映射旁创建动作文件
 Input.Common.ChooseKey: 选择按键
 Input.Bindings.DuplicateTip: 复制 (Ctrl+D)
+Input.Bindings.FoldTip: 显示或隐藏这些绑定
+Input.Bindings.MoreTip: 更多操作
 Input.Bindings.RemoveTip: 移除 (Delete)
 Input.Common.Binding: 绑定
 Input.Bindings.AddBindingTip: 向此类别添加绑定

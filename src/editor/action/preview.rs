@@ -99,7 +99,7 @@ fn lane(
             div()
                 .w_full()
                 .h(px(LANE))
-                .rounded(px(4.0))
+                .rounded(theme.radius)
                 .bg(theme.background)
                 .border_1()
                 .border_color(theme.border)

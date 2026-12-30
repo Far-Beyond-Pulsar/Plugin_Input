@@ -15,6 +15,7 @@ use ui::menu::DropdownMenu;
 use ui::scroll::ScrollbarAxis;
 use ui::switch::Switch;
 use ui::{h_flex, v_flex, ActiveTheme, Icon, IconName, Sizable, StyledExt};
+use ui_common::{chrome, tokens};
 
 use crate::keys::{catalog, Device};
 use crate::library::Library;
@@ -24,7 +25,6 @@ use crate::model::{Entry, Severity};
 
 use super::super::action_choices;
 use super::super::chooser::{ChoiceItem, Chooser, ChosenEvent};
-use super::super::common::chrome::{empty_message, panel_bar, severity_color, severity_icon};
 use super::super::common::panel::dock_panel;
 use super::super::drag::{ActionDrag, DragGhost, EntryDrag, Side};
 use super::super::form::chip;
@@ -431,7 +431,7 @@ impl BindingsPanel {
                 .px_2()
                 .gap_1p5()
                 .items_center()
-                .rounded(px(5.0))
+                .rounded(theme.radius)
                 .border_1()
                 .border_color(if missing {
                     theme.warning.opacity(0.6)
@@ -443,7 +443,7 @@ impl BindingsPanel {
                 .hover(|s| s.border_color(theme.info))
                 .child(
                     Icon::new(view.key_device.map_or(IconName::Key, device_icon))
-                        .size(px(13.0))
+                        .size(tokens::ICON_ROW)
                         .text_color(theme.muted_foreground),
                 )
                 .child(
@@ -484,7 +484,7 @@ impl BindingsPanel {
                 .px_2()
                 .gap_1p5()
                 .items_center()
-                .rounded(px(5.0))
+                .rounded(theme.radius)
                 .border_1()
                 .border_color(if unassigned {
                     theme.warning.opacity(0.6)
@@ -496,7 +496,7 @@ impl BindingsPanel {
                 .hover(|s| s.border_color(theme.info))
                 .child(
                     Icon::new(IconName::Flash)
-                        .size(px(13.0))
+                        .size(tokens::ICON_ROW)
                         .text_color(theme.muted_foreground),
                 )
                 .child(
@@ -539,14 +539,13 @@ impl BindingsPanel {
             .px_2()
             .gap_2()
             .items_center()
-            .rounded(px(6.0))
+            .rounded(theme.radius)
             .border_1()
             .border_color(gpui::transparent_black())
             .when(selected, |r| {
-                r.bg(theme.accent.opacity(0.22))
-                    .border_color(theme.info.opacity(0.6))
+                r.bg(theme.accent).border_color(theme.info.opacity(0.6))
             })
-            .when(!selected, |r| r.hover(|s| s.bg(theme.accent.opacity(0.10))))
+            .when(!selected, |r| r.hover(|s| s.bg(theme.accent.opacity(0.5))))
             .when(!view.entry.enabled, |r| r.opacity(0.55))
             .on_click(cx.listener(move |this, _, window, cx| {
                 this.ctx.select_entry(id, cx);
@@ -576,7 +575,7 @@ impl BindingsPanel {
             .on_drop(cx.listener(|this, drag: &ActionDrag, _, cx| this.drop_action(drag, cx)))
             .child(
                 Icon::new(IconName::Drag)
-                    .size(px(14.0))
+                    .size(tokens::ICON_BUTTON)
                     .text_color(theme.muted_foreground.opacity(0.7))
                     .cursor_grab(),
             )
@@ -590,7 +589,7 @@ impl BindingsPanel {
             .child(key_button)
             .child(
                 Icon::new(IconName::ArrowRight)
-                    .size(px(13.0))
+                    .size(tokens::ICON_ROW)
                     .text_color(theme.muted_foreground),
             )
             .child(action_button)
@@ -604,7 +603,7 @@ impl BindingsPanel {
                     .children((extra > 0).then(|| chip(format!("+{extra}"), cx))),
             )
             .children(view.worst.map(|(severity, message)| {
-                let color = severity_color(severity, cx);
+                let color = chrome::Severity::from(severity).color(cx);
                 div()
                     .id(("issue", id))
                     .flex_shrink_0()
@@ -612,8 +611,8 @@ impl BindingsPanel {
                         ui::tooltip::Tooltip::new(message.clone()).build(window, cx)
                     })
                     .child(
-                        Icon::new(severity_icon(severity))
-                            .size(px(14.0))
+                        Icon::new(chrome::Severity::from(severity).icon())
+                            .size(tokens::ICON_BUTTON)
                             .text_color(color),
                     )
             }))
@@ -707,11 +706,11 @@ impl BindingsPanel {
             .px_2()
             .gap_2()
             .items_center()
-            .rounded(px(6.0))
+            .rounded(theme.radius)
             .border_1()
             .border_color(gpui::transparent_black())
             .bg(if selected_category {
-                theme.accent.opacity(0.22)
+                theme.accent
             } else {
                 theme.secondary
             })
@@ -743,6 +742,7 @@ impl BindingsPanel {
                     })
                     .ghost()
                     .xsmall()
+                    .tooltip(t!("Input.Bindings.FoldTip").to_string())
                     .on_click(cx.listener(move |this, _, _, cx| {
                         if !this.collapsed.remove(&id) {
                             this.collapsed.insert(id);
@@ -770,6 +770,7 @@ impl BindingsPanel {
                     .icon(IconName::Ellipsis)
                     .ghost()
                     .xsmall()
+                    .tooltip(t!("Input.Bindings.MoreTip").to_string())
                     .popup_menu(move |menu, _, _| {
                         let (e1, e2, e3, e4) = (
                             menu_entity.clone(),
@@ -815,7 +816,7 @@ impl BindingsPanel {
                 .flex()
                 .items_center()
                 .justify_center()
-                .rounded(px(6.0))
+                .rounded(theme.radius)
                 .border_1()
                 .border_dashed()
                 .border_color(theme.border)
@@ -889,7 +890,7 @@ impl Render for BindingsPanel {
             .collect();
 
         let ctx = self.ctx.clone();
-        let header = panel_bar(
+        let header = chrome::header(cx).child(
             h_flex()
                 .w_full()
                 .gap_2()
@@ -910,11 +911,10 @@ impl Render for BindingsPanel {
                             ctx.add_category(cx);
                         }),
                 ),
-            cx,
         );
 
         let body = if total == 0 && !searching {
-            empty_message(
+            chrome::empty_state(
                 IconName::Key,
                 t!("Input.Bindings.Empty").to_string(),
                 t!("Input.Bindings.EmptyHint").to_string(),
@@ -944,7 +944,7 @@ impl Render for BindingsPanel {
                     .child(
                         div()
                             .occlude()
-                            .rounded(px(8.0))
+                            .rounded(theme.radius)
                             .border_1()
                             .border_color(theme.border)
                             .shadow_lg()

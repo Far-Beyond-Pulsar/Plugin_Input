@@ -6,11 +6,12 @@ use ui::button::Button;
 use ui::scroll::ScrollbarAxis;
 use ui::tag::Tag;
 use ui::{h_flex, v_flex, ActiveTheme, Disableable, Sizable, StyledExt};
+use ui_common::chrome;
 
 use crate::model::validate::MappingFix;
 use crate::model::Severity;
 
-use super::super::common::chrome::{all_clear, issue_row, panel_bar};
+use super::super::common::issue::issue_row;
 use super::super::common::panel::dock_panel;
 use super::MapCtx;
 
@@ -96,7 +97,10 @@ impl Render for IssuesPanel {
             div()
                 .w_full()
                 .p_3()
-                .child(all_clear(t!("Input.Issues.NoProblems").to_string(), cx))
+                .child(
+                    chrome::finding(chrome::Severity::Success, cx)
+                        .child(t!("Input.Issues.NoProblems").to_string()),
+                )
                 .into_any_element()
         } else {
             v_flex()
@@ -129,34 +133,35 @@ impl Render for IssuesPanel {
             .size_full()
             .bg(theme.sidebar)
             .track_focus(&self.focus_handle)
-            .child(panel_bar(
-                h_flex().gap_2().items_center().child(tags).child(
-                    Button::new("mapping-fix-all")
-                        .label(t!("Input.Issues.FixAll").to_string())
-                        .small()
-                        .disabled(!fixable)
-                        .tooltip(t!("Input.Issues.FixAllTip").to_string())
-                        .on_click(move |_, _, cx| {
-                            let library = ctx.library(cx);
-                            ctx.edit("Fix all problems", None, cx, |m| {
-                                for _ in 0..4 {
-                                    let fixes: Vec<MappingFix> = m
-                                        .validate(library.as_ref())
-                                        .into_iter()
-                                        .filter_map(|i| i.fix)
-                                        .collect();
-                                    if fixes.is_empty() {
-                                        break;
+            .child(
+                chrome::header(cx).child(
+                    h_flex().gap_2().items_center().child(tags).child(
+                        Button::new("mapping-fix-all")
+                            .label(t!("Input.Issues.FixAll").to_string())
+                            .small()
+                            .disabled(!fixable)
+                            .tooltip(t!("Input.Issues.FixAllTip").to_string())
+                            .on_click(move |_, _, cx| {
+                                let library = ctx.library(cx);
+                                ctx.edit("Fix all problems", None, cx, |m| {
+                                    for _ in 0..4 {
+                                        let fixes: Vec<MappingFix> = m
+                                            .validate(library.as_ref())
+                                            .into_iter()
+                                            .filter_map(|i| i.fix)
+                                            .collect();
+                                        if fixes.is_empty() {
+                                            break;
+                                        }
+                                        for fix in fixes {
+                                            m.apply_fix(&fix);
+                                        }
                                     }
-                                    for fix in fixes {
-                                        m.apply_fix(&fix);
-                                    }
-                                }
-                            });
-                        }),
+                                });
+                            }),
+                    ),
                 ),
-                cx,
-            ))
+            )
             .child(
                 v_flex()
                     .id("input-mapping-issues-scroll")

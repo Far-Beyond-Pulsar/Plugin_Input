@@ -21,12 +21,12 @@ use ui::dock::PanelEvent;
 use ui::tag::Tag;
 use ui::workspace::Workspace;
 use ui::{h_flex, ActiveTheme, Icon, IconName, Sizable, StyledExt};
+use ui_common::{chrome, tokens};
 
 use crate::library::{self, Library};
 use crate::model::{ActionAsset, Severity};
 
 use super::as_panel;
-use super::common::chrome::{banner, toolbar_divider};
 use super::common::document::Document;
 use super::common::panel::{build_workspace, dock_panel, Dock, Layout};
 use super::common::toolbar::{document_controls, file_banners, status_tag};
@@ -193,26 +193,17 @@ impl ActionEditor {
         let worst = issues.iter().map(|i| i.severity).max();
         let copy_id = id.to_string();
 
-        h_flex()
-            .w_full()
-            .flex_shrink_0()
-            .h(px(40.0))
-            .px_2()
-            .gap_2()
-            .items_center()
-            .bg(theme.secondary)
-            .border_b_1()
-            .border_color(theme.border)
+        chrome::toolbar(cx)
             .child(document_controls(
                 "action",
                 &self.ctx.doc,
                 &self.confirm,
                 cx,
             ))
-            .child(toolbar_divider(cx))
+            .child(chrome::divider(cx))
             .child(
                 Icon::new(IconName::Flash)
-                    .size(px(15.0))
+                    .size(tokens::ICON_BAR)
                     .text_color(theme.info),
             )
             .child(
@@ -226,7 +217,7 @@ impl ActionEditor {
                 div()
                     .px_1p5()
                     .py_0p5()
-                    .rounded(px(4.0))
+                    .rounded(theme.radius)
                     .bg(theme.background)
                     .text_xs()
                     .text_color(theme.muted_foreground)
@@ -279,10 +270,13 @@ impl ActionEditor {
         }
         let ctx = self.ctx.clone();
         Some(
-            banner(
-                Severity::Warning,
+            chrome::message(
+                Severity::Warning.into(),
                 t!("Input.Action.IdConflict", files = others.join(", ")).to_string(),
-                vec![Button::new("new-action-id")
+                cx,
+            )
+            .child(
+                Button::new("new-action-id")
                     .label(t!("Input.Action.NewId").to_string())
                     .small()
                     .on_click(move |_, _, cx| {
@@ -292,8 +286,7 @@ impl ActionEditor {
                             });
                             d.save(cx);
                         })
-                    })],
-                cx,
+                    }),
             )
             .into_any_element(),
         )

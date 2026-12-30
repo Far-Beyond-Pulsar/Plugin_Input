@@ -120,6 +120,8 @@ Input.Common.NewAction: New action…
 Input.Common.NewActionDetail: Make an action file beside this mapping
 Input.Common.ChooseKey: Choose a key
 Input.Bindings.DuplicateTip: Duplicate (Ctrl+D)
+Input.Bindings.FoldTip: Show or hide these bindings
+Input.Bindings.MoreTip: More actions
 Input.Bindings.RemoveTip: Remove (Delete)
 Input.Common.Binding: Binding
 Input.Bindings.AddBindingTip: Add a binding to this category

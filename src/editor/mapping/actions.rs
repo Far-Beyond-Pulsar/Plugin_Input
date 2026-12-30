@@ -14,13 +14,13 @@ use ui::button::{Button, ButtonVariants};
 use ui::input::{InputEvent, InputState, TextInput};
 use ui::menu::DropdownMenu;
 use ui::{h_flex, v_flex, ActiveTheme, Icon, IconName, Sizable};
+use ui_common::{chrome, tokens};
 
 use crate::library::{ActionEntry, Library};
 use crate::model::behavior::ValueType;
 use crate::model::presets::presets_for;
 use crate::model::{ActionRef, AssetId};
 
-use super::super::common::chrome::{empty_message, panel_bar};
 use super::super::common::panel::dock_panel;
 use super::super::drag::{ActionDrag, DragGhost};
 use super::super::form::chip;
@@ -143,9 +143,9 @@ impl ActionsPanel {
                         .px_2()
                         .gap_2()
                         .items_center()
-                        .rounded(px(6.0))
+                        .rounded(theme.radius)
                         .cursor_pointer()
-                        .hover(|s| s.bg(theme.accent.opacity(0.12)))
+                        .hover(|s| s.bg(theme.accent.opacity(0.5)))
                         .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
                             if event.click_count() >= 2 {
                                 this.bind(&bind_action, cx);
@@ -162,7 +162,7 @@ impl ActionsPanel {
                         })
                         .child(
                             Icon::new(IconName::Flash)
-                                .size(px(15.0))
+                                .size(tokens::ICON_BAR)
                                 .text_color(if bound { theme.success } else { theme.info }),
                         )
                         .child(
@@ -265,7 +265,7 @@ impl Render for ActionsPanel {
             });
 
         let body = if total == 0 {
-            empty_message(
+            chrome::empty_state(
                 IconName::Flash,
                 t!("Input.Actions.Empty").to_string(),
                 t!("Input.Actions.EmptyHint").to_string(),
@@ -273,7 +273,7 @@ impl Render for ActionsPanel {
             )
             .into_any_element()
         } else if count == 0 {
-            empty_message(
+            chrome::empty_state(
                 IconName::Search,
                 t!("Input.Actions.NoMatch").to_string(),
                 t!("Input.Actions.NoMatchHint").to_string(),
@@ -298,28 +298,23 @@ impl Render for ActionsPanel {
             .size_full()
             .bg(theme.sidebar)
             .track_focus(&self.focus_handle)
-            .child(panel_bar(
-                h_flex()
-                    .w_full()
-                    .gap_2()
-                    .items_center()
-                    .child(
-                        div()
-                            .flex_1()
-                            .child(TextInput::new(&self.search).small().cleanable()),
-                    )
-                    .child(new_action),
-                cx,
-            ))
+            .child(
+                chrome::header(cx).child(
+                    h_flex()
+                        .w_full()
+                        .gap_2()
+                        .items_center()
+                        .child(
+                            div()
+                                .flex_1()
+                                .child(TextInput::new(&self.search).small().cleanable()),
+                        )
+                        .child(new_action),
+                ),
+            )
             .child(div().flex_1().min_h_0().px_1().child(body))
             .child(
-                h_flex()
-                    .w_full()
-                    .flex_shrink_0()
-                    .px_3()
-                    .py_1()
-                    .border_t_1()
-                    .border_color(theme.border)
+                chrome::status_bar(cx)
                     .text_xs()
                     .text_color(theme.muted_foreground)
                     .child(t!("Input.Actions.Footer", count = count, total = total).to_string()),

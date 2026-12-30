@@ -2,6 +2,7 @@
 
 use gpui::*;
 use ui::{h_flex, v_flex, ActiveTheme, Icon, IconName, StyledExt};
+use ui_common::tokens;
 
 /// A titled group of settings.
 pub fn section(title: impl Into<SharedString>, icon: IconName, cx: &App) -> Div {
@@ -14,7 +15,11 @@ pub fn section(title: impl Into<SharedString>, icon: IconName, cx: &App) -> Div 
             .pb_1()
             .border_b_1()
             .border_color(theme.border)
-            .child(Icon::new(icon).size(px(13.0)).text_color(theme.info))
+            .child(
+                Icon::new(icon)
+                    .size(tokens::ICON_ROW)
+                    .text_color(theme.info),
+            )
             .child(
                 div()
                     .text_sm()
@@ -74,7 +79,7 @@ pub fn chip(text: impl Into<SharedString>, cx: &App) -> Div {
     div()
         .px_1p5()
         .py_0p5()
-        .rounded(px(4.0))
+        .rounded(theme.radius)
         .bg(theme.secondary)
         .text_xs()
         .text_color(theme.muted_foreground)
@@ -101,7 +106,7 @@ pub fn card(cx: &App) -> Div {
         .w_full()
         .p_3()
         .gap_2()
-        .rounded(px(8.0))
+        .rounded(theme.radius)
         .bg(theme.secondary.opacity(0.4))
         .border_1()
         .border_color(theme.border)

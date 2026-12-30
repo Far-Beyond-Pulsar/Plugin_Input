@@ -10,6 +10,7 @@ use gpui::*;
 use rust_i18n::t;
 use ui::button::{Button, ButtonVariants};
 use ui::{h_flex, v_flex, ActiveTheme, Icon, IconName, Sizable, StyledExt};
+use ui_common::tokens;
 
 use crate::keys::{catalog, id_for_gpui_key, id_for_pad, id_for_wheel, Device};
 use crate::runtime::gamepad::Gamepads;
@@ -272,7 +273,7 @@ impl Render for KeyPicker {
                 }))
                 .child(
                     Icon::new(IconName::Key)
-                        .size(px(36.0))
+                        .size(tokens::ICON_LARGE)
                         .text_color(theme.info),
                 )
                 .child(

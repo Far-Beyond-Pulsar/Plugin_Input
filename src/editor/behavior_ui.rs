@@ -15,6 +15,7 @@ use ui::input::NumberInput;
 use ui::menu::DropdownMenu;
 use ui::switch::Switch;
 use ui::{h_flex, v_flex, ActiveTheme, Disableable, Icon, IconName, Sizable, StyledExt};
+use ui_common::tokens;
 
 use crate::model::behavior::{
     Curve, Modifier, ModifierKind, Swizzle, Tolerant, Trigger, TriggerKind,
@@ -605,7 +606,7 @@ pub fn behavior_list<V: 'static, T: Behavior>(
             div()
                 .w_full()
                 .p_3()
-                .rounded(px(6.0))
+                .rounded(theme.radius)
                 .border_1()
                 .border_dashed()
                 .border_color(theme.border)
@@ -810,7 +811,7 @@ pub fn behavior_list<V: 'static, T: Behavior>(
                 .w_full()
                 .p_2()
                 .gap_1()
-                .rounded(px(6.0))
+                .rounded(theme.radius)
                 .border_1()
                 .border_color(if known {
                     theme.border
@@ -823,7 +824,11 @@ pub fn behavior_list<V: 'static, T: Behavior>(
                         .w_full()
                         .gap_1()
                         .items_center()
-                        .child(Icon::new(T::ICON).size(px(13.0)).text_color(theme.info))
+                        .child(
+                            Icon::new(T::ICON)
+                                .size(tokens::ICON_ROW)
+                                .text_color(theme.info),
+                        )
                         .child(
                             div()
                                 .text_sm()

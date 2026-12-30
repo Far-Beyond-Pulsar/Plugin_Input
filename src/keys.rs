@@ -25,14 +25,17 @@ pub enum Device {
     Gamepad,
     /// A steering wheel, its pedals and shifter.
     Wheel,
+    /// The sticks and buttons drawn on a touch screen.
+    Touch,
 }
 
 impl Device {
-    pub const ALL: [Device; 4] = [
+    pub const ALL: [Device; 5] = [
         Device::Keyboard,
         Device::Mouse,
         Device::Gamepad,
         Device::Wheel,
+        Device::Touch,
     ];
 
     pub fn label(self) -> &'static str {
@@ -41,6 +44,7 @@ impl Device {
             Device::Mouse => "Mouse",
             Device::Gamepad => "Gamepad",
             Device::Wheel => "Wheel",
+            Device::Touch => "Touch",
         }
     }
 }
@@ -157,6 +161,8 @@ pub enum Source {
     Pad(Pad),
     /// A steering wheel's control ([`crate::wheel`]).
     Wheel(WheelControl),
+    /// An on-screen control, fed by whatever draws it (`VirtualKey`).
+    Touch,
     /// Worked out from other keys (a stick as a pair, a stick pushed in a
     /// direction, the D-pad as a pair, the wheel as buttons).
     Derived,
@@ -566,6 +572,8 @@ impl Catalog {
 
         wheel_keys(&mut add);
 
+        touch_keys(&mut add);
+
         let by_id = keys
             .iter()
             .enumerate()
@@ -619,6 +627,33 @@ impl Catalog {
                 words.iter().all(|w| hay.contains(w))
             })
             .collect()
+    }
+}
+
+/// The keys of on-screen controls. A widget node names one as its `touch_key`.
+fn touch_keys(add: &mut impl FnMut(&str, &str, Device, &'static str, KeyKind, Source)) {
+    let mut add = |name: &str, label: &str, group, kind| {
+        add(
+            &format!("Touch.{name}"),
+            label,
+            Device::Touch,
+            group,
+            kind,
+            Source::Touch,
+        );
+    };
+    add("LeftStick", "Left Stick", "Sticks", KeyKind::Axis2D);
+    add("RightStick", "Right Stick", "Sticks", KeyKind::Axis2D);
+    for (name, label) in [
+        ("ButtonA", "Button A"),
+        ("ButtonB", "Button B"),
+        ("ButtonX", "Button X"),
+        ("ButtonY", "Button Y"),
+        ("ButtonL", "Button L"),
+        ("ButtonR", "Button R"),
+        ("Menu", "Menu"),
+    ] {
+        add(name, label, "Buttons", KeyKind::Button);
     }
 }
 

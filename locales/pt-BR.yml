@@ -268,6 +268,7 @@ Input.Name.Device.Keyboard: Teclado
 Input.Name.Device.Mouse: Mouse
 Input.Name.Device.Gamepad: Controle
 Input.Name.Device.Wheel: Volante
+Input.Name.Device.Touch: Toque
 Input.Name.Device.Button: Botão
 Input.Name.Device.1DAxis: Eixo 1D
 Input.Name.Device.2DAxis: Eixo 2D

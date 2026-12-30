@@ -336,7 +336,7 @@ impl Driver {
                 Raw::Wheel { x, y } => self.raw.wheel(x, y),
                 Raw::Pad { control, value } if self.gamepad => self.raw.pad(control, value),
                 Raw::Pad { .. } => {}
-                Raw::Touch { key, x, y } => self.raw.touch(&key, x, y),
+                Raw::Touch { ref key, x, y } => self.raw.touch(key, x, y),
             }
         }
     }

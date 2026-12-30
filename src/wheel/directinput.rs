@@ -10,6 +10,7 @@
 
 use std::ffi::c_void;
 use std::mem::size_of;
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use windows::core::{w, BOOL, GUID, PCWSTR};
 use windows::Win32::Devices::HumanInterfaceDevice::*;
@@ -226,8 +227,28 @@ pub(crate) fn text(wide: &[u16]) -> String {
     String::from_utf16_lossy(&wide[..end])
 }
 
+/// DirectInput, for one thread at a time.
+///
+/// Wheels are read and driven on threads of their own, one of each for every
+/// game in the process, and each looks for its device again and again. Several
+/// `IDirectInput8` share one list of devices inside the system's DLL, so only
+/// one thread may list and open them: whoever holds this value.
+pub(crate) struct DirectInput {
+    input: IDirectInput8W,
+    // Last, so that the interface is let go before the next thread's turn.
+    _turn: MutexGuard<'static, ()>,
+}
+
+impl std::ops::Deref for DirectInput {
+    type Target = IDirectInput8W;
+
+    fn deref(&self) -> &IDirectInput8W {
+        &self.input
+    }
+}
+
 /// Every attached game controller as DirectInput lists it, with its identity.
-pub(crate) fn enumerate(input: &IDirectInput8W) -> Vec<DIDEVICEINSTANCEW> {
+pub(crate) fn enumerate(input: &DirectInput) -> Vec<DIDEVICEINSTANCEW> {
     let mut found: Vec<DIDEVICEINSTANCEW> = Vec::new();
     // SAFETY: the callback only writes to `found`, which outlives the call.
     let listed = unsafe {
@@ -342,7 +363,10 @@ fn open(
     }
 }
 
-pub(crate) fn direct_input() -> Option<IDirectInput8W> {
+/// DirectInput, once no other thread uses it to list or open devices.
+pub(crate) fn direct_input() -> Option<DirectInput> {
+    static TURN: Mutex<()> = Mutex::new(());
+    let turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
     // SAFETY: the interface id matches the type the pointer is read as.
     unsafe {
         let module = GetModuleHandleW(PCWSTR::null()).ok()?;
@@ -355,7 +379,10 @@ pub(crate) fn direct_input() -> Option<IDirectInput8W> {
             None,
         )
         .ok()?;
-        (!raw.is_null()).then(|| <IDirectInput8W as windows::core::Interface>::from_raw(raw))
+        (!raw.is_null()).then(|| DirectInput {
+            input: <IDirectInput8W as windows::core::Interface>::from_raw(raw),
+            _turn: turn,
+        })
     }
 }
 
@@ -391,6 +418,24 @@ mod tests {
         assert_eq!(hat_of(9000), (1, 0));
         assert_eq!(hat_of(22500), (-1, -1));
         assert_eq!(hat_of(31500), (-1, 1));
+    }
+
+    #[test]
+    fn one_thread_at_a_time_has_directinput() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        static INSIDE: AtomicUsize = AtomicUsize::new(0);
+        std::thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| {
+                    for _ in 0..3 {
+                        let input = direct_input().expect("DirectInput");
+                        assert_eq!(INSIDE.fetch_add(1, Ordering::SeqCst), 0);
+                        enumerate(&input);
+                        INSIDE.fetch_sub(1, Ordering::SeqCst);
+                    }
+                });
+            }
+        });
     }
 
     #[test]

@@ -56,6 +56,13 @@ pub(crate) fn build(p: &mut pulsar_plugins::PluginBuilder) {
 
     // ── Script functions ────────────────────────────────────────────────────
 
+    // The `input::` functions: what a controls menu shows and changes.
+    p.add(pulsar_world_registry::ScriptFunctionsRegistration {
+        origin: p.origin(),
+        namespace: "input",
+        functions: crate::runtime::input_natives::all,
+    });
+
     // The `wheel::` functions: what the steering wheel reads now.
     p.add(pulsar_world_registry::ScriptFunctionsRegistration {
         origin: p.origin(),

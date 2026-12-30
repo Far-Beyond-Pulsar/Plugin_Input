@@ -78,6 +78,11 @@ Blueprint handles `input::Move.triggered` with `Self` scope (`.agents/TRAITS.md`
 * `runtime::end_session(world)`: release the world's listeners on the hub and its
   controller thread when the game ends.
 
+## Text input
+
+This plugin reports keys, not typed text. **Beta limit:** text fields in a game's UI have no
+IME, so text that needs one (Chinese, Japanese, Korean) cannot be typed into them.
+
 ## Steering wheels
 
 Wheels, pedal sets and shifters are read by a backend of their own

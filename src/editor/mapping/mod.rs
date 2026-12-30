@@ -274,7 +274,7 @@ impl MappingEditor {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let project_root = library::project_root(&path);
+        let project_root = library::editor_project_root(&path);
         let doc = cx.new(|cx| {
             let mut doc = Document::<MappingAsset>::open(Some(path), cx);
             if let Some(undo) = undo {

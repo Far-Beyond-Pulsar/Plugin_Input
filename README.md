@@ -42,6 +42,9 @@ publishes the actions in the `input` namespace:
   object's channel when the mapping is on an object, otherwise global.
 * `input::ActionStarted` ... `ActionCanceled` for everything at once.
 * Commands: `input::AddMapping`, `RemoveMapping`, `SetMappingEnabled`.
+* Every controller change is also published as the engine event `ControllerChanged`
+  (`control`, `value`), in every input mode, so widgets can be moved through with a pad
+  while gameplay input is not read.
 
 Edits to a mapping or action on disk take effect in the running game.
 

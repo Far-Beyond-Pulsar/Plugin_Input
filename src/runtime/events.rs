@@ -217,6 +217,12 @@ pub enum Raw {
         control: Pad,
         value: f32,
     },
+    /// An on-screen control (`VirtualKey`).
+    Touch {
+        key: String,
+        x: f32,
+        y: f32,
+    },
 }
 
 /// Shared with the handlers the bus calls.
@@ -288,6 +294,11 @@ impl HubBinding {
         route(MouseWheel::stable_type_id(), |e| Raw::Wheel {
             x: float(e, 0),
             y: float(e, 1),
+        });
+        route(VirtualKey::stable_type_id(), |e| Raw::Touch {
+            key: text(e, 0),
+            x: float(e, 1) as f32,
+            y: float(e, 2) as f32,
         });
         let pads = inbox.clone();
         listen(

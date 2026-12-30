@@ -102,6 +102,8 @@ pub struct Driver {
     suppressed: bool,
     /// Actions still read while suppressed (a cutscene's skip).
     passthrough: Vec<String>,
+    /// The game paused itself: only actions that work while paused are read.
+    paused: bool,
     /// The keys the player chose.
     keeper: Keeper,
     /// While a controls menu asks which key is pressed.
@@ -130,6 +132,7 @@ impl Driver {
             reported: Default::default(),
             suppressed: false,
             passthrough: Vec::new(),
+            paused: false,
             keeper: Keeper::default(),
             listener: None,
         }
@@ -183,6 +186,12 @@ impl Driver {
     /// the menu counts again once it is pressed again.
     pub fn set_suppressed(&mut self, suppressed: bool) {
         self.suppressed = suppressed;
+    }
+
+    /// The game is paused: actions are silent but for those that work while
+    /// paused, and no force is felt.
+    pub fn set_paused(&mut self, paused: bool) {
+        self.paused = paused;
     }
 
     /// While [suppressed](Self::set_suppressed), still read the keys of these
@@ -349,7 +358,7 @@ impl Driver {
     pub fn frame(&mut self, hub: &EventHub, dt: f32, wanted: &[Wanted]) {
         // The force feedback watchdog: no ticks, or a menu, no force.
         if self.forces.is_some() {
-            if self.suppressed {
+            if self.suppressed || self.paused {
                 force::suspend();
             } else {
                 force::beat();
@@ -419,7 +428,7 @@ impl Driver {
         if only_passthrough {
             self.raw.retain(&self.system.keys_behind(&self.passthrough));
         }
-        let events = self.system.update(&self.raw, dt, false);
+        let events = self.system.update(&self.raw, dt, self.paused);
         self.raw.end_frame();
         if let Some(binding) = &self.binding {
             for event in &events {
@@ -780,6 +789,7 @@ fn feed(raw: &mut RawInput, inbox: &Inbox, gamepad: bool) {
             Raw::Wheel { x, y } => raw.wheel(x, y),
             Raw::Pad { control, value } if gamepad => raw.pad(control, value),
             Raw::Pad { .. } => {}
+            Raw::Touch { ref key, x, y } => raw.touch(key, x, y),
         }
     }
 }
@@ -887,6 +897,22 @@ mod tests {
         assert_eq!(completed.lock().unwrap().len(), 1);
         assert_eq!(triggered.lock().unwrap()[0][0], DynValue::U64(77));
         assert_eq!(triggered.lock().unwrap()[0][1], DynValue::F64(1.0));
+    }
+
+    #[test]
+    fn a_paused_game_fires_no_action_that_does_not_work_while_paused() {
+        let project = Project::new("paused");
+        let hub = EventHub::new();
+        let mut driver = Driver::new(Some(project.root.clone()), false);
+        frame(&mut driver, &hub, &wanted(7));
+        let triggered = listen(&hub, "input::Jump.triggered", Channel::Entity(7));
+        driver.set_paused(true);
+        hub.publish(
+            Channel::Global,
+            pulsar_events::builtin::KeyDown { key: SPACE },
+        );
+        frame(&mut driver, &hub, &wanted(7));
+        assert!(triggered.lock().unwrap().is_empty());
     }
 
     #[test]

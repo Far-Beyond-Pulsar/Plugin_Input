@@ -314,7 +314,8 @@ pub trait ForceDevice {
 
 /// Gamepads' motors.
 pub trait RumbleDevice {
-    /// `false` when there is no gamepad to rumble.
+    /// `false` when there is no gamepad to rumble, which ends the request: a
+    /// pad plugged back in does not start shaking by itself.
     fn play(&mut self, output: RumbleOutput, now: Instant) -> bool;
     fn stop(&mut self);
 }

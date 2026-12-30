@@ -149,6 +149,8 @@ and inverting the constant force. The player's strength only lowers them.
 * No tick from the game for 250 ms (a stall, a pause, a menu) silences the
   devices, as do losing focus (Windows only), leaving the level and ending the
   session. A lost wheel is not started again by itself.
+* A rumble ends when the pads that were shaking are disconnected, and one
+  plugged back in stays still until asked again.
 * An effect expires on a wheel after 0.5 s unless sent again, so a killed
   process leaves none on. XInput rumble has no such expiry.
 

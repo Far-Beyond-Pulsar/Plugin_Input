@@ -14,6 +14,9 @@
 //! | [`force_natives`] | the `force_feedback::` script functions |
 //! | [`assets`] | finding the project's mappings and noticing edits |
 //! | [`driver`] | one session: the above, wired to an event hub |
+//! | [`bindings`] | the keys the player chose, and the file they are kept in |
+//! | [`listen`] | which key was just pressed, for a controls menu |
+//! | [`input_natives`] | the `input::` script functions |
 //! | [`component`] | `PlayerInputComponent` |
 //! | [`session`] | the plugin's part in a game session and a possession |
 //!
@@ -21,12 +24,15 @@
 //! it as the Player Input class's system); everything else is testable without one.
 
 pub mod assets;
+pub mod bindings;
 pub mod component;
 pub mod driver;
 pub mod events;
 pub mod force;
 pub mod force_natives;
 pub mod gamepad;
+pub mod input_natives;
+pub mod listen;
 pub mod modify;
 pub mod raw;
 pub mod session;
@@ -117,27 +123,27 @@ pub fn pointer_action_value(
     Some([value[0], value[1]])
 }
 
-/// Rebind one action's key while the game runs: the action `action` (its
-/// event name, `Jump`) of the mapping attached to `owner` (the pawn's
-/// entity, 0 for a global mapping) is bound to `key` (a key id like
-/// `Keyboard.KeyJ`) from the next frame on, in every mapping of that owner
-/// that has the action. The entry's own modifiers and triggers went with the
-/// old key; the action's still shape it.
+/// Use the input session of `world`; `None` before its first frame.
+pub(crate) fn with_driver<R>(world: &World, use_it: impl FnOnce(&mut Driver) -> R) -> Option<R> {
+    let key = world as *const World as usize;
+    let mut sessions = SESSIONS.lock().unwrap_or_else(|p| p.into_inner());
+    sessions
+        .get_mut(&key)
+        .map(|session| use_it(&mut session.driver))
+}
+
+/// Bind the action `action` (its event name, `Jump`) to `key` (a key id like
+/// `Keyboard.KeyJ`) from the next frame on, where a mapping attached to `owner`
+/// (the pawn's entity, 0 for a global mapping) binds it. It takes the slot on
+/// the key's device and leaves the action's other keys alone; where several
+/// slots do different things (the four keys of a walk) this is an error, and
+/// [`Driver::bind`] names the slot.
 ///
-/// The change is the running session's, and nothing is written: a game that
-/// keeps bindings between runs saves them wherever it likes (the user's
-/// settings folder, not the install folder) and rebinds at start.
-/// [`action_keys`] reads the bindings back for a settings screen.
+/// The choice is the player's: it is kept for the next run.
 pub fn rebind_action(world: &World, owner: u64, action: &str, key: &str) -> Result<(), String> {
     let owner = (owner != 0).then_some(owner);
-    let world_key = world as *const World as usize;
-    let mut sessions = SESSIONS.lock().unwrap_or_else(|p| p.into_inner());
-    let session = sessions
-        .get_mut(&world_key)
-        .ok_or_else(|| "the input session is not running".to_string())?;
-    let changed = session.driver.rebind(owner, action, key)?;
-    tracing::debug!(%action, %key, changed, "Rebound an input action's key");
-    Ok(())
+    with_driver(world, |driver| driver.rebind(owner, action, key))
+        .unwrap_or_else(|| Err("the input session is not running".to_string()))
 }
 
 /// The keys the action `action` (its event name) is bound to in the mapping
@@ -215,6 +221,13 @@ pub(crate) fn run(ctx: &mut SystemContext<'_>) {
     }
     if let Some(root) = root {
         session.driver.use_project_root(root);
+    }
+    if let Some(folder) = ctx
+        .runtime
+        .scope()
+        .resource::<pulsar_world_registry::PlayerFolder>()
+    {
+        session.driver.keep_bindings_in(&folder.0);
     }
     let suppressed = ctx
         .runtime

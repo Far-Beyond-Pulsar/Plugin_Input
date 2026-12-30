@@ -41,10 +41,20 @@ publishes the actions in the `input` namespace:
   with `entity`, `value`, `x`, `y`, `z`, `elapsed`, `triggered_for`; on the
   object's channel when the mapping is on an object, otherwise global.
 * `input::ActionStarted` ... `ActionCanceled` for everything at once.
-* Commands: `input::AddMapping`, `RemoveMapping`, `SetMappingEnabled`.
+* Commands: `input::AddMapping`, `RemoveMapping`, `SetMappingEnabled`, `RebindAction`.
 * Every controller change is also published as the engine event `ControllerChanged`
   (`control`, `value`), in every input mode, so widgets can be moved through with a pad
   while gameplay input is not read.
+
+### The player's keys
+
+A controls menu changes one *slot* of an action: a key, named by its device and the
+direction it gives (`Keyboard.Up`, `Gamepad`; `Keyboard.2` for a second key that does the
+same). The functions are in the palette category Input: `input::binding_slots`, `bound_key`,
+`key_label`, `pressed_key` (what the player just pressed, in a menu too), `bind_key`,
+`reset_binding` and `reset_all_bindings`. A slot takes a key of the same width on the same
+device; the keyboard and the mouse count as one. A choice holds in every mapping that binds
+the action, and is kept in `player_keys.json` in the player's folder (`runtime::bindings`).
 
 Edits to a mapping or action on disk take effect in the running game.
 

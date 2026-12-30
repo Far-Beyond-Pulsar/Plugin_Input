@@ -20,6 +20,10 @@ impl Chain {
         self.mods.is_empty()
     }
 
+    pub fn modifiers(&self) -> &[Modifier] {
+        &self.mods
+    }
+
     /// `value` through the chain without touching its state, when the chain is
     /// linear (scale, negate, swizzle) so that the result of a sum of motions is
     /// the sum of their results; `None` for one that keeps state or bends the

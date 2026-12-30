@@ -30,6 +30,7 @@ use crate::keys::{catalog, Source};
 use crate::model::behavior::{magnitude, Modifier, Trigger, Value3, ValueType};
 use crate::model::{ActionAsset, AssetId, MappingAsset};
 
+use super::bindings::{slot_names, Bindings, Slot, SlotOf};
 use super::modify::Chain;
 use super::raw::RawInput;
 use super::trigger::{TriggerRt, TriggerState};
@@ -116,7 +117,9 @@ impl ActionLookup for HashMap<AssetId, (Arc<ActionAsset>, String)> {
 // ── Compiled form ───────────────────────────────────────────────────────────
 
 struct EntryRt {
+    /// The key read for it: the player's choice, else the mapping's own.
     key: usize,
+    slot: Slot,
     mods: Chain,
     triggers: Vec<TriggerRt>,
     /// Chorded actions (indices into the context's actions) that must fire
@@ -232,6 +235,11 @@ fn compile(
         let slot = actions[action].entries.len();
         actions[action].entries.push(EntryRt {
             key,
+            // Named below, once all the action's entries are known.
+            slot: Slot {
+                name: String::new(),
+                own: key,
+            },
             mods: Chain::new(
                 entry
                     .modifiers
@@ -244,6 +252,21 @@ fn compile(
             gates: Vec::new(),
         });
         entry_gates.push((action, slot, gates));
+    }
+
+    for action in &mut actions {
+        let entries: Vec<SlotOf<'_>> = action
+            .entries
+            .iter()
+            .map(|entry| SlotOf {
+                key: entry.key,
+                modifiers: entry.mods.modifiers(),
+            })
+            .collect();
+        let names = slot_names(action.value_type, action.mods.modifiers(), &entries);
+        for (entry, name) in action.entries.iter_mut().zip(names) {
+            entry.slot.name = name;
+        }
     }
 
     // Second pass: resolve chords against the actions this mapping has.
@@ -317,6 +340,46 @@ pub struct InputSystem {
     next_handle: u64,
     /// Events from removing a mapping, delivered with the next update.
     pending: Vec<ActionEvent>,
+    /// The keys the player chose over the mappings' own.
+    bindings: Bindings,
+}
+
+/// The slots of one action, in the order its mappings have them.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ActionSlots {
+    pub action: AssetId,
+    pub slots: Vec<Slot>,
+}
+
+/// The slots of the action named `action` in `mapping`, which need not be
+/// active.
+pub fn slots_in(
+    mapping: &MappingAsset,
+    lookup: &dyn ActionLookup,
+    action: &str,
+) -> Option<ActionSlots> {
+    let (compiled, _) = compile(mapping, lookup, ContextHandle(0), 0, None);
+    let action = compiled.actions.iter().find(|a| &*a.name == action)?;
+    Some(slots_of(action))
+}
+
+fn slots_of(action: &ActionRt) -> ActionSlots {
+    ActionSlots {
+        action: action.id.clone(),
+        slots: action.entries.iter().map(|e| e.slot.clone()).collect(),
+    }
+}
+
+/// Put the player's keys where `context` has slots for them, the mapping's own
+/// everywhere else.
+fn bind(context: &mut Active, bindings: &Bindings) {
+    for action in &mut context.actions {
+        for entry in &mut action.entries {
+            entry.key = bindings
+                .key(&action.id, &entry.slot.name)
+                .unwrap_or(entry.slot.own);
+        }
+    }
 }
 
 impl InputSystem {
@@ -337,7 +400,8 @@ impl InputSystem {
     ) -> (ContextHandle, Vec<String>) {
         self.next_handle += 1;
         let handle = ContextHandle(self.next_handle);
-        let (active, problems) = compile(mapping, lookup, handle, priority, owner);
+        let (mut active, problems) = compile(mapping, lookup, handle, priority, owner);
+        bind(&mut active, &self.bindings);
         self.contexts.push(active);
         // Stable: equal priorities keep the order they were added in.
         self.contexts.sort_by_key(|c| std::cmp::Reverse(c.priority));
@@ -410,40 +474,33 @@ impl InputSystem {
             .map(|a| (a.state, a.value))
     }
 
-    /// Bind `action` (its event name, `Jump`) to `key` (an index into
-    /// [`catalog()`](crate::keys::catalog)) in every active mapping owned by
-    /// `owner` (`None`: the global mappings): the action's entries are
-    /// replaced by one entry for `key`, so an entry's own modifiers, triggers
-    /// and chords went with the old key while the action's still shape it.
-    /// How many mappings changed; an error when none of them binds the
-    /// action. The change is this session's: a game that keeps bindings
-    /// between runs saves them itself and rebinds at start.
-    pub fn rebind(
-        &mut self,
-        owner: Option<u64>,
-        action: &str,
-        key: usize,
-    ) -> Result<usize, String> {
-        let mut changed = 0;
+    /// Read the keys the player chose from the next update on. The modifiers,
+    /// triggers and chords of an entry stay: only its key changes.
+    pub fn set_bindings(&mut self, bindings: &Bindings) {
+        self.bindings = bindings.clone();
         for context in &mut self.contexts {
-            if context.owner != owner {
-                continue;
-            }
-            let Some(rt) = context.actions.iter_mut().find(|a| &*a.name == action) else {
-                continue;
-            };
-            rt.entries = vec![EntryRt {
-                key,
-                mods: Chain::new(Vec::new()),
-                triggers: Vec::new(),
-                gates: Vec::new(),
-            }];
-            changed += 1;
+            bind(context, bindings);
         }
-        (changed > 0).then_some(changed).ok_or_else(|| match owner {
-            Some(owner) => format!("no mapping of owner {owner} binds `{action}`"),
-            None => format!("no global mapping binds `{action}`"),
-        })
+    }
+
+    /// The slots of the action named `action` in the active mappings: every one
+    /// that binds it, highest priority first, a slot two of them have once.
+    pub fn slots(&self, action: &str) -> Vec<ActionSlots> {
+        let mut found: Vec<ActionSlots> = Vec::new();
+        let named = self.contexts.iter().flat_map(|c| &c.actions);
+        for slots in named.filter(|a| &*a.name == action).map(slots_of) {
+            merge(&mut found, slots);
+        }
+        found
+    }
+
+    /// Whether an active mapping owned by `owner` (`None`: a global one) binds
+    /// the action named `action`.
+    pub fn binds(&self, owner: Option<u64>, action: &str) -> bool {
+        self.contexts
+            .iter()
+            .filter(|c| c.owner == owner)
+            .any(|c| c.actions.iter().any(|a| &*a.name == action))
     }
 
     /// The keys `action` (its event name) is bound to in the
@@ -582,6 +639,20 @@ impl InputSystem {
             }
         }
         events
+    }
+}
+
+/// Add `slots` to those `found` has of the same action.
+pub fn merge(found: &mut Vec<ActionSlots>, slots: ActionSlots) {
+    match found.iter_mut().find(|f| f.action == slots.action) {
+        Some(known) => {
+            for slot in slots.slots {
+                if !known.slots.iter().any(|s| s.name == slot.name) {
+                    known.slots.push(slot);
+                }
+            }
+        }
+        None => found.push(slots),
     }
 }
 
@@ -1256,76 +1327,77 @@ mod tests {
         }
     }
 
+    /// `key` in `slot` of `action`.
+    fn choose(rig: &mut Rig, action: &AssetId, slot: &str, key: &str) {
+        let mut bindings = crate::runtime::bindings::Keeper::default();
+        let index = crate::keys::catalog().index_of(key).unwrap();
+        bindings.set(action, slot, index, false);
+        rig.system.set_bindings(bindings.bindings());
+    }
+
     #[test]
-    fn a_rebound_action_fires_on_its_new_key_and_not_the_old() {
+    fn a_chosen_key_takes_one_slot_and_leaves_the_others() {
         let mut rig = Rig::new();
         let jump = rig.action("Jump", |_| {});
         rig.bind("Keyboard.Space", &jump);
+        rig.bind("Gamepad.FaceBottom", &jump);
         rig.start();
-        let index = crate::keys::catalog().index_of("Keyboard.KeyJ").unwrap();
-        assert_eq!(rig.system.rebind(None, "Jump", index), Ok(1));
+        choose(&mut rig, &jump.id, "Keyboard", "Keyboard.KeyJ");
         assert_eq!(
             rig.system.keys(None, "Jump"),
-            ["Keyboard.KeyJ"],
-            "the binding reads back as the new key"
+            ["Keyboard.KeyJ", "Gamepad.FaceBottom"]
         );
-
         rig.press(SPACE);
         assert!(rig.frame().is_empty(), "the old key does nothing");
         rig.release(SPACE);
         rig.press(code_of("Keyboard.KeyJ"));
         assert_eq!(rig.frame(), ["Jump.started", "Jump.triggered"]);
+
+        // A mapping put to use later has it too, and a reset undoes it in both.
+        rig.system.add(&rig.mapping, &rig.lookup, 0, Some(7));
+        assert_eq!(rig.system.keys(Some(7), "Jump")[0], "Keyboard.KeyJ");
+        rig.system.set_bindings(&Bindings::default());
+        for owner in [None, Some(7)] {
+            assert_eq!(rig.system.keys(owner, "Jump")[0], "Keyboard.Space");
+        }
     }
 
     #[test]
-    fn a_rebind_replaces_every_entry_of_the_action() {
+    fn a_chosen_key_moves_the_way_its_slot_does() {
         let mut rig = Rig::new();
-        let walk = rig.action("Walk", |_| {});
-        rig.bind("Keyboard.KeyW", &walk);
-        rig.bind("Keyboard.ArrowUp", &walk);
+        let walk = rig.action("Walk", |a| a.value_type = ValueType::Axis1D);
+        rig.bind("Keyboard.KeyD", &walk);
+        let back = rig.bind("Keyboard.KeyA", &walk);
+        rig.mapping.entry_mut(back).unwrap().modifiers = vec![Tolerant::Known(Modifier::Negate {
+            x: true,
+            y: false,
+            z: false,
+        })];
         rig.start();
         assert_eq!(
-            rig.system.keys(None, "Walk").len(),
-            2,
-            "both keys are bound before"
+            rig.system.slots("Walk")[0]
+                .slots
+                .iter()
+                .map(|s| s.name.as_str())
+                .collect::<Vec<_>>(),
+            ["Keyboard.Positive", "Keyboard.Negative"]
         );
-        let index = crate::keys::catalog().index_of("Keyboard.KeyD").unwrap();
-        rig.system.rebind(None, "Walk", index).unwrap();
-        assert_eq!(rig.system.keys(None, "Walk"), ["Keyboard.KeyD"]);
-        rig.press(code_of("Keyboard.KeyW"));
-        assert!(rig.frame().is_empty(), "a replaced key does nothing");
+        choose(&mut rig, &walk.id, "Keyboard.Negative", "Keyboard.KeyJ");
+        rig.press(code_of("Keyboard.KeyJ"));
+        rig.frame();
+        let (_, value) = rig.system.value_of(&walk.id).unwrap();
+        assert_eq!(value[0], -1.0);
     }
 
     #[test]
-    fn a_rebind_reaches_the_owner_it_names_and_no_other() {
-        let mut rig = Rig::new();
-        let jump = rig.action("Jump", |_| {});
-        rig.bind("Keyboard.Space", &jump);
-        rig.system.add(&rig.mapping, &rig.lookup, 0, Some(7));
-        rig.system.add(&rig.mapping, &rig.lookup, 0, Some(8));
-        let index = crate::keys::catalog().index_of("Keyboard.KeyJ").unwrap();
-        assert_eq!(rig.system.rebind(Some(7), "Jump", index), Ok(1));
-        assert_eq!(rig.system.keys(Some(7), "Jump"), ["Keyboard.KeyJ"]);
-        assert_eq!(
-            rig.system.keys(Some(8), "Jump"),
-            ["Keyboard.Space"],
-            "the other owner keeps its binding"
-        );
-        // An owner with no mapping, and an action no mapping binds, are errors.
-        assert!(rig.system.rebind(Some(9), "Jump", index).is_err());
-        assert!(rig.system.rebind(Some(7), "Dash", index).is_err());
-    }
-
-    #[test]
-    fn a_rebound_action_keeps_the_state_it_had() {
+    fn a_rebound_action_ends_what_the_old_key_did() {
         let mut rig = Rig::new();
         let jump = rig.action("Jump", |_| {});
         rig.bind("Keyboard.Space", &jump);
         rig.start();
         rig.press(SPACE);
         assert_eq!(rig.frame(), ["Jump.started", "Jump.triggered"]);
-        let index = crate::keys::catalog().index_of("Keyboard.KeyJ").unwrap();
-        rig.system.rebind(None, "Jump", index).unwrap();
+        choose(&mut rig, &jump.id, "Keyboard", "Keyboard.KeyJ");
         // The new key is not held: the firing ends, it does not restart.
         assert_eq!(rig.frame(), ["Jump.completed"]);
         rig.press(code_of("Keyboard.KeyJ"));

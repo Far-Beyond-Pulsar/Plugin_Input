@@ -262,6 +262,12 @@ impl Driver {
             .map(HubBinding::drain)
             .unwrap_or_default();
         let pads = self.pads.as_ref().map(Gamepads::take);
+        // Told in every input mode: moving through a menu is not gameplay.
+        if let (Some(pads), Some(binding)) = (&pads, &self.binding) {
+            for (control, value) in pads {
+                binding.publish_control(*control, *value);
+            }
+        }
         let wheel = self.wheels.as_ref().and_then(Wheels::take);
         let only_passthrough = self.suppressed && !self.passthrough.is_empty();
         if self.suppressed && !only_passthrough {

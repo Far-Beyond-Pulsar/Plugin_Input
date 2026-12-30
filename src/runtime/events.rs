@@ -65,7 +65,7 @@ use pulsar_events::gamma::{
 use pulsar_events::{EventCategory, EventHub};
 
 use super::system::{ActionEvent, Phase};
-use crate::keys::Pad;
+use crate::keys::{id_for_pad, Pad};
 use crate::library::Library;
 
 /// The Gamma namespace of every event in this module.
@@ -410,6 +410,29 @@ impl HubBinding {
         }
     }
 
+    /// Queue `ControllerChanged`: a control the pad library read, for what
+    /// listens beside the actions (menu navigation).
+    pub fn publish_control(&self, control: Pad, value: f32) {
+        // Both sticks' axes are named after their stick by `id_for_pad`; the
+        // event names the axis itself.
+        let id = match control {
+            Pad::LeftStickX => Some("Gamepad.LeftStickX".to_string()),
+            Pad::LeftStickY => Some("Gamepad.LeftStickY".to_string()),
+            Pad::RightStickX => Some("Gamepad.RightStickX".to_string()),
+            Pad::RightStickY => Some("Gamepad.RightStickY".to_string()),
+            other => id_for_pad(other),
+        };
+        if let Some(control) = id {
+            self.hub.publish(
+                Channel::Global,
+                pulsar_events::builtin::ControllerChanged {
+                    control,
+                    value: f64::from(value),
+                },
+            );
+        }
+    }
+
     /// Queue `event` for delivery: the action's own event, then the
     /// everything-at-once one. Events nobody listens for are skipped.
     pub fn publish(&self, event: &ActionEvent) {
@@ -589,6 +612,31 @@ mod tests {
             ]
         );
         assert!(binding.drain().raw.is_empty(), "drained");
+    }
+
+    #[test]
+    fn a_control_the_pad_library_read_is_told_by_its_key_id() {
+        use pulsar_events::gamma::{Event, SubscribeOptions};
+        let hub = EventHub::new();
+        let binding = HubBinding::attach(&hub);
+        let heard: Arc<Mutex<Vec<String>>> = Arc::default();
+        let into = heard.clone();
+        let _subscription = hub.bus().subscribe_dyn(
+            pulsar_events::builtin::ControllerChanged::stable_type_id(),
+            SubscribeOptions::default(),
+            Box::new(move |event: &DynEvent| into.lock().unwrap().push(text(event, 0))),
+        );
+        binding.publish_control(Pad::FaceBottom, 1.0);
+        binding.publish_control(Pad::LeftStickY, -1.0);
+        hub.flush(FlushPoint::AfterInput);
+        assert_eq!(
+            *heard.lock().unwrap(),
+            ["Gamepad.FaceBottom", "Gamepad.LeftStickY"]
+        );
+        assert!(
+            binding.drain().raw.is_empty(),
+            "it does not come back as a host's controller"
+        );
     }
 
     #[test]

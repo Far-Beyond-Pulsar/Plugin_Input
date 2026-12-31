@@ -199,7 +199,9 @@ pub(crate) fn run(ctx: &mut SystemContext<'_>) {
         .cloned();
     let mut sessions = SESSIONS.lock().unwrap_or_else(|p| p.into_inner());
     let now = Instant::now();
-    sessions.retain(|&other, session| other == key || now - session.last_tick < IDLE_SESSION);
+    let idle: Vec<_> = sessions
+        .extract_if(|&other, session| other != key && now - session.last_tick >= IDLE_SESSION)
+        .collect();
     let session = sessions.entry(key).or_insert_with(|| {
         profiling::profile_scope!("Input::open_session");
         let mut driver = Driver::new(None, cfg!(feature = "gamepad"));
@@ -248,6 +250,9 @@ pub(crate) fn run(ctx: &mut SystemContext<'_>) {
         presentation::get(ctx.world).is_some_and(|presentation| presentation.game_paused()),
     );
     session.driver.frame(events, delta_seconds, &wanted);
+    // Stopping a controller thread waits for it: not under the lock.
+    drop(sessions);
+    drop(idle);
 }
 
 #[cfg(test)]

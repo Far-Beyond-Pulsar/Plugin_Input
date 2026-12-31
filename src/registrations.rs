@@ -134,7 +134,7 @@ mod editor {
 
         // The `.inputmap` the player controller brings to its pawn when it
         // possesses it (`runtime::session::possess` reads it from the level).
-        p.add(ui_level_editor::extend::WorldSettingField {
+        p.add(plugin_editor_api::world_settings::WorldSettingField {
             origin: p.origin(),
             id: "input.player_mapping",
             section: "Input",
@@ -142,7 +142,7 @@ mod editor {
             label: || rust_i18n::t!("Input.World.PlayerMapping").into_owned(),
             order: 0,
             key: crate::runtime::session::PLAYER_INPUT_MAPPING_KEY,
-            kind: ui_level_editor::extend::WorldSettingKind::AssetPath {
+            kind: plugin_editor_api::world_settings::WorldSettingKind::AssetPath {
                 extensions: &["inputmap"],
                 help: || rust_i18n::t!("Input.World.PlayerMappingHelp").into_owned(),
             },

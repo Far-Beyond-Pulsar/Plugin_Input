@@ -100,8 +100,12 @@ pub struct Driver {
     reported: std::collections::HashSet<String>,
     /// The game is in a menu: the devices read nothing.
     suppressed: bool,
+    /// A text field of the game is typed into: the keyboard reads nothing.
+    keyboard_taken: bool,
     /// Actions still read while suppressed (a cutscene's skip).
     passthrough: Vec<String>,
+    /// The game paused itself: only actions that work while paused are read.
+    paused: bool,
     /// The keys the player chose.
     keeper: Keeper,
     /// While a controls menu asks which key is pressed.
@@ -129,7 +133,9 @@ impl Driver {
             watch: None,
             reported: Default::default(),
             suppressed: false,
+            keyboard_taken: false,
             passthrough: Vec::new(),
+            paused: false,
             keeper: Keeper::default(),
             listener: None,
         }
@@ -183,6 +189,19 @@ impl Driver {
     /// the menu counts again once it is pressed again.
     pub fn set_suppressed(&mut self, suppressed: bool) {
         self.suppressed = suppressed;
+    }
+
+    /// While a text field of the game has the focus, what the player types is
+    /// the field's: keyboard keys read released (held actions complete). The
+    /// mouse, controllers and wheels are read as before.
+    pub fn set_keyboard_taken(&mut self, taken: bool) {
+        self.keyboard_taken = taken;
+    }
+
+    /// The game is paused: actions are silent but for those that work while
+    /// paused, and no force is felt.
+    pub fn set_paused(&mut self, paused: bool) {
+        self.paused = paused;
     }
 
     /// While [suppressed](Self::set_suppressed), still read the keys of these
@@ -349,7 +368,7 @@ impl Driver {
     pub fn frame(&mut self, hub: &EventHub, dt: f32, wanted: &[Wanted]) {
         // The force feedback watchdog: no ticks, or a menu, no force.
         if self.forces.is_some() {
-            if self.suppressed {
+            if self.suppressed || self.paused {
                 force::suspend();
             } else {
                 force::beat();
@@ -403,6 +422,9 @@ impl Driver {
             }
             self.apply_wheel(wheel);
         }
+        if self.keyboard_taken {
+            self.raw.release_keyboard();
+        }
 
         {
             profiling::profile_scope!("Input::sync_wanted");
@@ -419,7 +441,7 @@ impl Driver {
         if only_passthrough {
             self.raw.retain(&self.system.keys_behind(&self.passthrough));
         }
-        let events = self.system.update(&self.raw, dt, false);
+        let events = self.system.update(&self.raw, dt, self.paused);
         self.raw.end_frame();
         if let Some(binding) = &self.binding {
             for event in &events {
@@ -780,6 +802,7 @@ fn feed(raw: &mut RawInput, inbox: &Inbox, gamepad: bool) {
             Raw::Wheel { x, y } => raw.wheel(x, y),
             Raw::Pad { control, value } if gamepad => raw.pad(control, value),
             Raw::Pad { .. } => {}
+            Raw::Touch { ref key, x, y } => raw.touch(key, x, y),
         }
     }
 }
@@ -890,6 +913,22 @@ mod tests {
     }
 
     #[test]
+    fn a_paused_game_fires_no_action_that_does_not_work_while_paused() {
+        let project = Project::new("paused");
+        let hub = EventHub::new();
+        let mut driver = Driver::new(Some(project.root.clone()), false);
+        frame(&mut driver, &hub, &wanted(7));
+        let triggered = listen(&hub, "input::Jump.triggered", Channel::Entity(7));
+        driver.set_paused(true);
+        hub.publish(
+            Channel::Global,
+            pulsar_events::builtin::KeyDown { key: SPACE },
+        );
+        frame(&mut driver, &hub, &wanted(7));
+        assert!(triggered.lock().unwrap().is_empty());
+    }
+
+    #[test]
     fn a_menu_releases_held_actions_and_reads_no_device() {
         let project = Project::new("menu");
         let hub = EventHub::new();
@@ -928,6 +967,44 @@ mod tests {
             "the game reads it again"
         );
         assert_eq!(driver.active_mappings(), 1);
+    }
+
+    #[test]
+    fn typing_in_a_text_field_drives_no_keyboard_action() {
+        let project = Project::new("typing");
+        let hub = EventHub::new();
+        let mut driver = Driver::new(Some(project.root.clone()), false);
+        frame(&mut driver, &hub, &wanted(7));
+        let triggered = listen(&hub, "input::Jump.triggered", Channel::Entity(7));
+        let completed = listen(&hub, "input::Jump.completed", Channel::Entity(7));
+        let press = || {
+            hub.publish(
+                Channel::Global,
+                pulsar_events::builtin::KeyDown { key: SPACE },
+            )
+        };
+        press();
+        frame(&mut driver, &hub, &wanted(7));
+        driver.set_keyboard_taken(true);
+        frame(&mut driver, &hub, &wanted(7));
+        assert_eq!(
+            completed.lock().unwrap().len(),
+            1,
+            "the held jump completes"
+        );
+        press();
+        frame(&mut driver, &hub, &wanted(7));
+        assert_eq!(triggered.lock().unwrap().len(), 1, "the space is typed");
+        driver.set_keyboard_taken(false);
+        frame(&mut driver, &hub, &wanted(7));
+        assert_eq!(
+            triggered.lock().unwrap().len(),
+            1,
+            "a key counts again once pressed again"
+        );
+        press();
+        frame(&mut driver, &hub, &wanted(7));
+        assert_eq!(triggered.lock().unwrap().len(), 2);
     }
 
     #[test]

@@ -71,13 +71,24 @@ fn own_player_input(world: &World, pawn: Entity) -> Vec<Entity> {
         .collect()
 }
 
+/// Whether the pawn's own class already steers it: an enabled
+/// `PlayerInputComponent` that names a mapping.
+fn brings_own_mapping(world: &World, pawn: Entity) -> bool {
+    own_player_input(world, pawn).into_iter().any(|instance| {
+        attachments::is_enabled(world, instance)
+            && world
+                .get::<PlayerInputComponent>(instance)
+                .is_some_and(|c| c.enabled && !c.mapping.trim().is_empty())
+    })
+}
+
 /// Put the level's input mapping (or the project's default) to work on the
 /// possessed `pawn`. A pawn that already carries its own `PlayerInputComponent`
 /// keeps it (its mapping is filled in only when empty), so the mapping is
 /// evaluated once and every action is published once per input. Otherwise a
 /// `PlayerInputComponent` is attached. `None` when neither the level nor the
-/// project names a mapping: not a failure, a level may possess a pawn nothing
-/// steers.
+/// project names a mapping: not a failure, a pawn may bring its own, and a
+/// level may possess a pawn nothing steers.
 pub fn possess(
     world: &mut World,
     pawn: Entity,
@@ -91,10 +102,13 @@ pub fn possess(
 
     let project = InputSettings::from_config(engine_state::settings::global_config());
     let Some(mapping) = mapping_or_default(player_input_mapping(context), &project) else {
-        tracing::warn!(
-            "No Player Input Mapping is set for this level or as the project's default: the \
-             player character receives no input (World Settings, Input; Project Settings, Input)"
-        );
+        if !brings_own_mapping(world, pawn) {
+            tracing::warn!(
+                "No Player Input Mapping is set for this level, as the project's default or on \
+                 the player character: it receives no input (World Settings, Input; Project \
+                 Settings, Input)"
+            );
+        }
         return Ok(None);
     };
     let existing = own_player_input(world, pawn);
@@ -254,6 +268,34 @@ mod possession_tests {
             .get::<PlayerInputComponent>(components[0])
             .expect("the component is live");
         assert_eq!(component.mapping.trim(), "input/Level.inputmap");
+    }
+
+    #[test]
+    fn only_an_enabled_component_with_a_mapping_counts_as_the_pawns_own() {
+        for (mapping, enabled, counts) in [
+            ("input/Own.inputmap", true, true),
+            ("", true, false),
+            ("input/Own.inputmap", false, false),
+        ] {
+            let mut world = World::new();
+            let pawn = world.spawn();
+            attach_component(
+                &mut world,
+                pawn,
+                NewInstance::new(PLAYER_INPUT_CLASS_NAME),
+                ComponentPayload::Json(serde_json::json!({
+                    "enabled": enabled,
+                    "mapping": mapping,
+                    "priority": 0,
+                })),
+            )
+            .expect("the Player Input class is registered");
+            assert_eq!(
+                brings_own_mapping(&world, pawn),
+                counts,
+                "{mapping:?}, enabled {enabled}"
+            );
+        }
     }
 
     /// The regression for #2395: a pawn whose class already names the level's

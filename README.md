@@ -45,6 +45,8 @@ publishes the actions in the `input` namespace:
 * Every controller change is also published as the engine event `ControllerChanged`
   (`control`, `value`), in every input mode, so widgets can be moved through with a pad
   while gameplay input is not read.
+* While a game's text field has the focus (`GameplayKeyboardTaken`), keyboard keys read
+  released, so typing fires no action. The mouse, controllers and wheels work as before.
 
 ### The player's keys
 

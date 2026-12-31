@@ -525,14 +525,14 @@ pub fn stamp_file(path: &Path) -> Result<AssetId, String> {
     if is_action {
         let (mut asset, _) = ActionAsset::parse(&text)?;
         if asset.stamp() {
-            engine_fs::virtual_fs::write_file(path, asset.to_text().as_bytes())
+            engine_fs::virtual_fs::save_file(path, asset.to_text().as_bytes())
                 .map_err(|e| e.to_string())?;
         }
         Ok(asset.id)
     } else {
         let (mut asset, _) = MappingAsset::parse(&text)?;
         if asset.stamp() {
-            engine_fs::virtual_fs::write_file(path, asset.to_text().as_bytes())
+            engine_fs::virtual_fs::save_file(path, asset.to_text().as_bytes())
                 .map_err(|e| e.to_string())?;
         }
         Ok(asset.id)

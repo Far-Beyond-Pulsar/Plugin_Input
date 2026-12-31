@@ -50,6 +50,7 @@ use std::time::{Duration, Instant};
 use pulsar_class::replication;
 use pulsar_scenedb::World;
 use pulsar_settings::project::Watch;
+use pulsar_world_registry::pulsar_scene_model::presentation;
 use pulsar_world_registry::pulsar_scene_model::ComponentOwner;
 use pulsar_world_registry::SystemContext;
 
@@ -234,9 +235,18 @@ pub(crate) fn run(ctx: &mut SystemContext<'_>) {
         .scope()
         .resource::<pulsar_world_registry::GameplayInputSuppressed>();
     session.driver.set_suppressed(suppressed.is_some());
+    session.driver.set_keyboard_taken(
+        ctx.runtime
+            .scope()
+            .resource::<pulsar_world_registry::GameplayKeyboardTaken>()
+            .is_some(),
+    );
     session
         .driver
         .set_passthrough(suppressed.map_or(&[][..], |s| &s.passthrough[..]));
+    session.driver.set_paused(
+        presentation::get(ctx.world).is_some_and(|presentation| presentation.game_paused()),
+    );
     session.driver.frame(events, delta_seconds, &wanted);
 }
 

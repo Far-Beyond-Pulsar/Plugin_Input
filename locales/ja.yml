@@ -220,6 +220,7 @@ Input.Name.Undo.RenameCategory: カテゴリ名を変更
 Input.Name.Undo.RemoveCategory: カテゴリを削除
 Input.Name.Undo.MoveCategory: カテゴリを移動
 Input.Name.Undo.StartOver: 最初からやり直す
+Input.Name.Undo.ReplaceContents: 内容を置き換え
 Input.Name.ValueType.DigitalOnOff: デジタル (オン / オフ)
 Input.Name.ValueType.Axis1DNumber: 1D 軸 (数値)
 Input.Name.ValueType.Axis2DXY: 2D 軸 (X, Y)

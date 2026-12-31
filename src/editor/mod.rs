@@ -6,6 +6,7 @@
 //! the list editor for triggers and modifiers, and the project's library.
 
 pub mod action;
+pub(crate) mod assistant;
 pub mod behavior_ui;
 pub mod chooser;
 pub mod common;

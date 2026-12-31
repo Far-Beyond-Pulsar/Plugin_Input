@@ -220,6 +220,7 @@ Input.Name.Undo.RenameCategory: Renomear categoria
 Input.Name.Undo.RemoveCategory: Remover categoria
 Input.Name.Undo.MoveCategory: Mover categoria
 Input.Name.Undo.StartOver: Recomeçar
+Input.Name.Undo.ReplaceContents: Substituir o conteúdo
 Input.Name.ValueType.DigitalOnOff: Digital (ligado / desligado)
 Input.Name.ValueType.Axis1DNumber: Eixo 1D (número)
 Input.Name.ValueType.Axis2DXY: Eixo 2D (X, Y)

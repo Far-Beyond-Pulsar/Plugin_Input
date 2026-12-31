@@ -5,11 +5,12 @@
 //! or an action (a component, a script) should do the same, so renaming or
 //! moving a file breaks nothing.
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
 /// A stable id: a lower-case hyphenated UUID, or empty for an asset that has
-/// not been given one yet.
-#[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+/// not been given one yet. Ids are compared as they are spelled, so one that a
+/// file spells another way is read as the lower-case one.
+#[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 #[serde(transparent)]
 pub struct AssetId(String);
 
@@ -42,6 +43,14 @@ impl AssetId {
     /// The first group, enough to tell ids apart on screen.
     pub fn short(&self) -> &str {
         self.0.split('-').next().unwrap_or(&self.0)
+    }
+}
+
+impl<'de> Deserialize<'de> for AssetId {
+    /// What is no UUID is kept as it is, for the checks to tell of.
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let text = String::deserialize(deserializer)?;
+        Ok(Self::parse(&text).unwrap_or(Self(text)))
     }
 }
 
@@ -84,6 +93,12 @@ mod tests {
         assert_eq!(AssetId::parse(&upper), Some(id.clone()));
         assert_eq!(AssetId::parse(&format!("{{{id}}}")), Some(id));
         assert_eq!(AssetId::parse("not an id"), None);
+        for spelling in [upper.clone(), format!("{{{upper}}}")] {
+            let read: AssetId = serde_json::from_value(spelling.into()).unwrap();
+            assert_eq!(read, AssetId::parse(&upper).unwrap());
+        }
+        let kept: AssetId = serde_json::from_value("Not an id".into()).unwrap();
+        assert_eq!(kept.as_str(), "Not an id");
         assert!(!AssetId::unassigned().is_assigned());
     }
 

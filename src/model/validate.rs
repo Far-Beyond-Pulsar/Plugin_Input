@@ -192,7 +192,8 @@ impl MappingAsset {
                 continue;
             };
 
-            if reference.hint != info.path {
+            // Without a hint, nothing says where it was.
+            if !reference.hint.is_empty() && reference.hint != info.path {
                 issues.push(at(Issue::new(
                     Severity::Info,
                     &subject,

@@ -54,6 +54,7 @@ const NAMES: &[(&str, &str)] = &[
     ("Remove category", "Input.Name.Undo.RemoveCategory"),
     ("Move category", "Input.Name.Undo.MoveCategory"),
     ("Start over", "Input.Name.Undo.StartOver"),
+    ("Replace contents", "Input.Name.Undo.ReplaceContents"),
     ("Digital (on / off)", "Input.Name.ValueType.DigitalOnOff"),
     ("Axis 1D (number)", "Input.Name.ValueType.Axis1DNumber"),
     ("Axis 2D (X, Y)", "Input.Name.ValueType.Axis2DXY"),

@@ -117,6 +117,18 @@ pub struct EntryPos {
     pub index: usize,
 }
 
+fn largest(ids: &HashSet<u32>) -> u32 {
+    ids.iter().copied().max().unwrap_or(0)
+}
+
+/// An id that is not `taken`: the one after `last`, or the lowest free one when
+/// there is none after it. 0 stands for no id.
+fn free_id(taken: &HashSet<u32>, last: u32) -> u32 {
+    let next = last.checked_add(1).filter(|id| !taken.contains(id));
+    next.or_else(|| (1..).find(|id| !taken.contains(id)))
+        .unwrap_or(0)
+}
+
 impl MappingAsset {
     pub fn new() -> Self {
         Self::default()
@@ -175,11 +187,13 @@ impl MappingAsset {
     }
 
     fn next_entry_id(&self) -> u32 {
-        self.entries().map(|(_, e)| e.id).max().unwrap_or(0) + 1
+        let taken: HashSet<u32> = self.entries().map(|(_, e)| e.id).collect();
+        free_id(&taken, largest(&taken))
     }
 
     fn next_category_id(&self) -> u32 {
-        self.categories.iter().map(|c| c.id).max().unwrap_or(0) + 1
+        let taken: HashSet<u32> = self.categories.iter().map(|c| c.id).collect();
+        free_id(&taken, largest(&taken))
     }
 
     /// `base`, or `base 2`, `base 3`... whichever no category has yet.
@@ -432,22 +446,26 @@ impl Asset for MappingAsset {
         // may repeat or omit them.
         let mut repaired = false;
         let mut seen_categories = HashSet::new();
-        let mut next_category = mapping.categories.iter().map(|c| c.id).max().unwrap_or(0) + 1;
+        let mut taken: HashSet<u32> = mapping.categories.iter().map(|c| c.id).collect();
+        let mut last = largest(&taken);
         for c in &mut mapping.categories {
             if c.id == 0 || !seen_categories.insert(c.id) {
-                c.id = next_category;
-                next_category += 1;
+                last = free_id(&taken, last);
+                c.id = last;
+                taken.insert(c.id);
                 seen_categories.insert(c.id);
                 repaired = true;
             }
         }
         let mut seen = HashSet::new();
-        let mut next = mapping.entries().map(|(_, e)| e.id).max().unwrap_or(0) + 1;
+        let mut taken: HashSet<u32> = mapping.entries().map(|(_, e)| e.id).collect();
+        let mut last = largest(&taken);
         for c in &mut mapping.categories {
             for e in &mut c.entries {
                 if e.id == 0 || !seen.insert(e.id) {
-                    e.id = next;
-                    next += 1;
+                    last = free_id(&taken, last);
+                    e.id = last;
+                    taken.insert(e.id);
                     seen.insert(e.id);
                     repaired = true;
                 }
@@ -493,6 +511,23 @@ mod tests {
 
     fn jump() -> ActionRef {
         ActionRef::new(AssetId::new(), "input/Jump.inputaction")
+    }
+
+    #[test]
+    fn the_largest_id_leaves_room_for_more() {
+        let entries = [u32::MAX, u32::MAX, 0, 1].map(|id| serde_json::json!({ "id": id }));
+        let text = serde_json::json!({ "categories": [
+            { "id": u32::MAX, "name": "A", "entries": entries },
+            { "id": u32::MAX, "name": "B" },
+        ] });
+        let (mut m, _) = MappingAsset::parse(&text.to_string()).unwrap();
+        m.add_category("C");
+        let category = m.categories[0].id;
+        m.add_entry(category, "", None).unwrap();
+        let entries: Vec<u32> = m.entries().map(|(_, e)| e.id).collect();
+        assert_eq!(entries, [u32::MAX, 2, 3, 1, 4]);
+        let categories: Vec<u32> = m.categories.iter().map(|c| c.id).collect();
+        assert_eq!(categories, [u32::MAX, 1, 2]);
     }
 
     #[test]

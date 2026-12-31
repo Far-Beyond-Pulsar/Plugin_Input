@@ -17,7 +17,9 @@ use std::time::{Duration, Instant};
 
 use gpui::*;
 use plugin_editor_api::undo::lock;
-use plugin_editor_api::{DocumentId, SharedHistory, UndoEntry, UndoService};
+use plugin_editor_api::{
+    track_asset, DocumentId, EditsAsset, OpenAssetState, SharedHistory, UndoEntry, UndoService,
+};
 use ui::collab::{share_model, Change, ModelShare, SharedModel};
 use ui::confirm::{ConfirmHost, Confirmation};
 use ui::input::InputState;
@@ -29,7 +31,8 @@ use crate::model::Asset;
 #[derive(Clone, Default)]
 pub struct Link {
     share: Option<Rc<ModelShare>>,
-    /// Changes whenever others' edits were taken into the document.
+    /// Changes whenever others' edits were taken into the document, and with undo
+    /// and redo.
     pub revision: u64,
 }
 
@@ -157,7 +160,8 @@ pub struct Document<A: Asset> {
     /// The file has not been read yet, so the document does not hold it.
     unread: bool,
     share: Option<Rc<ModelShare>>,
-    /// Counts the times others' edits replaced the asset.
+    /// Counts the times the asset changed by something else than an edit made
+    /// here: others' edits, undo and redo, and a read of the file.
     remote_revision: u64,
     /// Others' edits are not in the undo history, but are not saved either.
     remote_dirty: bool,
@@ -202,6 +206,42 @@ impl<A: Asset> SharedModel for Document<A> {
     }
 }
 
+/// How the asset tools read and replace an open file.
+impl<A: Asset> EditsAsset for Document<A> {
+    fn asset_path(&self) -> Option<&Path> {
+        self.path()
+    }
+
+    fn asset_state(&self, _cx: &App) -> OpenAssetState {
+        if self.is_loading() {
+            return OpenAssetState::Reading;
+        }
+        if let Some(why) = self.unreadable() {
+            return OpenAssetState::Unreadable(why.to_owned());
+        }
+        OpenAssetState::Ready {
+            text: self.asset.to_text(),
+            saved: !self.is_dirty(),
+            save_failed: match self.status() {
+                Some(Status::SaveFailed(why)) => Some(why.clone()),
+                _ => None,
+            },
+        }
+    }
+
+    fn replace_asset(&mut self, text: &str, cx: &mut Context<Self>) -> Result<(), String> {
+        if !self.can_save() {
+            return Err("its editor cannot save it".to_owned());
+        }
+        let (asset, _notes) = A::parse(text)?;
+        self.edit("Replace contents", None, cx, |held| *held = asset);
+        // Text boxes show it, as they do others' edits.
+        self.remote_revision += 1;
+        self.save(cx);
+        Ok(())
+    }
+}
+
 impl<A: Asset> Document<A> {
     /// Take part in shared editing of this file.
     pub fn share(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -222,6 +262,7 @@ impl<A: Asset> Document<A> {
     /// The file is read off the UI thread: until then the document is loading
     /// ([`Self::is_loading`]).
     pub fn open(path: Option<PathBuf>, cx: &mut Context<Self>) -> Self {
+        track_asset(cx);
         let mut doc = Self {
             path,
             asset: A::new_default(),
@@ -394,6 +435,9 @@ impl<A: Asset> Document<A> {
             .is_some();
         if done {
             self.status = None;
+            // The text box that has the focus shows it too, or the next key
+            // would write its old text back.
+            self.remote_revision += 1;
             cx.notify();
         }
     }
@@ -412,6 +456,9 @@ impl<A: Asset> Document<A> {
             .is_some();
         if done {
             self.status = None;
+            // The text box that has the focus shows it too, or the next key
+            // would write its old text back.
+            self.remote_revision += 1;
             cx.notify();
         }
     }

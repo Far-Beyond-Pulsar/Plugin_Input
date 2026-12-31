@@ -5,11 +5,17 @@
 
 use std::path::{Path, PathBuf};
 
-use gpui::{TestAppContext, VisualTestContext};
+use gpui::{
+    AppContext as _, Context, Entity, Focusable as _, IntoElement, Render, TestAppContext,
+    VisualTestContext, Window,
+};
 use ui::dock::Panel;
+use ui::input::{InputState, Position, TextInput};
 
 use crate::editor::action::ActionEditor;
 use crate::editor::chooser::{ChoiceItem, Chooser};
+use crate::editor::common::document::Document;
+use crate::editor::fields::Fields;
 use crate::editor::mapping::MappingEditor;
 use crate::model::behavior::{Modifier, Tolerant, Trigger, ValueType};
 use crate::model::presets::presets_for;
@@ -116,6 +122,142 @@ fn the_action_editor_renders_and_edits_are_undoable(cx: &mut TestAppContext) {
         !ctx.doc.read_with(cx, |d, _| d.is_dirty()),
         "undoing back to the saved state is clean"
     );
+}
+
+/// One text box over the description of an action, as the panels have them.
+struct DescriptionBox {
+    doc: Entity<Document<ActionAsset>>,
+    fields: Fields<Self>,
+    input: Option<Entity<InputState>>,
+}
+
+impl Render for DescriptionBox {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.fields.follow(self.doc.read(cx).link(), "");
+        let now = self.doc.read(cx).asset().description.clone();
+        let input = self.fields.text(
+            "description".into(),
+            true,
+            "",
+            &now,
+            |this, cx| Some(this.doc.read(cx).asset().description.clone()),
+            |this, text, cx| {
+                this.doc.update(cx, |d, cx| {
+                    d.edit("Change description", None, cx, |a| a.description = text)
+                })
+            },
+            window,
+            cx,
+        );
+        self.input = Some(input.clone());
+        TextInput::new(&input)
+    }
+}
+
+#[gpui::test]
+fn a_focused_box_shows_undo_and_the_next_key_does_not_bring_the_old_text_back(
+    cx: &mut TestAppContext,
+) {
+    cx.update(ui::init);
+    let doc = cx.new(|cx| Document::<ActionAsset>::open(None, cx));
+    let set = |d: &mut Document<ActionAsset>, cx: &mut Context<Document<ActionAsset>>| {
+        d.edit("Change description", None, cx, |a| {
+            a.description = "Jump\nonce".into()
+        })
+    };
+    doc.update(cx, set);
+    let mut made = None;
+    let (_root, cx) = cx.add_window_view(|window, cx| {
+        let view = cx.new(|cx| {
+            cx.observe(&doc, |_, _, cx| cx.notify()).detach();
+            DescriptionBox {
+                doc: doc.clone(),
+                fields: Fields::default(),
+                input: None,
+            }
+        });
+        made = Some(view.clone());
+        ui::Root::new(view.into(), window, cx)
+    });
+    draw(cx);
+    let input = made.unwrap().read_with(cx, |view, _| view.input.clone());
+    let input = input.unwrap();
+    let key = |cx: &mut VisualTestContext, key: &'static str| {
+        cx.update(|window, cx| input.update(cx, |i, cx| i.insert(key, window, cx)));
+        draw(cx);
+    };
+    let told = |cx: &mut VisualTestContext| {
+        let shown = input.read_with(cx, |i, _| i.value().to_string());
+        let held = doc.read_with(cx, |d, _| d.asset().description.clone());
+        assert_eq!(shown, held);
+        shown
+    };
+
+    cx.update(|window, cx| {
+        input.update(cx, |i, cx| {
+            i.set_cursor_position(Position::new(1, 2), window, cx)
+        })
+    });
+    draw(cx);
+    key(cx, "X");
+    assert_eq!(told(cx), "Jump\nonXce");
+
+    // As the toolbar's button does, which leaves the focus where it is.
+    doc.update(cx, |d, cx| d.undo(cx));
+    draw(cx);
+    assert_eq!(told(cx), "Jump\nonce");
+    let (is_focused, cursor) = cx.update(|window, cx| {
+        let input = input.read(cx);
+        let is_focused = input.focus_handle(cx).is_focused(window);
+        (is_focused, input.cursor_position())
+    });
+    assert!(is_focused);
+    assert_eq!(cursor, Position::new(1, 3), "it stays where it was");
+
+    doc.update(cx, |d, cx| d.redo(cx));
+    draw(cx);
+    assert_eq!(told(cx), "Jump\nonXce");
+    doc.update(cx, |d, cx| d.undo(cx));
+    draw(cx);
+    key(cx, "Y");
+    assert_eq!(told(cx), "Jump\noncYe");
+}
+
+#[gpui::test]
+fn undo_keeps_the_selected_binding(cx: &mut TestAppContext) {
+    cx.update(ui::init);
+    let (_dir, path, _, _) = sample_project("undo_selection");
+    let (editor, cx) =
+        cx.add_window_view(|window, cx| MappingEditor::new(path.clone(), None, window, cx));
+    draw(cx);
+    let ctx = editor.read_with(cx, |e, _| e.ctx.clone());
+    let entries = ctx.doc.read_with(cx, |d, _| {
+        let entries = d.asset().entries();
+        entries.map(|(_, e)| e.id).collect::<Vec<_>>()
+    });
+    let selected = entries[1];
+    cx.update(|_, app| ctx.select_entry(selected, app));
+    draw(cx);
+    let note = |cx: &mut VisualTestContext| {
+        ctx.doc
+            .read_with(cx, |d, _| d.asset().entry(selected).unwrap().note.clone())
+    };
+    cx.update(|_, app| {
+        ctx.edit("Change note", None, app, |m| {
+            m.entry_mut(selected).unwrap().note = "later".into()
+        })
+    });
+    draw(cx);
+    for (back, expected) in [(true, ""), (false, "later")] {
+        ctx.doc.update(cx, |d, cx| match back {
+            true => d.undo(cx),
+            false => d.redo(cx),
+        });
+        draw(cx);
+        assert_eq!(note(cx), expected);
+        let now = cx.update(|_, app| ctx.selected_entry(app));
+        assert_eq!(now, Some(selected));
+    }
 }
 
 #[gpui::test]

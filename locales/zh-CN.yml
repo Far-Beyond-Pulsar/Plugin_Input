@@ -220,6 +220,7 @@ Input.Name.Undo.RenameCategory: 重命名类别
 Input.Name.Undo.RemoveCategory: 移除类别
 Input.Name.Undo.MoveCategory: 移动类别
 Input.Name.Undo.StartOver: 重新开始
+Input.Name.Undo.ReplaceContents: 替换内容
 Input.Name.ValueType.DigitalOnOff: 数字 (开 / 关)
 Input.Name.ValueType.Axis1DNumber: 1D 轴 (数值)
 Input.Name.ValueType.Axis2DXY: 2D 轴 (X, Y)

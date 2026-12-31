@@ -72,7 +72,7 @@ impl<V: 'static> Fields<V> {
     }
 
     /// Bring `input` to showing `text`, unless it is being typed in. A change
-    /// someone else made to this text shows even then.
+    /// someone else made to this text shows even then, and so does undo.
     fn sync_text(
         &mut self,
         key: &str,
@@ -90,7 +90,14 @@ impl<V: 'static> Fields<V> {
             .insert(name.clone(), (self.link.revision, text.to_string()));
         let focused = input.read(cx).focus_handle(cx).contains_focused(window, cx);
         if (remote || !focused) && input.read(cx).value().as_ref() != text {
-            input.update(cx, |i, cx| i.set_value_silent(text.to_string(), window, cx));
+            input.update(cx, |i, cx| {
+                let cursor = i.cursor_position();
+                i.set_value_silent(text.to_string(), window, cx);
+                // Setting a text moves the cursor to one of its ends.
+                if focused {
+                    i.set_cursor_position(cursor, window, cx);
+                }
+            });
         }
         self.link.caret(input, &name, window, cx);
     }

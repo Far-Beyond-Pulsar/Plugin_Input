@@ -25,11 +25,11 @@ use crate::model::{Entry, Severity};
 use super::super::action_choices;
 use super::super::chooser::{ChoiceItem, Chooser, ChosenEvent};
 use super::super::common::chrome::{empty_message, panel_bar, severity_color, severity_icon};
-use super::super::common::panel::dock_panel;
 use super::super::drag::{ActionDrag, DragGhost, EntryDrag, Side};
 use super::super::form::chip;
 use super::super::keypicker::KeyPicker;
 use super::{action_ref, MapCtx};
+use ui_asset_editor::panel::dock_panel;
 
 pub fn device_icon(device: Device) -> IconName {
     match device {

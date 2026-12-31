@@ -14,11 +14,11 @@ use crate::model::behavior::ValueType;
 use crate::runtime::events;
 use crate::runtime::system::Phase;
 
-use super::super::common::panel::dock_panel;
 use super::super::fields::{Fields, NumberSpec};
 use super::super::form::{field, setting};
 use super::ActionCtx;
 use ui::scroll::ScrollbarAxis;
+use ui_asset_editor::panel::dock_panel;
 
 pub struct SettingsPanel {
     ctx: ActionCtx,

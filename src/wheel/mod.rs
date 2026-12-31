@@ -434,7 +434,7 @@ impl WheelState {
                 .copied()
                 .unwrap_or(0.0),
             Button(n) => {
-                let held = n >= 1 && n <= 128 && self.raw_buttons & (1 << (n - 1)) != 0;
+                let held = (1..=128).contains(&n) && self.raw_buttons & (1 << (n - 1)) != 0;
                 f32::from(u8::from(held))
             }
             other => f32::from(u8::from(self.held.contains(&other))),

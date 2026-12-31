@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use super::{
     rumble_output, wheel_output, ForceConfig, ForceDevice, Request, RumbleDevice, RumbleOutput,
-    WheelOutput, RAMP, STALL_AFTER,
+    RAMP, STALL_AFTER,
 };
 
 /// How often a wheel that could not be opened is tried again.
@@ -202,7 +202,7 @@ mod tests {
     use std::sync::{Arc, Mutex};
 
     use super::*;
-    use crate::ffb::{Rumble, Supports, DEFAULT_WHEEL_STRENGTH};
+    use crate::ffb::{Rumble, Supports, WheelOutput, DEFAULT_WHEEL_STRENGTH};
 
     /// The silence a mock compares with.
     const SILENCE: WheelOutput = WheelOutput {

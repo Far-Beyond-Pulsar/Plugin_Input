@@ -129,7 +129,7 @@ impl Device for EvdevWheel {
 /// The event device nodes (`/dev/input/event*`), in order. Force feedback
 /// (`crate::ffb::evdev`) finds its devices here too.
 // /dev/input is the machine's own device nodes, not project files.
-#[allow(clippy::disallowed_methods)]
+#[expect(clippy::disallowed_methods)]
 pub(crate) fn event_nodes() -> Vec<PathBuf> {
     let Ok(entries) = std::fs::read_dir("/dev/input") else {
         return Vec::new();
@@ -146,7 +146,7 @@ pub(crate) fn event_nodes() -> Vec<PathBuf> {
 /// Open one of [`event_nodes`] for reading, and for writing if `write`, with
 /// the `open(2)` flags `flags`.
 // A device node of this machine, not a project file.
-#[allow(clippy::disallowed_methods)]
+#[expect(clippy::disallowed_methods)]
 pub(crate) fn open_node(path: &Path, write: bool, flags: i32) -> Option<File> {
     OpenOptions::new()
         .read(true)

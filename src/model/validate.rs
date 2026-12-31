@@ -93,7 +93,7 @@ impl MappingAsset {
         self.check_categories(&mut issues);
         self.check_entries(actions, &mut issues);
         self.check_conflicts(actions, &mut issues);
-        issues.sort_by(|a, b| b.severity.cmp(&a.severity));
+        issues.sort_by_key(|issue| std::cmp::Reverse(issue.severity));
         issues
     }
 
@@ -225,7 +225,7 @@ impl MappingAsset {
                         actions,
                         &subject,
                         issues,
-                        |i| at(i),
+                        at,
                     );
                 }
             }
@@ -511,7 +511,7 @@ impl ActionAsset {
                 _ => {}
             }
         }
-        issues.sort_by(|a, b| b.severity.cmp(&a.severity));
+        issues.sort_by_key(|issue| std::cmp::Reverse(issue.severity));
         issues
     }
 }

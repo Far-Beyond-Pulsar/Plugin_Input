@@ -243,6 +243,17 @@ impl RawInput {
         }
     }
 
+    /// Every keyboard key reads released, a tap not yet seen included; it
+    /// counts again once it is pressed again. Other devices keep their state.
+    pub fn release_keyboard(&mut self) {
+        for (i, key) in catalog().all().iter().enumerate() {
+            if matches!(key.source, Source::Keyboard(_)) {
+                self.values[i] = [0.0; 3];
+                self.latched[i] = false;
+            }
+        }
+    }
+
     // ── Reading ────────────────────────────────────────────────────────────
 
     /// What `key` reads now.

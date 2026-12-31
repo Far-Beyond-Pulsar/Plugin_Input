@@ -19,13 +19,13 @@ use super::super::action_choices;
 use super::super::behavior_ui::{behavior_list, ListModel};
 use super::super::chooser::{ChoiceItem, Chooser};
 use super::super::common::chrome::empty_message;
-use super::super::common::panel::dock_panel;
 use super::super::fields::{Fields, NumberSpec};
 use super::super::form::{chip, note, section, setting};
 use super::super::keypicker::KeyPicker;
 use super::super::open_asset;
 use super::bindings::device_icon;
 use super::MapCtx;
+use ui_asset_editor::panel::dock_panel;
 
 pub struct DetailsPanel {
     ctx: MapCtx,

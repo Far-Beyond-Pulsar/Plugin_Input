@@ -6,7 +6,7 @@
 
 use pulsar_world_registry::pulsar_script_vm::{Host, NativeBuilder, NativeFn};
 
-use super::driver::Driver;
+use super::driver::{conflict_message, Driver};
 use super::with_driver;
 
 /// What the plugin's root registers.
@@ -17,6 +17,8 @@ pub fn all() -> Vec<NativeFn> {
         key_label(),
         pressed_key(),
         bind_key(),
+        key_users(),
+        binding_conflicts(),
         reset_binding(),
         reset_all_bindings(),
     ]
@@ -123,16 +125,49 @@ fn bind_key() -> NativeFn {
         "Bind Key",
         "Put `key` in `slot` of the action `action` and keep it for the next run. The action's \
          other keys stay. An empty `slot` is the one on the key's device. False when the slot \
-         cannot take the key; the log says why.",
+         cannot take the key; the log says why. A key other actions use is bound all the same: \
+         ask `Get Binding Conflicts` which.",
     )
     .params(["action", "slot", "key"])
     .build(
         |host: &mut Host<'_>, action: String, slot: String, key: String| -> bool {
             done(driver(host, |driver| {
-                driver.bind(action.trim(), &slot, &key)
+                let others = driver.bind(action.trim(), &slot, &key)?;
+                if let Some(conflict) = conflict_message(action.trim(), key.trim(), &others) {
+                    tracing::warn!("input: {conflict}");
+                }
+                Ok(())
             }))
         },
     )
+}
+
+fn key_users() -> NativeFn {
+    node(
+        "input::key_users",
+        "Get Key Users",
+        "The actions that use the key `key`, such as `Keyboard.KeyJ`; empty when it is free. \
+         A key with a chord or gesture of its own does not count.",
+    )
+    .side_effect_free()
+    .params(["key"])
+    .build(|host: &mut Host<'_>, key: String| -> Vec<String> {
+        driver(host, |driver| driver.key_users(&key)).unwrap_or_default()
+    })
+}
+
+fn binding_conflicts() -> NativeFn {
+    node(
+        "input::binding_conflicts",
+        "Get Binding Conflicts",
+        "The other actions on a key of the action `action` in the same mapping, as the mapping \
+         editor warns about them; empty when there is no conflict.",
+    )
+    .side_effect_free()
+    .params(["action"])
+    .build(|host: &mut Host<'_>, action: String| -> Vec<String> {
+        driver(host, |driver| driver.conflicts(action.trim())).unwrap_or_default()
+    })
 }
 
 fn reset_binding() -> NativeFn {

@@ -57,7 +57,8 @@ A controls menu changes one *slot* of an action: a key, named by its device and 
 direction it gives (`Keyboard.Up`, `Gamepad`; `Keyboard.2` for a second key that does the
 same). The functions are in the palette category Input: `input::binding_slots`, `bound_key`,
 `key_label`, `pressed_key` (what the player just pressed, in a menu too), `bind_key`,
-`reset_binding` and `reset_all_bindings`. A slot takes a key of the same width on the same
+`key_users` (the actions on a key), `binding_conflicts`, `reset_binding` and
+`reset_all_bindings`. A slot takes a key of the same width on the same
 device; the keyboard and the mouse count as one. A choice holds in every mapping that binds
 the action, and is kept in `player_keys.json` in the player's folder (`runtime::bindings`).
 

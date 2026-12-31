@@ -308,16 +308,12 @@ impl RawInput {
                 self.values[i] = [0.0; 3];
             }
         }
-        for latch in &mut self.latched {
-            *latch = false;
-        }
+        self.latched.fill(false);
     }
 
     /// Release everything (the window lost focus, the game paused input).
     pub fn release_all(&mut self) {
-        for v in &mut self.values {
-            *v = [0.0; 3];
-        }
+        self.values.fill([0.0; 3]);
         self.latched.iter_mut().for_each(|l| *l = false);
     }
 

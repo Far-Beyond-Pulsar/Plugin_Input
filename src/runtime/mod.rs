@@ -235,6 +235,12 @@ pub(crate) fn run(ctx: &mut SystemContext<'_>) {
         .scope()
         .resource::<pulsar_world_registry::GameplayInputSuppressed>();
     session.driver.set_suppressed(suppressed.is_some());
+    session.driver.set_keyboard_taken(
+        ctx.runtime
+            .scope()
+            .resource::<pulsar_world_registry::GameplayKeyboardTaken>()
+            .is_some(),
+    );
     session
         .driver
         .set_passthrough(suppressed.map_or(&[][..], |s| &s.passthrough[..]));

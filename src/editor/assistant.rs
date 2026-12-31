@@ -87,8 +87,8 @@ fn describe_action() -> String {
         "notes": "Times are in seconds. A field of a trigger or modifier that is left out has the \
                   value shown. An action fires only when a mapping (.inputmap) binds a key to it.",
         "example": {
-            "identifier": "Jump",
-            "description": "Jump once for each press.",
+            "identifier": "Vault",
+            "description": "Climb over a low wall, once for each press.",
             "value_type": "bool",
             "triggers": [{ "type": "pressed" }]
         }
@@ -160,7 +160,7 @@ fn describe_mapping() -> String {
                     "key": "Keyboard.Space",
                     "action": {
                         "id": "1e57a000-0000-4000-8000-000000000001",
-                        "hint": "input/jump.inputaction"
+                        "hint": "plugins/Input/examples/actions/jump.inputaction"
                     }
                 }]
             }]
@@ -216,19 +216,27 @@ fn keep_id(id: &mut AssetId, file: &AssetFile, problems: &mut Vec<AssetProblem>)
 }
 
 /// Two files with one id: what refers to it finds neither. `claimants` are the
-/// files that have it on disk, each with its path as people read it.
+/// files that have it on disk, each with its path as people read it, and
+/// `is_held` says whether `file` is one of them.
 fn one_owner<'a>(
     claimants: impl Iterator<Item = (&'a Path, &'a str)>,
     file: &AssetFile,
+    is_held: bool,
     problems: &mut Vec<AssetProblem>,
 ) {
+    // A copy that has it already can still be changed.
+    let level = if is_held {
+        ProblemLevel::Warning
+    } else {
+        ProblemLevel::Error
+    };
     for (path, relative) in claimants {
         if !same_file(path, &file.path) {
             let why = format!(
                 "{relative} has this id too, and what refers to it would find neither file. Give \
                  this one a UUID of its own."
             );
-            problems.push(problem(ProblemLevel::Error, "/id", why));
+            problems.push(problem(level, "/id", why));
         }
     }
 }
@@ -287,7 +295,10 @@ fn check_action(file: &AssetFile, text: &str) -> Result<CheckedAsset, String> {
     let library = Library::scan(&file.project);
     let claimants = library.action_claimants(&action.id).iter();
     let claimants = claimants.map(|entry| (&*entry.path, &*entry.relative));
-    one_owner(claimants, file, &mut problems);
+    let is_held = claimants
+        .clone()
+        .any(|(path, _)| same_file(path, &file.path));
+    one_owner(claimants, file, is_held, &mut problems);
     let library = library.with_current_action(&file.path, &action);
     let stem = file.path.file_stem().unwrap_or_default().to_string_lossy();
     let issues = action.validate(&stem, &library).into_iter();
@@ -312,7 +323,10 @@ fn check_mapping(file: &AssetFile, text: &str) -> Result<CheckedAsset, String> {
     let library = Library::scan(&file.project);
     let claimants = library.mapping_claimants(&mapping.id).iter();
     let claimants = claimants.map(|entry| (&*entry.path, &*entry.relative));
-    one_owner(claimants, file, &mut problems);
+    let is_held = claimants
+        .clone()
+        .any(|(path, _)| same_file(path, &file.path));
+    one_owner(claimants, file, is_held, &mut problems);
     for issue in mapping.validate(&library) {
         let entry = issue.entry.and_then(|id| mapping.find(id));
         let category = |id| mapping.categories.iter().position(|c| c.id == id);
@@ -339,10 +353,11 @@ mod tests {
 
     use super::*;
 
-    /// A project with `jump.inputaction`, whose id the mapping's example binds.
+    /// A project with `vault.inputaction`. The plugin's own examples, which have
+    /// a Jump, are in every project too.
     struct Project(PathBuf);
 
-    const JUMP: &str = "1e57a000-0000-4000-8000-000000000001";
+    const VAULT: &str = "7a3c5b10-52f4-4c1e-9d0b-6f1e2a4c8d01";
 
     impl Project {
         fn new(name: &str) -> Self {
@@ -350,10 +365,10 @@ mod tests {
             let root = std::env::temp_dir().join(folder);
             virtual_fs::create_dir_all(&root.join("input")).unwrap();
             let project = Self(root);
-            let jump = json!({ "id": JUMP, "identifier": "Jump" }).to_string();
+            let vault = json!({ "id": VAULT, "identifier": "Vault" }).to_string();
             virtual_fs::write_file(
-                &project.file("input/jump.inputaction").path,
-                jump.as_bytes(),
+                &project.file("input/vault.inputaction").path,
+                vault.as_bytes(),
             )
             .unwrap();
             project
@@ -383,7 +398,7 @@ mod tests {
         let project = Project::new("examples");
         for (format, name) in formats("test")
             .iter()
-            .zip(["input/jump.inputaction", "input/on_foot.inputmap"])
+            .zip(["input/vault.inputaction", "input/on_foot.inputmap"])
         {
             let layout: Value = serde_json::from_str(&(format.describe)()).unwrap();
             let example = layout["example"].to_string();
@@ -418,22 +433,23 @@ mod tests {
     #[test]
     fn a_file_keeps_its_id_and_the_fields_of_a_newer_version() {
         let project = Project::new("id");
-        let jump = project.file("input/jump.inputaction");
-        let checked = check_action(&jump, r#"{ "identifier": "Jump", "from_later": 1 }"#).unwrap();
+        let vault = project.file("input/vault.inputaction");
+        let checked =
+            check_action(&vault, r#"{ "identifier": "Vault", "from_later": 1 }"#).unwrap();
         assert!(checked.works(), "{:?}", checked.problems);
-        assert_eq!(json_of(&checked)["id"], JUMP);
+        assert_eq!(json_of(&checked)["id"], VAULT);
         assert_eq!(json_of(&checked)["from_later"], 1);
 
         for empty in ["", "null", "{}"] {
-            let checked = check_action(&jump, empty).unwrap();
-            assert_eq!(json_of(&checked)["id"], JUMP);
+            let checked = check_action(&vault, empty).unwrap();
+            assert_eq!(json_of(&checked)["id"], VAULT);
         }
 
         let other = json!({ "id": AssetId::new() }).to_string();
-        let checked = check_action(&jump, &other).unwrap();
+        let checked = check_action(&vault, &other).unwrap();
         assert!(checked.works());
         assert!(checked.problems.iter().any(|p| p.at == "/id"));
-        let checked = check_action(&jump, r#"{ "id": "jump" }"#).unwrap();
+        let checked = check_action(&vault, r#"{ "id": "vault" }"#).unwrap();
         assert!(!checked.works());
 
         // A file without one gets one, so that something can refer to it.
@@ -446,12 +462,12 @@ mod tests {
     fn a_problem_says_where_it_is() {
         let project = Project::new("problems");
         let taken = project.file("input/other.inputaction");
-        let checked = check_action(&taken, r#"{ "identifier": "Jump" }"#).unwrap();
-        assert!(!checked.works(), "two actions called Jump");
+        let checked = check_action(&taken, r#"{ "identifier": "Vault" }"#).unwrap();
+        assert!(!checked.works(), "two actions called Vault");
 
         let text = json!({ "categories": [{ "id": 1, "name": "A", "entries": [
-            { "id": 1, "key": "Keyboard.Space", "action": { "id": JUMP } },
-            { "id": 2, "key": "Keyboard.NoSuchKey", "action": { "id": JUMP },
+            { "id": 1, "key": "Keyboard.Space", "action": { "id": VAULT } },
+            { "id": 2, "key": "Keyboard.NoSuchKey", "action": { "id": VAULT },
               "triggers": [{ "type": "presed" }] },
         ] }] });
         let checked = check_mapping(&project.file("a.inputmap"), &text.to_string()).unwrap();
@@ -472,7 +488,7 @@ mod tests {
         // Neither for a new file nor for one that is there and has no id yet.
         type Check = fn(&AssetFile, &str) -> Result<CheckedAsset, String>;
         for (check, name, id) in [
-            (check_action as Check, "b.inputaction", JUMP),
+            (check_action as Check, "b.inputaction", VAULT),
             (check_mapping, "b.inputmap", map.as_str()),
         ] {
             let file = project.file(name);
@@ -492,14 +508,29 @@ mod tests {
     }
 
     #[test]
+    fn a_copied_file_can_still_be_changed() {
+        let project = Project::new("copied");
+        let vault = project.file("input/vault.inputaction");
+        let copy = project.file("input/leap.inputaction");
+        virtual_fs::write_file(&copy.path, &virtual_fs::read_file(&vault.path).unwrap()).unwrap();
+        let text = json!({ "identifier": "Leap", "consume_input": false }).to_string();
+        let checked = check_action(&copy, &text).unwrap();
+        assert!(checked.works(), "{:?}", checked.problems);
+        assert!(checked.problems.iter().any(|p| p.at == "/id"), "it is told");
+        assert_eq!(json_of(&checked)["id"], VAULT);
+        let own = json!({ "id": AssetId::new(), "identifier": "Leap" }).to_string();
+        assert!(check_action(&copy, &own).unwrap().works());
+    }
+
+    #[test]
     fn an_id_in_another_spelling_is_written_as_the_library_looks_it_up() {
         let project = Project::new("spelling");
-        let spelled = format!("{{{}}}", JUMP.to_uppercase());
-        let jump = project.file("input/jump.inputaction");
-        let checked = check_action(&jump, &json!({ "id": spelled }).to_string()).unwrap();
+        let spelled = format!("{{{}}}", VAULT.to_uppercase());
+        let vault = project.file("input/vault.inputaction");
+        let checked = check_action(&vault, &json!({ "id": spelled }).to_string()).unwrap();
         assert!(checked.works(), "{:?}", checked.problems);
         assert!(!checked.problems.iter().any(|p| p.at == "/id"));
-        assert_eq!(json_of(&checked)["id"], JUMP);
+        assert_eq!(json_of(&checked)["id"], VAULT);
 
         let chord = json!({ "type": "chorded", "action": { "id": spelled } });
         let text = json!({ "categories": [{ "id": 1, "name": "A", "entries": [
@@ -507,8 +538,8 @@ mod tests {
         ] }] });
         let checked = check_mapping(&project.file("a.inputmap"), &text.to_string()).unwrap();
         let entry = &json_of(&checked)["categories"][0]["entries"][0];
-        assert_eq!(entry["action"]["id"], JUMP);
-        assert_eq!(entry["triggers"][0]["action"]["id"], JUMP);
+        assert_eq!(entry["action"]["id"], VAULT);
+        assert_eq!(entry["triggers"][0]["action"]["id"], VAULT);
     }
 
     #[test]
@@ -538,7 +569,7 @@ mod tests {
     fn an_open_action_is_replaced_as_one_step_and_saved(cx: &mut TestAppContext) {
         cx.executor().allow_parking();
         let project = Project::new("open");
-        let file = project.file("input/jump.inputaction");
+        let file = project.file("input/vault.inputaction");
         let editor = formats("test")[0].editor.unwrap();
         assert!(cx.update(|cx| (editor.look)(&file.path, cx)).is_none());
 
@@ -550,7 +581,7 @@ mod tests {
         let Some(OpenAssetState::Ready { text, saved, .. }) = look(cx) else {
             panic!("it was not read")
         };
-        assert!(saved && text.contains(JUMP));
+        assert!(saved && text.contains(VAULT));
 
         let shown = doc.read_with(cx, |doc, _| doc.link().revision);
         let next = check_action(&file, r#"{ "identifier": "Leap" }"#).unwrap();
@@ -570,7 +601,7 @@ mod tests {
         doc.update(cx, |doc, cx| {
             assert_ne!(doc.link().revision, shown, "text boxes show it");
             doc.undo(cx);
-            assert_eq!(doc.asset().identifier, "Jump");
+            assert_eq!(doc.asset().identifier, "Vault");
             assert!(!doc.can_undo());
         });
     }

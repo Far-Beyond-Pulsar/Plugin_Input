@@ -223,6 +223,8 @@ pub struct Keeper {
     unsaved: bool,
     /// Set by a reset of everything while the file is still being read.
     ignore_file: bool,
+    /// What the file holds is not known: it is left as it is.
+    keep_file: bool,
     writer: Writer,
 }
 
@@ -238,6 +240,7 @@ impl Keeper {
             return;
         }
         self.file = Some(file.clone());
+        self.keep_file = false;
         let (send, receive) = channel();
         let read = move || {
             let _ = send.send(read(&file));
@@ -258,7 +261,16 @@ impl Keeper {
         let held = match reading.try_recv() {
             Ok(held) => held,
             Err(TryRecvError::Empty) => return false,
-            Err(TryRecvError::Disconnected) => Bindings::default(),
+            // The job that read ended without an answer. Writing now could put the game's
+            // own keys over the player's.
+            Err(TryRecvError::Disconnected) => {
+                tracing::warn!(
+                    "input: the player's keys were not read; their file is left as it is, \
+                     and changes are not saved"
+                );
+                self.keep_file = true;
+                Bindings::default()
+            }
         };
         self.reading = None;
         let before = self.bindings.clone();
@@ -292,6 +304,9 @@ impl Keeper {
         let Some(file) = &self.file else {
             return;
         };
+        if self.keep_file {
+            return;
+        }
         if self.reading.is_some() {
             self.unsaved = true;
             return;
@@ -376,6 +391,31 @@ mod tests {
             })
             .collect();
         slot_names(value_type, &[], &entries)
+    }
+
+    #[test]
+    fn a_dead_read_never_writes_over_the_players_file() {
+        let folder = std::env::temp_dir().join(format!("pulsar-dead-read-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let file = folder.join("player_keys.json");
+        std::fs::write(&file, "the player's own").unwrap();
+        let (send, receive) = channel();
+        let mut keeper = Keeper {
+            file: Some(file.clone()),
+            reading: Some(receive),
+            ..Keeper::default()
+        };
+        let jump = AssetId::new();
+        let space = key("Keyboard.Space");
+        // Changed while the read was still going on, and again after it died.
+        keeper.set(&jump, "Keyboard", space, false);
+        drop(send);
+        keeper.poll(false);
+        keeper.set(&jump, "Keyboard", space, false);
+        keeper.reset(None, false);
+        assert!(keeper.reading.is_none());
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "the player's own");
+        std::fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]

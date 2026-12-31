@@ -48,6 +48,8 @@ publishes the actions in the `input` namespace:
 * Every connected controller drives the same keys (the last to change wins). Unplugging
   one releases only what it held. **Beta limit:** there is no player index or device
   ownership, so local multiplayer with a device per player is not supported.
+* While a game's text field has the focus (`GameplayKeyboardTaken`), keyboard keys read
+  released, so typing fires no action. The mouse, controllers and wheels work as before.
 
 ### The player's keys
 

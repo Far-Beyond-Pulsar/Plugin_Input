@@ -55,8 +55,6 @@ pub enum Control<T> {
 
 /// Something that goes in a list on an action or a binding.
 pub trait Behavior: Clone + PartialEq + 'static {
-    /// The word for one of these ("trigger"), for labels.
-    const NOUN: &'static str;
     const ICON: IconName;
     /// Translation keys of the add button and of an entry of a newer version.
     const ADD_KEY: &'static str;
@@ -84,7 +82,6 @@ const UNIT: NumberSpec = NumberSpec {
 };
 
 impl Behavior for Trigger {
-    const NOUN: &'static str = "trigger";
     const ICON: IconName = IconName::Flash;
     const ADD_KEY: &'static str = "Input.Behavior.AddTrigger";
     const UNKNOWN_KEY: &'static str = "Input.Behavior.UnknownTrigger";
@@ -342,7 +339,6 @@ macro_rules! negate_axis {
 }
 
 impl Behavior for Modifier {
-    const NOUN: &'static str = "modifier";
     const ICON: IconName = IconName::Settings;
     const ADD_KEY: &'static str = "Input.Behavior.AddModifier";
     const UNKNOWN_KEY: &'static str = "Input.Behavior.UnknownModifier";
@@ -584,7 +580,7 @@ fn labelled(key: &'static str, control: impl IntoElement, cx: &App) -> Div {
 
 /// Edit `items`. `id` keeps the list's controls apart from other lists'.
 /// `actions` are the project's actions, for the controls that pick one.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments)]
 pub fn behavior_list<V: 'static, T: Behavior>(
     id: &str,
     fields: &mut Fields<V>,

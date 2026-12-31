@@ -721,7 +721,7 @@ fn evaluate(
     (state, value, used)
 }
 
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments)]
 fn transition(
     action: &mut ActionRt,
     context: ContextHandle,

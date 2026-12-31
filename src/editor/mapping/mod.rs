@@ -31,9 +31,9 @@ use crate::model::{ActionAsset, ActionRef, Asset, AssetId, MappingAsset, Severit
 use super::as_panel;
 use super::common::chrome::toolbar_divider;
 use super::common::document::Document;
-use super::common::panel::{build_workspace, Dock, Layout};
 use super::common::toolbar::{document_controls, file_banners, status_tag};
 use super::state::{Lib, LibraryModel, Sel, Selection};
+use ui_asset_editor::panel::{build_workspace, Dock, Layout};
 
 /// Dock channel: panels only move between docks of the same editor kind.
 const DOCK_CHANNEL: u32 = 22;

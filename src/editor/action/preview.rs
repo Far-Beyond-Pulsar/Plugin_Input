@@ -19,9 +19,9 @@ use crate::preview::{
 use crate::runtime::system::Phase;
 use crate::runtime::trigger::TriggerState;
 
-use super::super::common::panel::dock_panel;
 use super::super::form::section;
 use super::ActionCtx;
+use ui_asset_editor::panel::dock_panel;
 
 pub struct PreviewPanel {
     ctx: ActionCtx,

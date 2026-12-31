@@ -45,6 +45,9 @@ publishes the actions in the `input` namespace:
 * Every controller change is also published as the engine event `ControllerChanged`
   (`control`, `value`), in every input mode, so widgets can be moved through with a pad
   while gameplay input is not read.
+* Every connected controller drives the same keys (the last to change wins). Unplugging
+  one releases only what it held. **Beta limit:** there is no player index or device
+  ownership, so local multiplayer with a device per player is not supported.
 
 ### The player's keys
 
@@ -74,6 +77,11 @@ Blueprint handles `input::Move.triggered` with `Self` scope (`.agents/TRAITS.md`
   per world (otherwise `PULSAR_PROJECT_ROOT`, then the working directory);
 * `runtime::end_session(world)`: release the world's listeners on the hub and its
   controller thread when the game ends.
+
+## Text input
+
+This plugin reports keys, not typed text. **Beta limit:** text fields in a game's UI have no
+IME, so text that needs one (Chinese, Japanese, Korean) cannot be typed into them.
 
 ## Steering wheels
 

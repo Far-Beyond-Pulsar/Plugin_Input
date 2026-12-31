@@ -6,8 +6,11 @@
 //! game thread takes them each frame and feeds them to the key state.
 //!
 //! Every connected controller drives the same keys (the last to change
-//! wins), which is what a single-player game wants. A controller that is
-//! unplugged lets go of everything it held.
+//! wins), which is what a single-player game wants. What each one holds is
+//! kept apart: when one lets go of a control, or is unplugged, a control
+//! another still holds stays held, at that controller's value. There is no
+//! player index, so local multiplayer with a device per player is not
+//! supported.
 //!
 //! Without the `gamepad` feature this is an empty stand-in.
 
@@ -172,7 +175,59 @@ mod imp {
                 .map(|p| vec![(p, value)])
                 .unwrap_or_default(),
             Report::Axis(a, value) => axis(a).map(|p| vec![(p, value)]).unwrap_or_default(),
-            Report::Disconnected => Pad::ALL.iter().map(|p| (*p, 0.0)).collect(),
+            // What it lets go of depends on what it held: see [`Held`].
+            Report::Disconnected => Vec::new(),
+        }
+    }
+
+    /// What each connected controller holds, so that one cannot let go of
+    /// another's controls. `K` names a controller. Entries are the controls
+    /// that are off rest, the last to change at the end.
+    pub struct Held<K>(Vec<(K, Pad, f32)>);
+
+    impl<K> Default for Held<K> {
+        fn default() -> Self {
+            Self(Vec::new())
+        }
+    }
+
+    impl<K: Copy + PartialEq> Held<K> {
+        /// What the controllers together make of one report of controller `id`:
+        /// only the controls that read differently for it.
+        pub fn apply(&mut self, id: K, report: Report) -> Vec<PadChange> {
+            let changes: Vec<PadChange> = if report == Report::Disconnected {
+                self.0
+                    .iter()
+                    .filter(|(k, _, _)| *k == id)
+                    .map(|(_, control, _)| (*control, 0.0))
+                    .collect()
+            } else {
+                changes_of(report)
+            };
+            changes
+                .into_iter()
+                .filter_map(|(control, value)| self.set(id, control, value))
+                .collect()
+        }
+
+        /// The value of the controller that changed `control` last, of those
+        /// still holding it.
+        fn reading(&self, control: Pad) -> f32 {
+            self.0
+                .iter()
+                .rev()
+                .find(|(_, c, _)| *c == control)
+                .map_or(0.0, |(_, _, value)| *value)
+        }
+
+        fn set(&mut self, id: K, control: Pad, value: f32) -> Option<PadChange> {
+            let before = self.reading(control);
+            self.0.retain(|(k, c, _)| !(*k == id && *c == control));
+            if value != 0.0 {
+                self.0.push((id, control, value));
+            }
+            let after = self.reading(control);
+            (after != before).then_some((control, after))
         }
     }
 
@@ -189,6 +244,7 @@ mod imp {
                     let Some(mut gilrs) = idle::take() else {
                         return;
                     };
+                    let mut held = Held::default();
                     while !s.load(Ordering::Relaxed) {
                         let Some(event) = gilrs.next_event_blocking(Some(WAIT)) else {
                             continue;
@@ -202,7 +258,9 @@ mod imp {
                         if wheel {
                             continue;
                         }
-                        let changes = report_of(&event.event).map(changes_of).unwrap_or_default();
+                        let changes = report_of(&event.event)
+                            .map(|report| held.apply(event.id, report))
+                            .unwrap_or_default();
                         if changes.is_empty() {
                             continue;
                         }
@@ -304,10 +362,50 @@ mod imp {
         }
 
         #[test]
-        fn unplugging_lets_go_of_everything() {
-            let changes = changes_of(Report::Disconnected);
-            assert_eq!(changes.len(), Pad::ALL.len());
-            assert!(changes.iter().all(|(_, v)| *v == 0.0));
+        fn unplugging_lets_go_of_only_what_that_pad_held() {
+            let mut held = Held::default();
+            held.apply(1, Report::Pressed(Button::South));
+            held.apply(1, Report::Axis(Axis::LeftStickX, 0.5));
+            held.apply(2, Report::Pressed(Button::East));
+            assert_eq!(
+                held.apply(1, Report::Disconnected),
+                [(Pad::FaceBottom, 0.0), (Pad::LeftStickX, 0.0)]
+            );
+            assert!(held.apply(1, Report::Disconnected).is_empty());
+            assert_eq!(
+                held.apply(2, Report::Released(Button::East)),
+                [(Pad::FaceRight, 0.0)]
+            );
+        }
+
+        #[test]
+        fn one_pad_cannot_let_go_of_what_another_holds() {
+            let mut held = Held::default();
+            held.apply(1, Report::Pressed(Button::South));
+            assert!(
+                held.apply(2, Report::Pressed(Button::South)).is_empty(),
+                "already down"
+            );
+            assert!(held.apply(2, Report::Released(Button::South)).is_empty());
+            assert!(held.apply(2, Report::Disconnected).is_empty());
+            assert_eq!(
+                held.apply(1, Report::Released(Button::South)),
+                [(Pad::FaceBottom, 0.0)]
+            );
+        }
+
+        #[test]
+        fn the_last_pad_to_move_wins_and_the_other_returns_when_it_goes() {
+            let mut held = Held::default();
+            held.apply(1, Report::Axis(Axis::LeftStickX, 0.5));
+            assert_eq!(
+                held.apply(2, Report::Axis(Axis::LeftStickX, -1.0)),
+                [(Pad::LeftStickX, -1.0)]
+            );
+            assert_eq!(
+                held.apply(2, Report::Disconnected),
+                [(Pad::LeftStickX, 0.5)]
+            );
         }
     }
 }

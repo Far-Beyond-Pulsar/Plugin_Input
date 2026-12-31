@@ -270,6 +270,7 @@ Input.Name.Device.Keyboard: キーボード
 Input.Name.Device.Mouse: マウス
 Input.Name.Device.Gamepad: ゲームパッド
 Input.Name.Device.Wheel: ホイール
+Input.Name.Device.Touch: タッチ
 Input.Name.Device.Button: ボタン
 Input.Name.Device.1DAxis: 1D 軸
 Input.Name.Device.2DAxis: 2D 軸

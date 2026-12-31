@@ -21,12 +21,14 @@ use std::time::{Duration, Instant};
 use pulsar_events::EventHub;
 
 use super::assets::{read_outside, Assets, OutsideMapping, Stamps};
+use super::bindings::{self, choose, Keeper};
 use super::events::{Command, HubBinding, Inbox, Raw};
 use super::force::{self, ForceSettings, Forces};
 use super::gamepad::{self, Gamepads};
+use super::listen::Listener;
 use super::raw::RawInput;
 use super::settings::InputSettings;
-use super::system::{ContextHandle, InputSystem, Phase};
+use super::system::{merge, slots_in, ActionSlots, ContextHandle, InputSystem, Phase};
 use super::wheel::{self, Wheels};
 use crate::wheel::WheelControl;
 
@@ -100,6 +102,12 @@ pub struct Driver {
     suppressed: bool,
     /// Actions still read while suppressed (a cutscene's skip).
     passthrough: Vec<String>,
+    /// The game paused itself: only actions that work while paused are read.
+    paused: bool,
+    /// The keys the player chose.
+    keeper: Keeper,
+    /// While a controls menu asks which key is pressed.
+    listener: Option<Listener>,
 }
 
 impl Driver {
@@ -124,6 +132,9 @@ impl Driver {
             reported: Default::default(),
             suppressed: false,
             passthrough: Vec::new(),
+            paused: false,
+            keeper: Keeper::default(),
+            listener: None,
         }
     }
 
@@ -177,6 +188,12 @@ impl Driver {
         self.suppressed = suppressed;
     }
 
+    /// The game is paused: actions are silent but for those that work while
+    /// paused, and no force is felt.
+    pub fn set_paused(&mut self, paused: bool) {
+        self.paused = paused;
+    }
+
     /// While [suppressed](Self::set_suppressed), still read the keys of these
     /// actions and publish them. Every other key reads released.
     pub fn set_passthrough(&mut self, actions: &[String]) {
@@ -214,15 +231,115 @@ impl Driver {
         self.system.len()
     }
 
-    /// Bind `action` (its event name, `Jump`) of the mappings owned by
-    /// `owner` (`None`: the global ones) to `key`, a key id like
-    /// `Keyboard.KeyJ` ([`InputSystem::rebind`]). An error for a key that is
-    /// not known or an action no owned mapping binds.
-    pub fn rebind(&mut self, owner: Option<u64>, action: &str, key: &str) -> Result<usize, String> {
+    // ── The player's keys ──────────────────────────────────────────────────
+
+    /// Keep the keys the player chooses in `folder` ([`bindings::FILE`]), and
+    /// use those already there.
+    pub fn keep_bindings_in(&mut self, folder: &Path) {
+        self.keeper
+            .open(folder.join(bindings::FILE), self.assets.is_background());
+    }
+
+    /// The slots of `action` (its event name) in the mappings now active, or
+    /// when none of them binds it (a menu before the game) in the project's.
+    pub fn slots(&mut self, action: &str) -> Vec<ActionSlots> {
+        let active = self.system.slots(action);
+        if !active.is_empty() {
+            return active;
+        }
+        let library = self.assets.library();
+        let mut found = Vec::new();
+        for mapping in library.mappings() {
+            if let Some(slots) = slots_in(&mapping.asset, library.as_ref(), action) {
+                merge(&mut found, slots);
+            }
+        }
+        found
+    }
+
+    /// The key id in `slot` of `action`: the player's choice, else the
+    /// mapping's own. An empty `slot` is the first one.
+    pub fn bound_key(&mut self, action: &str, slot: &str) -> Option<String> {
+        let slot = slot.trim();
+        self.slots(action).iter().find_map(|found| {
+            let slot = found
+                .slots
+                .iter()
+                .find(|s| slot.is_empty() || s.name.eq_ignore_ascii_case(slot))?;
+            let chosen = self.keeper.bindings().key(&found.action, &slot.name);
+            Some(
+                crate::keys::catalog()
+                    .at(chosen.unwrap_or(slot.own))
+                    .id
+                    .clone(),
+            )
+        })
+    }
+
+    /// Put `key` (a key id like `Keyboard.KeyJ`) in `slot` of `action`, and keep
+    /// it for the next run. The action's other slots stay. An empty `slot` is the
+    /// one on the key's device, if all of them there do the same.
+    pub fn bind(&mut self, action: &str, slot: &str, key: &str) -> Result<(), String> {
         let Some(index) = crate::keys::catalog().index_of(key.trim()) else {
             return Err(format!("`{}` isn't a known key", key.trim()));
         };
-        self.system.rebind(owner, action, index)
+        let found = self.slots(action);
+        let mut refused = format!("no mapping binds `{action}`");
+        let mut bound = false;
+        for ActionSlots { action, slots } in &found {
+            match choose(slots, slot, index) {
+                Ok(slot) => {
+                    let background = self.assets.is_background();
+                    self.keeper.set(action, &slot.name, index, background);
+                    bound = true;
+                }
+                Err(error) => refused = error,
+            }
+        }
+        if !bound {
+            return Err(refused);
+        }
+        self.system.set_bindings(self.keeper.bindings());
+        Ok(())
+    }
+
+    /// Give `action` (its event name), or with `None` every action, the keys of
+    /// the game's own mappings again.
+    pub fn reset_bindings(&mut self, action: Option<&str>) -> Result<(), String> {
+        let background = self.assets.is_background();
+        match action {
+            Some(name) => {
+                let found = self.slots(name);
+                if found.is_empty() {
+                    return Err(format!("no mapping binds `{name}`"));
+                }
+                for ActionSlots { action, .. } in &found {
+                    self.keeper.reset(Some(action), background);
+                }
+            }
+            None => self.keeper.reset(None, background),
+        }
+        self.system.set_bindings(self.keeper.bindings());
+        Ok(())
+    }
+
+    /// The key that went down since the last frame, if any, whatever the input
+    /// mode. Listening starts with the first question, so ask every frame while
+    /// a menu waits for a key.
+    pub fn pressed_key(&mut self) -> Option<String> {
+        self.listener.get_or_insert_default().pressed()
+    }
+
+    /// [`Self::bind`] without a slot, where a mapping owned by `owner` (`None`:
+    /// a global one) binds `action`.
+    pub fn rebind(&mut self, owner: Option<u64>, action: &str, key: &str) -> Result<(), String> {
+        if !self.system.binds(owner, action) {
+            return Err(match owner {
+                Some(owner) => format!("no mapping of owner {owner} binds `{action}`"),
+                None => format!("no global mapping binds `{action}`"),
+            });
+        }
+        self.bind(action, "", key)
     }
 
     /// The keys `action` (its event name) is bound to in the mappings owned
@@ -241,7 +358,7 @@ impl Driver {
     pub fn frame(&mut self, hub: &EventHub, dt: f32, wanted: &[Wanted]) {
         // The force feedback watchdog: no ticks, or a menu, no force.
         if self.forces.is_some() {
-            if self.suppressed {
+            if self.suppressed || self.paused {
                 force::suspend();
             } else {
                 force::beat();
@@ -269,11 +386,27 @@ impl Driver {
             }
         }
         let wheel = self.wheels.as_ref().and_then(Wheels::take);
+        if self.listener.as_ref().is_some_and(Listener::is_forgotten) {
+            self.listener = None;
+        }
+        if let Some(listener) = &mut self.listener {
+            // In every input mode too: a controls menu is a menu.
+            listener.frame(|raw| {
+                feed(raw, &inbox, self.gamepad);
+                gamepad::apply(raw, pads.iter().flatten().copied());
+                if let Some(wheel) = &wheel {
+                    wheel::apply(raw, wheel);
+                }
+            });
+        }
+        if self.keeper.poll(self.assets.is_background()) {
+            self.system.set_bindings(self.keeper.bindings());
+        }
         let only_passthrough = self.suppressed && !self.passthrough.is_empty();
         if self.suppressed && !only_passthrough {
             self.raw.release_all();
         } else {
-            self.feed(&inbox);
+            feed(&mut self.raw, &inbox, self.gamepad);
             if let Some(pads) = pads {
                 gamepad::apply(&mut self.raw, pads);
             }
@@ -295,7 +428,7 @@ impl Driver {
         if only_passthrough {
             self.raw.retain(&self.system.keys_behind(&self.passthrough));
         }
-        let events = self.system.update(&self.raw, dt, false);
+        let events = self.system.update(&self.raw, dt, self.paused);
         self.raw.end_frame();
         if let Some(binding) = &self.binding {
             for event in &events {
@@ -325,19 +458,6 @@ impl Driver {
             tapped: Vec::new(),
             ..frame
         });
-    }
-
-    fn feed(&mut self, inbox: &Inbox) {
-        for raw in &inbox.raw {
-            match *raw {
-                Raw::Key { code, down } => self.raw.key_code(code, down),
-                Raw::MouseButton { button, down } => self.raw.mouse_button(button, down),
-                Raw::MouseMoved { dx, dy } => self.raw.mouse_moved(dx, dy),
-                Raw::Wheel { x, y } => self.raw.wheel(x, y),
-                Raw::Pad { control, value } if self.gamepad => self.raw.pad(control, value),
-                Raw::Pad { .. } => {}
-            }
-        }
     }
 
     // ── Which mappings are active ──────────────────────────────────────────
@@ -659,6 +779,21 @@ impl Driver {
     }
 }
 
+/// Put what arrived on the hub into `raw`; `gamepad`: controllers count.
+fn feed(raw: &mut RawInput, inbox: &Inbox, gamepad: bool) {
+    for input in &inbox.raw {
+        match *input {
+            Raw::Key { code, down } => raw.key_code(code, down),
+            Raw::MouseButton { button, down } => raw.mouse_button(button, down),
+            Raw::MouseMoved { dx, dy } => raw.mouse_moved(dx, dy),
+            Raw::Wheel { x, y } => raw.wheel(x, y),
+            Raw::Pad { control, value } if gamepad => raw.pad(control, value),
+            Raw::Pad { .. } => {}
+            Raw::Touch { ref key, x, y } => raw.touch(key, x, y),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -762,6 +897,22 @@ mod tests {
         assert_eq!(completed.lock().unwrap().len(), 1);
         assert_eq!(triggered.lock().unwrap()[0][0], DynValue::U64(77));
         assert_eq!(triggered.lock().unwrap()[0][1], DynValue::F64(1.0));
+    }
+
+    #[test]
+    fn a_paused_game_fires_no_action_that_does_not_work_while_paused() {
+        let project = Project::new("paused");
+        let hub = EventHub::new();
+        let mut driver = Driver::new(Some(project.root.clone()), false);
+        frame(&mut driver, &hub, &wanted(7));
+        let triggered = listen(&hub, "input::Jump.triggered", Channel::Entity(7));
+        driver.set_paused(true);
+        hub.publish(
+            Channel::Global,
+            pulsar_events::builtin::KeyDown { key: SPACE },
+        );
+        frame(&mut driver, &hub, &wanted(7));
+        assert!(triggered.lock().unwrap().is_empty());
     }
 
     #[test]
@@ -1172,6 +1323,59 @@ mod tests {
         );
         frame(&mut driver, &hub, &wanted(7));
         assert_eq!(pressed.lock().unwrap().len(), 1, "the new key fires");
+    }
+
+    #[test]
+    fn a_players_keys_come_back_in_the_next_run_until_they_are_reset() {
+        let project = Project::new("keep");
+        let folder = project.root.join(".pulsar");
+        let run = |change: &dyn Fn(&mut Driver)| {
+            let hub = EventHub::new();
+            let mut driver = Driver::new(Some(project.root.clone()), false);
+            driver.keep_bindings_in(&folder);
+            frame(&mut driver, &hub, &wanted(7));
+            let before = driver.keys(Some(7), "Jump");
+            change(&mut driver);
+            before
+        };
+        assert_eq!(
+            run(&|d| d.bind("Jump", "Keyboard", "Keyboard.KeyJ").unwrap()),
+            ["Keyboard.Space"]
+        );
+        assert_eq!(
+            run(&|d| d.reset_bindings(Some("Jump")).unwrap()),
+            ["Keyboard.KeyJ"]
+        );
+        assert_eq!(run(&|_| {}), ["Keyboard.Space"]);
+    }
+
+    #[test]
+    fn a_menu_before_the_game_changes_the_projects_mappings() {
+        let project = Project::new("rebind_menu");
+        let hub = EventHub::new();
+        let mut driver = Driver::new(Some(project.root.clone()), false);
+        driver.set_suppressed(true);
+        frame(&mut driver, &hub, &[]);
+        assert_eq!(driver.slots("Jump")[0].slots[0].name, "Keyboard");
+        assert_eq!(driver.pressed_key(), None);
+        hub.publish(
+            Channel::Global,
+            pulsar_events::builtin::KeyDown {
+                key: code_of("Keyboard.KeyJ"),
+            },
+        );
+        frame(&mut driver, &hub, &[]);
+        let key = driver.pressed_key().expect("a key went down");
+        driver.bind("Jump", "", &key).unwrap();
+        frame(&mut driver, &hub, &[]);
+        assert_eq!(driver.pressed_key(), None, "held is not pressed again");
+        assert_eq!(
+            driver.bound_key("Jump", "Keyboard").as_deref(),
+            Some("Keyboard.KeyJ")
+        );
+        // The game begins.
+        frame(&mut driver, &hub, &wanted(7));
+        assert_eq!(driver.keys(Some(7), "Jump"), ["Keyboard.KeyJ"]);
     }
 
     #[test]

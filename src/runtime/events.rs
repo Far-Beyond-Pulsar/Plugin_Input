@@ -51,9 +51,9 @@
 //! `action` is the action's event name (`Jump`), `key` a key id
 //! (`Keyboard.KeyJ`), `entity` the object whose mapping is rebound (0 for a
 //! global mapping). The action is bound to `key` from the next input update
-//! on, in every mapping of that object that has it; the change is the
-//! session's, so a game that keeps bindings between runs saves them itself
-//! and rebinds at start.
+//! on, in place of its key on the same device, and the player's choice is kept
+//! for the next run. An action with several directions needs the slot named:
+//! that is `input::bind_key` (`super::input_natives`).
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -217,6 +217,12 @@ pub enum Raw {
         control: Pad,
         value: f32,
     },
+    /// An on-screen control (`VirtualKey`).
+    Touch {
+        key: String,
+        x: f32,
+        y: f32,
+    },
 }
 
 /// Shared with the handlers the bus calls.
@@ -288,6 +294,11 @@ impl HubBinding {
         route(MouseWheel::stable_type_id(), |e| Raw::Wheel {
             x: float(e, 0),
             y: float(e, 1),
+        });
+        route(VirtualKey::stable_type_id(), |e| Raw::Touch {
+            key: text(e, 0),
+            x: float(e, 1) as f32,
+            y: float(e, 2) as f32,
         });
         let pads = inbox.clone();
         listen(

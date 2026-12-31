@@ -133,7 +133,7 @@ impl ActionEditor {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let project_root = library::project_root(&path);
+        let project_root = library::editor_project_root(&path);
         let doc = cx.new(|cx| {
             let mut doc = Document::<ActionAsset>::open(Some(path), cx);
             if let Some(undo) = undo {
@@ -262,7 +262,7 @@ impl ActionEditor {
         let others: Vec<String> = library
             .action_claimants(id)
             .iter()
-            .filter(|e| e.path != path && !same_path(&e.path, &path))
+            .filter(|e| !library::same_file(&e.path, &path))
             .map(|e| e.relative.clone())
             .collect();
         if others.is_empty() {
@@ -290,16 +290,6 @@ impl ActionEditor {
             )
             .into_any_element(),
         )
-    }
-}
-
-fn same_path(a: &std::path::Path, b: &std::path::Path) -> bool {
-    match (
-        engine_fs::virtual_fs::canonicalize(a),
-        engine_fs::virtual_fs::canonicalize(b),
-    ) {
-        (Ok(a), Ok(b)) => a == b,
-        _ => false,
     }
 }
 

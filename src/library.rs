@@ -12,7 +12,7 @@
 //! reference to it as unresolved until one of the copies gets a new id.
 
 use std::collections::{BTreeMap, HashMap};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use rayon::prelude::*;
@@ -88,6 +88,24 @@ pub fn project_root(file: &Path) -> PathBuf {
         .or_else(|| ancestors().find(|d| engine_fs::virtual_fs::is_dir(&d.join(".pulsar"))))
         .unwrap_or(start)
         .to_path_buf()
+}
+
+/// [`project_root`] of the file an editor shows: the open project when the file
+/// is in it. That needs no disk access, as an editor is made on the UI thread.
+/// Only a file outside it is looked up on disk.
+pub fn editor_project_root(file: &Path) -> PathBuf {
+    let open = engine_state::get_project_path().map_or_else(PathBuf::new, PathBuf::from);
+    root_in(file, &open)
+}
+
+fn root_in(file: &Path, open_project: &Path) -> PathBuf {
+    let is_inside =
+        !open_project.as_os_str().is_empty() && path_key(file).starts_with(path_key(open_project));
+    if is_inside {
+        open_project.to_path_buf()
+    } else {
+        project_root(file)
+    }
 }
 
 /// `path` relative to `root`, with `/` separators; `path` itself if it isn't
@@ -443,17 +461,33 @@ impl ActionSource for Library {
     }
 }
 
-fn same_file(a: &Path, b: &Path) -> bool {
-    if a == b {
-        return true;
+/// Whether two paths name one file, by their spelling: the editors ask for every
+/// action of the project while they draw, so no disk access. A file reached
+/// through a link is another path.
+pub(crate) fn same_file(a: &Path, b: &Path) -> bool {
+    a == b || path_key(a) == path_key(b)
+}
+
+/// `path` with `.` and `..` applied and, on Windows, its case folded and the
+/// verbatim prefix dropped.
+fn path_key(path: &Path) -> PathBuf {
+    let mut key = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                if !key.pop() {
+                    key.push(component);
+                }
+            }
+            other => key.push(other),
+        }
     }
-    match (
-        engine_fs::virtual_fs::canonicalize(a),
-        engine_fs::virtual_fs::canonicalize(b),
-    ) {
-        (Ok(a), Ok(b)) => a == b,
-        _ => false,
+    if cfg!(windows) {
+        let folded = key.to_string_lossy().to_lowercase();
+        return PathBuf::from(folded.strip_prefix(r"\\?\").unwrap_or(&folded));
     }
+    key
 }
 
 fn collect(dir: &Path, out: &mut Vec<(PathBuf, bool)>) {
@@ -491,14 +525,14 @@ pub fn stamp_file(path: &Path) -> Result<AssetId, String> {
     if is_action {
         let (mut asset, _) = ActionAsset::parse(&text)?;
         if asset.stamp() {
-            engine_fs::virtual_fs::write_file(path, asset.to_text().as_bytes())
+            engine_fs::virtual_fs::save_file(path, asset.to_text().as_bytes())
                 .map_err(|e| e.to_string())?;
         }
         Ok(asset.id)
     } else {
         let (mut asset, _) = MappingAsset::parse(&text)?;
         if asset.stamp() {
-            engine_fs::virtual_fs::write_file(path, asset.to_text().as_bytes())
+            engine_fs::virtual_fs::save_file(path, asset.to_text().as_bytes())
                 .map_err(|e| e.to_string())?;
         }
         Ok(asset.id)
@@ -649,6 +683,32 @@ mod tests {
         );
         assert!(lib.name_clash("Unique", &jump.id).is_none());
         assert_eq!(lib.mapping_at_relative("M.inputmap").unwrap().id, map.id);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn a_file_is_matched_by_spelling_without_looking_at_the_disk() {
+        // Nothing here exists, so anything that asked the disk would differ.
+        let root = std::env::temp_dir().join("input_plugin_no_such_project");
+        let file = root.join("input/Jump.inputaction");
+        assert!(same_file(
+            &file,
+            &root.join("input/./old/../Jump.inputaction")
+        ));
+        assert!(!same_file(&file, &root.join("input/Run.inputaction")));
+        if cfg!(windows) {
+            assert!(same_file(&file, &root.join("INPUT/jump.inputaction")));
+        }
+        assert_eq!(root_in(&file, &root), root);
+    }
+
+    #[test]
+    fn a_file_outside_the_open_project_finds_its_own_root() {
+        let dir = project("outside");
+        std::fs::write(dir.join("Pulsar.toml"), "").unwrap();
+        let file = dir.join("input/Jump.inputaction");
+        assert_eq!(root_in(&file, &dir.join("another_project")), dir);
+        assert_eq!(root_in(&file, Path::new("")), dir);
         std::fs::remove_dir_all(&dir).ok();
     }
 

@@ -270,6 +270,7 @@ Input.Name.Device.Keyboard: 键盘
 Input.Name.Device.Mouse: 鼠标
 Input.Name.Device.Gamepad: 游戏手柄
 Input.Name.Device.Wheel: 方向盘
+Input.Name.Device.Touch: 触摸
 Input.Name.Device.Button: 按钮
 Input.Name.Device.1DAxis: 1D 轴
 Input.Name.Device.2DAxis: 2D 轴

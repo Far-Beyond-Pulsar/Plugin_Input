@@ -250,7 +250,7 @@ impl MapCtx {
         }
         let mut action = ActionAsset::new();
         action.value_type = value_type;
-        engine_fs::virtual_fs::write_file(&path, action.to_text().as_bytes())
+        engine_fs::virtual_fs::save_file(&path, action.to_text().as_bytes())
             .map_err(|e| e.to_string())?;
         let root = self.lib.read(cx).root().to_path_buf();
         let hint = library::relative_path(&root, &path);
@@ -274,7 +274,7 @@ impl MappingEditor {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let project_root = library::project_root(&path);
+        let project_root = library::editor_project_root(&path);
         let doc = cx.new(|cx| {
             let mut doc = Document::<MappingAsset>::open(Some(path), cx);
             if let Some(undo) = undo {

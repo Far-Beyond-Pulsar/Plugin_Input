@@ -270,6 +270,7 @@ Input.Name.Device.Keyboard: Tastatur
 Input.Name.Device.Mouse: Maus
 Input.Name.Device.Gamepad: Gamepad
 Input.Name.Device.Wheel: Lenkrad
+Input.Name.Device.Touch: Touch
 Input.Name.Device.Button: Taste
 Input.Name.Device.1DAxis: 1D-Achse
 Input.Name.Device.2DAxis: 2D-Achse

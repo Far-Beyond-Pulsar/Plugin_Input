@@ -3,8 +3,8 @@
 use gpui::*;
 use rust_i18n::t;
 use ui::{h_flex, v_flex, ActiveTheme, Icon, IconName};
+use ui_common::{chrome, tokens};
 
-use super::super::common::chrome::empty_message;
 use super::super::form::chip;
 use super::super::open_asset;
 use super::ActionCtx;
@@ -65,13 +65,13 @@ impl Render for UsagePanel {
                     .py_1p5()
                     .gap_2()
                     .items_center()
-                    .rounded(px(6.0))
+                    .rounded(theme.radius)
                     .cursor_pointer()
-                    .hover(|r| r.bg(theme.accent.opacity(0.14)))
+                    .hover(|r| r.bg(theme.accent.opacity(0.5)))
                     .on_click(move |_, window, cx| open_asset(path.clone(), window, cx))
                     .child(
                         Icon::new(IconName::Key)
-                            .size(px(14.0))
+                            .size(tokens::ICON_BUTTON)
                             .text_color(theme.info),
                     )
                     .child(
@@ -100,7 +100,7 @@ impl Render for UsagePanel {
             .collect();
 
         let body = if rows.is_empty() {
-            empty_message(
+            chrome::empty_state(
                 IconName::Key,
                 t!("Input.Usage.Unused").to_string(),
                 t!("Input.Usage.UnusedHint").to_string(),

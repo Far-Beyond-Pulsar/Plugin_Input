@@ -120,6 +120,8 @@ Input.Common.NewAction: 新規アクション…
 Input.Common.NewActionDetail: このマッピングの隣にアクションファイルを作成
 Input.Common.ChooseKey: キーを選択
 Input.Bindings.DuplicateTip: 複製 (Ctrl+D)
+Input.Bindings.FoldTip: このバインディングを表示または非表示
+Input.Bindings.MoreTip: その他の操作
 Input.Bindings.RemoveTip: 削除 (Delete)
 Input.Common.Binding: バインディング
 Input.Bindings.AddBindingTip: このカテゴリにバインディングを追加

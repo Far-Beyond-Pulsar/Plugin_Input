@@ -11,6 +11,7 @@ use gpui::*;
 use rust_i18n::t;
 use ui::input::{InputEvent, InputState, TextInput};
 use ui::{h_flex, v_flex, ActiveTheme, Icon, IconName, Sizable, StyledExt};
+use ui_common::tokens;
 
 /// One thing that can be chosen.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -278,9 +279,9 @@ impl Chooser {
                             .gap_2()
                             .items_center()
                             .cursor_pointer()
-                            .when(highlighted, |r| r.bg(theme.accent.opacity(0.18)))
-                            .when(selected, |r| r.bg(theme.accent.opacity(0.28)))
-                            .hover(|r| r.bg(theme.accent.opacity(0.14)))
+                            .when(highlighted, |r| r.bg(theme.accent.opacity(0.5)))
+                            .when(selected, |r| r.bg(theme.accent))
+                            .hover(|r| r.bg(theme.accent.opacity(0.5)))
                             .child(
                                 div()
                                     .flex_shrink_0()
@@ -304,7 +305,7 @@ impl Chooser {
                                     div()
                                         .flex_shrink_0()
                                         .px_1p5()
-                                        .rounded(px(4.0))
+                                        .rounded(theme.radius)
                                         .bg(theme.secondary)
                                         .text_xs()
                                         .text_color(theme.muted_foreground)
@@ -352,7 +353,7 @@ impl Render for Chooser {
                     .border_color(theme.border)
                     .child(
                         Icon::new(IconName::Search)
-                            .size(px(14.0))
+                            .size(tokens::ICON_BUTTON)
                             .text_color(theme.muted_foreground),
                     )
                     .child(

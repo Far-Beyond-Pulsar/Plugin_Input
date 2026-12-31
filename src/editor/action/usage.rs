@@ -5,10 +5,10 @@ use rust_i18n::t;
 use ui::{h_flex, v_flex, ActiveTheme, Icon, IconName};
 
 use super::super::common::chrome::empty_message;
-use super::super::common::panel::dock_panel;
 use super::super::form::chip;
 use super::super::open_asset;
 use super::ActionCtx;
+use ui_asset_editor::panel::dock_panel;
 
 pub struct UsagePanel {
     ctx: ActionCtx,

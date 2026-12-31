@@ -21,11 +21,11 @@ use crate::model::presets::presets_for;
 use crate::model::{ActionRef, AssetId};
 
 use super::super::common::chrome::{empty_message, panel_bar};
-use super::super::common::panel::dock_panel;
 use super::super::drag::{ActionDrag, DragGhost};
 use super::super::form::chip;
 use super::super::open_asset;
 use super::MapCtx;
+use ui_asset_editor::panel::dock_panel;
 
 const ROW_HEIGHT: f32 = 44.0;
 

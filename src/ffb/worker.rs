@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use super::{
     rumble_output, wheel_output, ForceConfig, ForceDevice, Request, RumbleDevice, RumbleOutput,
-    WheelOutput, RAMP, STALL_AFTER,
+    RAMP, STALL_AFTER,
 };
 
 /// How often a wheel that could not be opened is tried again.
@@ -202,7 +202,7 @@ mod tests {
     use std::sync::{Arc, Mutex};
 
     use super::*;
-    use crate::ffb::{Rumble, Supports, DEFAULT_WHEEL_STRENGTH};
+    use crate::ffb::{Rumble, Supports, WheelOutput, DEFAULT_WHEEL_STRENGTH};
 
     /// The silence a mock compares with.
     const SILENCE: WheelOutput = WheelOutput {
@@ -223,6 +223,7 @@ mod tests {
         rumble: RumbleOutput,
         opened: usize,
         gone: bool,
+        rumble_gone: bool,
         dropped: usize,
     }
 
@@ -261,7 +262,13 @@ mod tests {
 
     impl RumbleDevice for Mock {
         fn play(&mut self, output: RumbleOutput, _: Instant) -> bool {
-            self.0.lock().unwrap().rumble = output;
+            let mut log = self.0.lock().unwrap();
+            if log.rumble_gone {
+                // An unplugged pad's motors are off.
+                log.rumble = RumbleOutput::default();
+                return false;
+            }
+            log.rumble = output;
             true
         }
         fn stop(&mut self) {
@@ -419,6 +426,24 @@ mod tests {
         rig.log.lock().unwrap().gone = false;
         rig.play(SECOND * 3);
         assert_eq!(rig.log.lock().unwrap().opened, 1);
+    }
+
+    #[test]
+    fn a_disconnected_pad_stops_rumbling_and_does_not_start_again() {
+        let mut rig = Rig::new();
+        rig.request.rumble = Some(Rumble {
+            low: 1.0,
+            high: 1.0,
+            until: None,
+        });
+        rig.play(Duration::from_millis(10));
+        assert!(rig.log.lock().unwrap().rumble.low > 0.0);
+        rig.log.lock().unwrap().rumble_gone = true;
+        rig.play(Duration::from_millis(10));
+        assert!(rig.request.rumble.is_none());
+        rig.log.lock().unwrap().rumble_gone = false;
+        rig.play(SECOND);
+        assert_eq!(rig.log.lock().unwrap().rumble, RumbleOutput::default());
     }
 
     #[test]

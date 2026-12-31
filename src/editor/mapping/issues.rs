@@ -11,8 +11,8 @@ use crate::model::validate::MappingFix;
 use crate::model::Severity;
 
 use super::super::common::chrome::{all_clear, issue_row, panel_bar};
-use super::super::common::panel::dock_panel;
 use super::MapCtx;
+use ui_asset_editor::panel::dock_panel;
 
 pub struct IssuesPanel {
     ctx: MapCtx,

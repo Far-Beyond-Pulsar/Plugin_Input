@@ -28,9 +28,9 @@ use crate::model::{ActionAsset, Severity};
 use super::as_panel;
 use super::common::chrome::{banner, toolbar_divider};
 use super::common::document::Document;
-use super::common::panel::{build_workspace, dock_panel, Dock, Layout};
 use super::common::toolbar::{document_controls, file_banners, status_tag};
 use super::state::{Lib, LibraryModel};
+use ui_asset_editor::panel::{build_workspace, dock_panel, Dock, Layout};
 
 /// Dock channel: panels only move between docks of the same editor kind.
 const DOCK_CHANNEL: u32 = 21;

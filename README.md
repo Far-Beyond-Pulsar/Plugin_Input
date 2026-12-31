@@ -45,6 +45,9 @@ publishes the actions in the `input` namespace:
 * Every controller change is also published as the engine event `ControllerChanged`
   (`control`, `value`), in every input mode, so widgets can be moved through with a pad
   while gameplay input is not read.
+* Every connected controller drives the same keys (the last to change wins). Unplugging
+  one releases only what it held. **Beta limit:** there is no player index or device
+  ownership, so local multiplayer with a device per player is not supported.
 * While a game's text field has the focus (`GameplayKeyboardTaken`), keyboard keys read
   released, so typing fires no action. The mouse, controllers and wheels work as before.
 
@@ -76,6 +79,11 @@ Blueprint handles `input::Move.triggered` with `Self` scope (`.agents/TRAITS.md`
   per world (otherwise `PULSAR_PROJECT_ROOT`, then the working directory);
 * `runtime::end_session(world)`: release the world's listeners on the hub and its
   controller thread when the game ends.
+
+## Text input
+
+This plugin reports keys, not typed text. **Beta limit:** text fields in a game's UI have no
+IME, so text that needs one (Chinese, Japanese, Korean) cannot be typed into them.
 
 ## Steering wheels
 
@@ -151,6 +159,8 @@ and inverting the constant force. The player's strength only lowers them.
 * No tick from the game for 250 ms (a stall, a pause, a menu) silences the
   devices, as do losing focus (Windows only), leaving the level and ending the
   session. A lost wheel is not started again by itself.
+* A rumble ends when the pads that were shaking are disconnected, and one
+  plugged back in stays still until asked again.
 * An effect expires on a wheel after 0.5 s unless sent again, so a killed
   process leaves none on. XInput rumble has no such expiry.
 

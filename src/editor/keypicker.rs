@@ -66,7 +66,8 @@ pub struct KeyPicker {
     wheel_start: Option<WheelState>,
     poll: Option<Task<()>>,
     capture: FocusHandle,
-    modifiers: Modifiers,
+    /// Modifiers that were held when listening began, until they are let go.
+    held_before: Modifiers,
     _chosen: Subscription,
 }
 
@@ -103,7 +104,7 @@ impl KeyPicker {
             wheel_start: None,
             poll: None,
             capture: cx.focus_handle(),
-            modifiers: Modifiers::default(),
+            held_before: Modifiers::default(),
             _chosen: chosen,
         }
     }
@@ -129,7 +130,7 @@ impl KeyPicker {
 
     fn start_listening(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.listening = true;
-        self.modifiers = window.modifiers();
+        self.held_before = window.modifiers();
         window.focus(&self.capture, cx);
         self.pads = Some(Gamepads::spawn());
         self.wheels = Some(Wheels::spawn());
@@ -207,18 +208,40 @@ impl KeyPicker {
 
     /// Modifier keys arrive as a change of state, not as key presses.
     fn on_modifiers(&mut self, event: &ModifiersChangedEvent, cx: &mut Context<Self>) {
-        let (was, now) = (self.modifiers, event.modifiers);
-        self.modifiers = now;
-        let pressed = [
-            (!was.shift && now.shift, "Keyboard.ShiftLeft"),
-            (!was.control && now.control, "Keyboard.ControlLeft"),
-            (!was.alt && now.alt, "Keyboard.AltLeft"),
-            (!was.platform && now.platform, "Keyboard.SuperLeft"),
-        ];
-        if let Some((_, key)) = pressed.into_iter().find(|(on, _)| *on) {
+        if let Some(key) = modifier_key(&mut self.held_before, event.modifiers, event.sides) {
             self.finish(key.to_string(), cx);
         }
     }
+}
+
+/// The modifier key just pressed, if any. Those in `held_before` count only
+/// once they have been let go. Where the platform tells the sides, a key whose
+/// side is not yet known is left for the next event; where it does not (`sides`
+/// is `None`), the left key is meant.
+fn modifier_key(
+    held_before: &mut Modifiers,
+    now: Modifiers,
+    sides: Option<ModifierSides>,
+) -> Option<&'static str> {
+    held_before.shift &= now.shift;
+    held_before.control &= now.control;
+    held_before.alt &= now.alt;
+    held_before.platform &= now.platform;
+    let of = |m: Modifiers| [m.shift, m.control, m.alt, m.platform];
+    let keys = [
+        ["Keyboard.ShiftLeft", "Keyboard.ShiftRight"],
+        ["Keyboard.ControlLeft", "Keyboard.ControlRight"],
+        ["Keyboard.AltLeft", "Keyboard.AltRight"],
+        ["Keyboard.SuperLeft", "Keyboard.SuperRight"],
+    ];
+    (0..keys.len())
+        .filter(|&i| of(now)[i] && !of(*held_before)[i])
+        .find_map(|i| match sides {
+            Some(sides) if of(sides.left)[i] => Some(keys[i][0]),
+            Some(sides) if of(sides.right)[i] => Some(keys[i][1]),
+            Some(_) => None,
+            None => Some(keys[i][0]),
+        })
 }
 
 impl Render for KeyPicker {
@@ -333,5 +356,52 @@ impl Render for KeyPicker {
             )
             .child(self.chooser.clone())
             .into_any_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    // Not `super::*`: GPUI's `test` attribute would take the place of the standard one.
+    use super::modifier_key;
+    use gpui::{ModifierSides, Modifiers};
+
+    #[test]
+    fn a_right_modifier_is_bound_as_the_right_key() {
+        let shift = Modifiers::shift();
+        let right = ModifierSides {
+            right: shift,
+            ..ModifierSides::default()
+        };
+        let mut held = Modifiers::default();
+        // The side can be told one event late.
+        let unknown = Some(ModifierSides::default());
+        assert_eq!(modifier_key(&mut held, shift, unknown), None);
+        assert_eq!(
+            modifier_key(&mut held, shift, Some(right)),
+            Some("Keyboard.ShiftRight")
+        );
+        assert_eq!(
+            modifier_key(&mut held, shift, None),
+            Some("Keyboard.ShiftLeft")
+        );
+    }
+
+    #[test]
+    fn a_modifier_held_before_listening_counts_once_pressed_again() {
+        let control = Modifiers::control();
+        let sides = Some(ModifierSides {
+            left: control,
+            ..ModifierSides::default()
+        });
+        let mut held = control;
+        assert_eq!(modifier_key(&mut held, control, sides), None);
+        assert_eq!(
+            modifier_key(&mut held, Modifiers::default(), sides),
+            None
+        );
+        assert_eq!(
+            modifier_key(&mut held, control, sides),
+            Some("Keyboard.ControlLeft")
+        );
     }
 }

@@ -22,6 +22,7 @@ use ui::dock::PanelEvent;
 use ui::tag::Tag;
 use ui::workspace::Workspace;
 use ui::{h_flex, ActiveTheme, Icon, IconName, Sizable, StyledExt};
+use ui_common::{chrome, tokens};
 
 use crate::library::{self, Library};
 use crate::model::behavior::ValueType;
@@ -29,7 +30,6 @@ use crate::model::presets::Preset;
 use crate::model::{ActionAsset, ActionRef, Asset, AssetId, MappingAsset, Severity};
 
 use super::as_panel;
-use super::common::chrome::toolbar_divider;
 use super::common::document::Document;
 use super::common::toolbar::{document_controls, file_banners, status_tag};
 use super::state::{Lib, LibraryModel, Sel, Selection};
@@ -338,26 +338,17 @@ impl MappingEditor {
         let copy_id = id.to_string();
         let count = asset.entry_count();
 
-        h_flex()
-            .w_full()
-            .flex_shrink_0()
-            .h(px(40.0))
-            .px_2()
-            .gap_2()
-            .items_center()
-            .bg(theme.secondary)
-            .border_b_1()
-            .border_color(theme.border)
+        chrome::toolbar(cx)
             .child(document_controls(
                 "mapping",
                 &self.ctx.doc,
                 &self.confirm,
                 cx,
             ))
-            .child(toolbar_divider(cx))
+            .child(chrome::divider(cx))
             .child(
                 Icon::new(IconName::Key)
-                    .size(px(15.0))
+                    .size(tokens::ICON_BAR)
                     .text_color(theme.warning),
             )
             .child(
@@ -371,7 +362,7 @@ impl MappingEditor {
                 div()
                     .px_1p5()
                     .py_0p5()
-                    .rounded(px(4.0))
+                    .rounded(theme.radius)
                     .bg(theme.background)
                     .text_xs()
                     .text_color(theme.muted_foreground)

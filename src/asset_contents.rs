@@ -469,7 +469,8 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         check(&AssetCheck {
             project_root: root.path(),
-            path: &root.path().join("Jump.inputaction"),
+            // A name that no example the plugin ships has.
+            path: &root.path().join("CheckedHere.inputaction"),
             current,
             contents,
         })

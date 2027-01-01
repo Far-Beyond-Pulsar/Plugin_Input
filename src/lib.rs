@@ -151,8 +151,6 @@ impl EditorPluginEditor for InputPlugin {
 }
 
 #[cfg(feature = "editor")]
-impl EditorPluginStatusbar for InputPlugin {}
-#[cfg(feature = "editor")]
 impl EditorPluginAi for InputPlugin {}
 #[cfg(feature = "editor")]
 impl EditorPluginComponents for InputPlugin {

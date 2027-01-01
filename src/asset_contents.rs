@@ -15,7 +15,9 @@ use serde_json::{json, Map, Value};
 use crate::library::Library;
 use crate::model::mapping::{Category, Entry};
 use crate::model::validate::ActionSource;
-use crate::model::{ActionAsset, Asset, AssetId, MappingAsset, Modifier, Severity, Trigger};
+use crate::model::{
+    peek_id, ActionAsset, Asset, AssetId, MappingAsset, Modifier, Severity, Trigger,
+};
 
 /// Register both types. `origin` is the plugin's.
 pub(crate) fn registrations(origin: &'static str) -> [AssetContentRegistration; 2] {
@@ -86,10 +88,17 @@ fn describe_mapping() -> String {
 "categories": at least one of {{"id":1,"name":"Movement","entries":[...]}}; ids are whole numbers above 0, each used once.
 Each entry: {{"id":1,"key":"Keyboard.Space","action":{{"id":"<id in the .inputaction file>","hint":"input/Jump.inputaction"}},"enabled":true,"triggers":[],"modifiers":[],"note":""}}
 Entry ids are whole numbers above 0, each used once in the whole file.
-"key": Device.Name, such as Keyboard.KeyW, Keyboard.Space, Mouse.Left, Gamepad.FaceBottom, Gamepad.LeftStick. An unknown key is refused.
+"key": Device.Name, one of the keys listed at the end, written exactly so. An unknown key is refused.
 "action": null when none is chosen yet.
 An entry's triggers and modifiers run before the action's own.
-{VALUE_RULES}"#
+{VALUE_RULES}
+Keys: {keys}"#,
+        keys = crate::keys::catalog()
+            .all()
+            .iter()
+            .map(|key| key.id.as_str())
+            .collect::<Vec<_>>()
+            .join(" ")
     )
 }
 
@@ -245,10 +254,30 @@ fn read_current<A: Asset>(text: &str) -> Option<A> {
     A::parse(text).ok().map(|(asset, _)| asset)
 }
 
+/// The id the file has now. A file that cannot be read as an asset may still
+/// say it; when it is not even JSON, the caller has to give it.
+fn current_id<A>(
+    current: Option<&A>,
+    text: &str,
+    id: fn(&A) -> &AssetId,
+    new: &Map<String, Value>,
+) -> Result<Option<AssetId>, String> {
+    if let Some(current) = current {
+        return Ok(Some(id(current).clone()));
+    }
+    let given = new.get("id").and_then(Value::as_str);
+    if serde_json::from_str::<Value>(text).is_err() && given.is_none_or(str::is_empty) {
+        return Err(
+            "id: the file cannot be read, so give the id it had; other files refer to the asset by it"
+                .to_string(),
+        );
+    }
+    Ok(peek_id(text))
+}
+
 /// `new` as a `T`, after each field and behaviour was looked at.
 fn typed<T: DeserializeOwned>(new: &Map<String, Value>) -> Result<T, String> {
-    serde_json::from_value(Value::Object(new.clone()))
-        .map_err(|error| format!("contents: {error}"))
+    serde_json::from_value(Value::Object(new.clone())).map_err(|error| format!("contents: {error}"))
 }
 
 fn kept_behaviours(current: &str) -> Vec<Value> {
@@ -268,13 +297,14 @@ fn check_action(check: &AssetCheck<'_>) -> Result<AssetChecked, String> {
     let mut action: ActionAsset = typed(&new)?;
 
     let current: Option<ActionAsset> = read_current(check.current);
+    let id = current_id(current.as_ref(), check.current, |a| &a.id, &new)?;
     nothing_lost(
         &Value::Object(new),
         &serde_json::to_value(&action).map_err(|error| error.to_string())?,
         "",
     )?;
     no_new_fields(&action.extra, current.as_ref().map(|a| &a.extra), "")?;
-    keep_id(&mut action.id, current.as_ref().map(|a| &a.id))?;
+    keep_id(&mut action.id, id.as_ref())?;
     action.stamp();
     if !(0.0..=1.0).contains(&action.actuation_threshold) {
         return Err("actuation_threshold: must be from 0 to 1".to_string());
@@ -340,6 +370,7 @@ fn check_mapping(check: &AssetCheck<'_>) -> Result<AssetChecked, String> {
     let mut mapping: MappingAsset = typed(&new)?;
 
     let current: Option<MappingAsset> = read_current(check.current);
+    let id = current_id(current.as_ref(), check.current, |a| &a.id, &new)?;
     if !new.contains_key("categories") {
         return Err("categories: a mapping needs at least one".to_string());
     }
@@ -349,7 +380,7 @@ fn check_mapping(check: &AssetCheck<'_>) -> Result<AssetChecked, String> {
         "",
     )?;
     no_new_fields(&mapping.extra, current.as_ref().map(|m| &m.extra), "")?;
-    keep_id(&mut mapping.id, current.as_ref().map(|m| &m.id))?;
+    keep_id(&mut mapping.id, id.as_ref())?;
     mapping.stamp();
     check_ids(&mapping, current.as_ref())?;
 
@@ -498,6 +529,27 @@ mod tests {
         )
         .unwrap();
         assert!(checked.text.contains("mystery") && checked.text.contains("future"));
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_read_keeps_its_id() {
+        let id = "00000000-0000-0000-0000-000000000001";
+        let broken = format!(r#"{{"id":"{id}","value_type":"axis9"}}"#);
+        let checked = run(check_action, &broken, "{}").unwrap();
+        assert!(checked.text.contains(id));
+        let other = r#"{"id":"00000000-0000-0000-0000-000000000002"}"#;
+        assert!(run(check_action, &broken, other).is_err());
+        let error = run(check_action, "{ nope", "{}").unwrap_err();
+        assert!(error.starts_with("id:"), "{error}");
+        assert!(run(check_action, "{ nope", other).is_ok());
+    }
+
+    #[test]
+    fn the_description_names_every_key() {
+        let text = describe_mapping();
+        for key in crate::keys::catalog().all() {
+            assert!(text.contains(key.id.as_str()), "{}", key.id);
+        }
     }
 
     #[test]

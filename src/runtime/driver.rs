@@ -286,10 +286,50 @@ impl Driver {
         })
     }
 
+    /// The actions that use `key` (a key id) in the active mappings, or with
+    /// none active in the project's ([`InputSystem::key_users`]).
+    pub fn key_users(&mut self, key: &str) -> Vec<String> {
+        let Some(key) = crate::keys::catalog().index_of(key.trim()) else {
+            return Vec::new();
+        };
+        if !self.system.is_empty() {
+            return self.system.key_users(key);
+        }
+        self.project_mappings().key_users(key)
+    }
+
+    /// The actions in conflict with `action` over any of its keys, in the
+    /// mappings [`Self::slots`] answers from ([`InputSystem::conflicts`]).
+    pub fn conflicts(&mut self, action: &str) -> Vec<String> {
+        self.conflicts_on(action, None)
+    }
+
+    fn conflicts_on(&mut self, action: &str, key: Option<usize>) -> Vec<String> {
+        if !self.system.slots(action).is_empty() {
+            return self.system.conflicts(action, key);
+        }
+        self.project_mappings().conflicts(action, key)
+    }
+
+    /// Every mapping of the project with the player's keys, for a question
+    /// asked before the game has one active.
+    fn project_mappings(&mut self) -> InputSystem {
+        let library = self.assets.library();
+        let mut all = InputSystem::new();
+        all.set_bindings(self.keeper.bindings());
+        for mapping in library.mappings() {
+            all.add(&mapping.asset, library.as_ref(), 0, None);
+        }
+        all
+    }
+
     /// Put `key` (a key id like `Keyboard.KeyJ`) in `slot` of `action`, and keep
     /// it for the next run. The action's other slots stay. An empty `slot` is the
     /// one on the key's device, if all of them there do the same.
-    pub fn bind(&mut self, action: &str, slot: &str, key: &str) -> Result<(), String> {
+    ///
+    /// The key is bound even where other actions use it: their names are
+    /// returned, empty when there is no conflict.
+    pub fn bind(&mut self, action: &str, slot: &str, key: &str) -> Result<Vec<String>, String> {
         let Some(index) = crate::keys::catalog().index_of(key.trim()) else {
             return Err(format!("`{}` isn't a known key", key.trim()));
         };
@@ -310,7 +350,7 @@ impl Driver {
             return Err(refused);
         }
         self.system.set_bindings(self.keeper.bindings());
-        Ok(())
+        Ok(self.conflicts_on(action, Some(index)))
     }
 
     /// Give `action` (its event name), or with `None` every action, the keys of
@@ -342,7 +382,12 @@ impl Driver {
 
     /// [`Self::bind`] without a slot, where a mapping owned by `owner` (`None`:
     /// a global one) binds `action`.
-    pub fn rebind(&mut self, owner: Option<u64>, action: &str, key: &str) -> Result<(), String> {
+    pub fn rebind(
+        &mut self,
+        owner: Option<u64>,
+        action: &str,
+        key: &str,
+    ) -> Result<Vec<String>, String> {
         if !self.system.binds(owner, action) {
             return Err(match owner {
                 Some(owner) => format!("no mapping of owner {owner} binds `{action}`"),
@@ -583,13 +628,17 @@ impl Driver {
                     key,
                 } => {
                     let owner = (entity != 0).then_some(entity);
-                    if let Err(error) = self.rebind(owner, &action, &key) {
-                        // Said once, like a mapping that can't be found.
+                    let problem = match self.rebind(owner, &action, &key) {
+                        Ok(others) => conflict_message(&action, &key, &others),
+                        Err(error) => Some(error),
+                    };
+                    // Said once, like a mapping that can't be found.
+                    if let Some(problem) = problem {
                         if self
                             .reported
                             .insert(format!("rebind:{entity}:{action}:{key}"))
                         {
-                            tracing::warn!("input: {error}");
+                            tracing::warn!("input: {problem}");
                         }
                     }
                 }
@@ -805,6 +854,16 @@ fn feed(raw: &mut RawInput, inbox: &Inbox, gamepad: bool) {
             Raw::Touch { ref key, x, y } => raw.touch(key, x, y),
         }
     }
+}
+
+/// What to say of a key bound while `others` use it; `None` when none do.
+pub(super) fn conflict_message(action: &str, key: &str, others: &[String]) -> Option<String> {
+    (!others.is_empty()).then(|| {
+        format!(
+            "`{key}` of `{action}` is also used by `{}`",
+            others.join("`, `")
+        )
+    })
 }
 
 #[cfg(test)]
@@ -1390,7 +1449,9 @@ mod tests {
             before
         };
         assert_eq!(
-            run(&|d| d.bind("Jump", "Keyboard", "Keyboard.KeyJ").unwrap()),
+            run(&|d| {
+                d.bind("Jump", "Keyboard", "Keyboard.KeyJ").unwrap();
+            }),
             ["Keyboard.Space"]
         );
         assert_eq!(
@@ -1398,6 +1459,54 @@ mod tests {
             ["Keyboard.KeyJ"]
         );
         assert_eq!(run(&|_| {}), ["Keyboard.Space"]);
+    }
+
+    #[test]
+    fn a_rebind_reports_the_actions_that_already_use_the_key() {
+        let project = Project::new("rebind_conflict");
+        let fire = ActionAsset::new();
+        let talk = ActionAsset::new();
+        std::fs::write(project.root.join("input/Fire.inputaction"), fire.to_text()).unwrap();
+        std::fs::write(project.root.join("input/Talk.inputaction"), talk.to_text()).unwrap();
+        let mut map = MappingAsset::new();
+        let cat = map.categories[0].id;
+        let reference = |action: &ActionAsset, name: &str| {
+            Some(ActionRef::new(
+                action.id.clone(),
+                format!("input/{name}.inputaction"),
+            ))
+        };
+        map.add_entry(cat, "Keyboard.Space", reference(&project.jump, "Jump"));
+        map.add_entry(cat, "Keyboard.KeyF", reference(&fire, "Fire"));
+        // A held key is told apart from a plain press: no conflict.
+        let held = map.add_entry(cat, "Keyboard.KeyG", reference(&talk, "Talk"));
+        map.entry_mut(held.unwrap()).unwrap().triggers = vec![Tolerant::Known(Trigger::Hold {
+            seconds: 0.5,
+            once: false,
+        })];
+        std::fs::write(project.root.join("input/Game.inputmap"), map.to_text()).unwrap();
+
+        let hub = EventHub::new();
+        let mut driver = Driver::new(Some(project.root.clone()), false);
+        // Before play every mapping of the project answers, the plugins' too.
+        assert!(driver
+            .key_users("Keyboard.KeyF")
+            .contains(&"Fire".to_string()));
+        frame(&mut driver, &hub, &wanted(7));
+        assert_eq!(driver.key_users("Keyboard.KeyF"), ["Fire"]);
+        assert!(driver.key_users("Keyboard.KeyG").is_empty());
+        assert!(driver.key_users("Keyboard.Nope").is_empty());
+        assert!(driver.conflicts("Jump").is_empty());
+
+        let others = driver.rebind(Some(7), "Jump", "Keyboard.KeyF").unwrap();
+        assert_eq!(others, ["Fire"]);
+        assert_eq!(driver.keys(Some(7), "Jump"), ["Keyboard.KeyF"]);
+        assert_eq!(driver.key_users("Keyboard.KeyF"), ["Fire", "Jump"]);
+        assert_eq!(driver.conflicts("Jump"), ["Fire"]);
+        assert_eq!(driver.conflicts("Fire"), ["Jump"]);
+
+        assert!(driver.bind("Jump", "", "Keyboard.KeyG").unwrap().is_empty());
+        assert!(driver.conflicts("Jump").is_empty());
     }
 
     #[test]

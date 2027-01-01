@@ -69,6 +69,8 @@ rust_i18n::i18n!("locales", fallback = "en");
 
 #[cfg(feature = "editor")]
 mod editor;
+#[cfg(feature = "editor")]
+mod asset_contents;
 pub mod event_source;
 mod examples;
 pub mod ffb;

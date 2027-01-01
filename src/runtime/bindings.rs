@@ -328,20 +328,31 @@ impl Writer {
     fn write(&self, file: PathBuf, bindings: Bindings, background: bool) {
         *lock(&self.next) = Some((file, bindings));
         let (next, disk) = (self.next.clone(), self.disk.clone());
-        let write = move || {
-            let _one_at_a_time = lock(&disk);
-            let Some((file, bindings)) = lock(&next).take() else {
-                return;
-            };
-            if let Err(error) = write(&file, &bindings) {
-                tracing::warn!("input: the player's keys were not saved: {error}");
-            }
-        };
+        let write = move || flush(&next, &disk);
         if background {
             editor_task_queue::pools::spawn_background(write);
         } else {
             write();
         }
+    }
+}
+
+/// A game that quits right after a rebind must not lose it: the background
+/// pool may not have come to the write, and ends with the process.
+impl Drop for Writer {
+    fn drop(&mut self) {
+        flush(&self.next, &self.disk);
+    }
+}
+
+/// Write what waits to be written, if anything still does.
+fn flush(next: &Mutex<Option<(PathBuf, Bindings)>>, disk: &Mutex<()>) {
+    let _one_at_a_time = lock(disk);
+    let Some((file, bindings)) = lock(next).take() else {
+        return;
+    };
+    if let Err(error) = write(&file, &bindings) {
+        tracing::warn!("input: the player's keys were not saved: {error}");
     }
 }
 
@@ -526,6 +537,40 @@ mod tests {
         fourth.reset(None, false);
         assert!(!fourth.poll(false));
         assert_eq!(read(&file), Bindings::default());
+        std::fs::remove_dir_all(folder).ok();
+    }
+
+    #[test]
+    fn a_rebind_is_on_disk_when_the_session_ends_before_the_write_ran() {
+        use std::sync::{Barrier, RwLock};
+        let folder = std::env::temp_dir().join(format!("input_quit_{}", std::process::id()));
+        let file = folder.join(FILE);
+        // Every thread of the background pool is busy until the gate opens.
+        let threads = (std::thread::available_parallelism().map_or(1, usize::from) / 2).max(1);
+        let gate = Arc::new(RwLock::new(()));
+        let shut = gate.write().unwrap();
+        let busy = Arc::new(Barrier::new(threads + 1));
+        for _ in 0..threads {
+            let (gate, busy) = (gate.clone(), busy.clone());
+            editor_task_queue::pools::spawn_background(move || {
+                busy.wait();
+                drop(gate.read());
+            });
+        }
+        busy.wait();
+
+        let jump = AssetId::new();
+        let mut keeper = Keeper::default();
+        keeper.open(file.clone(), false);
+        keeper.poll(false);
+        keeper.set(&jump, "Keyboard", key("Keyboard.KeyJ"), true);
+        assert!(!file.exists(), "the write waits for the pool");
+        drop(keeper);
+        assert_eq!(
+            read(&file).key(&jump, "Keyboard"),
+            Some(key("Keyboard.KeyJ"))
+        );
+        drop(shut);
         std::fs::remove_dir_all(folder).ok();
     }
 

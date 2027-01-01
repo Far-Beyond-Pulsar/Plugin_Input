@@ -83,6 +83,9 @@ libc = { workspace = true }
 gpui-ce = { workspace = true, features = ["test-support"] }
 # The possession tests build a level's `WorldRoles`.
 pulsar_traits = { workspace = true }
+# A packaged game's content, as its keys are kept beside it.
+pulsar_content = { workspace = true }
+tempfile = { workspace = true }
 
 [lints]
 workspace = true

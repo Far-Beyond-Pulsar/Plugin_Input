@@ -191,6 +191,10 @@ Input.Banner.StartOver: 最初からやり直す
 Input.Banner.SaveFailed: "保存できませんでした: %{error}"
 Input.Banner.Repaired: "読み込み時に修復しました: %{notes}"
 Input.Banner.Dismiss: 閉じる
+Input.Banner.ChangedOnDisk: "開いた後にファイルがディスク上で変更されました。何も保存されていません。"
+Input.Banner.KeepMine: "自分の変更を保持"
+Input.Banner.LoadTheirs: "相手の変更を読み込む"
+Input.Banner.CancelSave: "キャンセル"
 Input.World.Section: 入力
 Input.World.PlayerMapping: プレイヤー入力マッピング
 Input.World.PlayerMappingHelp: Player Controller が所有した後に Player Character が受け取るキー、マウス、パッドの入力です。

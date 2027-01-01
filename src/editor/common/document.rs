@@ -71,6 +71,10 @@ impl<A: Asset> Kind<A> for Editors {
                 rust_i18n::t!("Input.Banner.Repaired", notes = notes).to_string()
             }
             Text::Dismiss => rust_i18n::t!("Input.Banner.Dismiss").to_string(),
+            Text::BannerChangedOnDisk => rust_i18n::t!("Input.Banner.ChangedOnDisk").to_string(),
+            Text::KeepMine => rust_i18n::t!("Input.Banner.KeepMine").to_string(),
+            Text::LoadTheirs => rust_i18n::t!("Input.Banner.LoadTheirs").to_string(),
+            Text::CancelSave => rust_i18n::t!("Input.Banner.CancelSave").to_string(),
         }
     }
 

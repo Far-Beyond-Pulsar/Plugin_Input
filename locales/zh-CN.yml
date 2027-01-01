@@ -191,6 +191,10 @@ Input.Banner.StartOver: 重新开始
 Input.Banner.SaveFailed: 无法保存：%{error}
 Input.Banner.Repaired: 加载时已修复：%{notes}
 Input.Banner.Dismiss: 忽略
+Input.Banner.ChangedOnDisk: "文件在打开后已在磁盘上被修改。未保存任何内容。"
+Input.Banner.KeepMine: "保留我的"
+Input.Banner.LoadTheirs: "载入对方的"
+Input.Banner.CancelSave: "取消"
 Input.World.Section: 输入
 Input.World.PlayerMapping: 玩家输入映射
 Input.World.PlayerMappingHelp: Player Controller 控制 Player Character 后，该角色接收的键盘、鼠标和手柄输入。

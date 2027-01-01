@@ -191,6 +191,10 @@ Input.Banner.StartOver: Neu beginnen
 Input.Banner.SaveFailed: "Speichern nicht möglich: %{error}"
 Input.Banner.Repaired: "Beim Laden repariert: %{notes}"
 Input.Banner.Dismiss: Ausblenden
+Input.Banner.ChangedOnDisk: "Die Datei wurde seit dem Öffnen auf der Festplatte geändert. Nichts wurde gespeichert."
+Input.Banner.KeepMine: "Meine behalten"
+Input.Banner.LoadTheirs: "Andere laden"
+Input.Banner.CancelSave: "Abbrechen"
 Input.World.Section: Input
 Input.World.PlayerMapping: Player-Input-Mapping
 Input.World.PlayerMappingHelp: Die Tasten, Maus und Gamepad, die der Player Character hört, sobald der Player Controller ihn in Besitz nimmt.

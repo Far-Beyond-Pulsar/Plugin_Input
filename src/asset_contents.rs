@@ -218,19 +218,25 @@ fn nothing_lost(given: &Value, written: &Value, at: &str) -> Result<(), String> 
     }
 }
 
-/// Refuse a field the format doesn't have, unless the file already carries it.
-fn no_new_fields(
-    extra: &Map<String, Value>,
+/// Keep the fields of `known` (the file's) that this version doesn't have,
+/// also when the new contents leave them out, and refuse a new one.
+fn keep_unknown(
+    extra: &mut Map<String, Value>,
     known: Option<&Map<String, Value>>,
     at: &str,
 ) -> Result<(), String> {
-    match extra
+    if let Some(name) = extra
         .keys()
         .find(|name| !known.is_some_and(|known| known.contains_key(*name)))
     {
-        Some(name) => Err(format!("{at}{name}: there is no such field")),
-        None => Ok(()),
+        return Err(format!("{at}{name}: there is no such field"));
     }
+    for (name, value) in known.into_iter().flatten() {
+        if !extra.contains_key(name) {
+            extra.insert(name.clone(), value.clone());
+        }
+    }
+    Ok(())
 }
 
 /// The id the new contents keep: the file's, once it has one.
@@ -303,7 +309,7 @@ fn check_action(check: &AssetCheck<'_>) -> Result<AssetChecked, String> {
         &serde_json::to_value(&action).map_err(|error| error.to_string())?,
         "",
     )?;
-    no_new_fields(&action.extra, current.as_ref().map(|a| &a.extra), "")?;
+    keep_unknown(&mut action.extra, current.as_ref().map(|a| &a.extra), "")?;
     keep_id(&mut action.id, id.as_ref())?;
     action.stamp();
     if !(0.0..=1.0).contains(&action.actuation_threshold) {
@@ -379,10 +385,10 @@ fn check_mapping(check: &AssetCheck<'_>) -> Result<AssetChecked, String> {
         &serde_json::to_value(&mapping).map_err(|error| error.to_string())?,
         "",
     )?;
-    no_new_fields(&mapping.extra, current.as_ref().map(|m| &m.extra), "")?;
+    keep_unknown(&mut mapping.extra, current.as_ref().map(|m| &m.extra), "")?;
     keep_id(&mut mapping.id, id.as_ref())?;
     mapping.stamp();
-    check_ids(&mapping, current.as_ref())?;
+    check_ids(&mut mapping, current.as_ref())?;
 
     let library = Library::scan(check.project_root);
     let errors = |mapping: &MappingAsset| {
@@ -424,27 +430,27 @@ fn check_mapping(check: &AssetCheck<'_>) -> Result<AssetChecked, String> {
 }
 
 /// Ids are whole numbers above 0, each used once: the editor would renumber
-/// them. Also the fields categories and entries don't have.
-fn check_ids(mapping: &MappingAsset, current: Option<&MappingAsset>) -> Result<(), String> {
+/// them. Also keeps the unknown fields of each category and entry, found by id.
+fn check_ids(mapping: &mut MappingAsset, current: Option<&MappingAsset>) -> Result<(), String> {
     if mapping.categories.is_empty() {
         return Err("categories: a mapping needs at least one".to_string());
     }
     let mut categories = BTreeSet::new();
     let mut entries = BTreeSet::new();
-    for (c, category) in mapping.categories.iter().enumerate() {
+    for (c, category) in mapping.categories.iter_mut().enumerate() {
         let at = format!("categories[{c}].");
         if category.id == 0 || !categories.insert(category.id) {
             return Err(format!("{at}id: must be above 0 and used once"));
         }
         let known = current.and_then(|m| m.category(category.id));
-        no_new_fields(&category.extra, known.map(|c| &c.extra), &at)?;
-        for (e, entry) in category.entries.iter().enumerate() {
+        keep_unknown(&mut category.extra, known.map(|c| &c.extra), &at)?;
+        for (e, entry) in category.entries.iter_mut().enumerate() {
             let at = format!("{at}entries[{e}].");
             if entry.id == 0 || !entries.insert(entry.id) {
                 return Err(format!("{at}id: must be above 0 and used once"));
             }
             let known = current.and_then(|m| m.entry(entry.id));
-            no_new_fields(&entry.extra, known.map(|e| &e.extra), &at)?;
+            keep_unknown(&mut entry.extra, known.map(|e| &e.extra), &at)?;
         }
     }
     Ok(())
@@ -530,6 +536,31 @@ mod tests {
         )
         .unwrap();
         assert!(checked.text.contains("mystery") && checked.text.contains("future"));
+    }
+
+    #[test]
+    fn unknown_fields_the_contents_leave_out_are_kept() {
+        let json = |checked: AssetChecked| serde_json::from_str::<Value>(&checked.text).unwrap();
+
+        let current = r#"{"future":{"a":{"b":1}}}"#;
+        let written = json(run(check_action, current, "{}").unwrap());
+        assert_eq!(written["future"], json!({"a": {"b": 1}}));
+
+        let current = r#"{"future":1,"categories":[
+            {"id":1,"name":"A","colour":"red","entries":[{"id":7,"added":{"c":2}}]},
+            {"id":2,"name":"B"}]}"#;
+        // The entry moves to the other category: it is still found by its id.
+        let contents = r#"{"categories":[
+            {"id":1,"name":"A"},
+            {"id":2,"name":"B","entries":[{"id":7}]}]}"#;
+        let written = json(run(check_mapping, current, contents).unwrap());
+        assert_eq!(written["future"], 1);
+        assert_eq!(written["categories"][0]["colour"], "red");
+        assert_eq!(
+            written["categories"][1]["entries"][0]["added"],
+            json!({"c": 2})
+        );
+        assert!(written["categories"][1].get("colour").is_none());
     }
 
     #[test]

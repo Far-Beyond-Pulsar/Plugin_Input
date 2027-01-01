@@ -206,6 +206,7 @@ Input.Name.Undo.ChangeThreshold: Modifier le seuil
 Input.Name.Undo.ChangeConsumeInput: Modifier la consommation d'entrée
 Input.Name.Undo.ChangeTriggerWhenPaused: Modifier le déclenchement en pause
 Input.Name.Undo.ChangeNote: Modifier la note
+Input.Name.Undo.ReplaceContents: Remplacer le contenu
 Input.Name.Undo.ChangeBindingTriggers: Modifier les déclencheurs de l'association
 Input.Name.Undo.ChangeBindingModifiers: Modifier les modificateurs de l'association
 Input.Name.Undo.ChangePriority: Modifier la priorité

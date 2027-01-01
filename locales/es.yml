@@ -206,6 +206,7 @@ Input.Name.Undo.ChangeThreshold: Cambiar umbral
 Input.Name.Undo.ChangeConsumeInput: Cambiar consumo de entrada
 Input.Name.Undo.ChangeTriggerWhenPaused: Cambiar activación en pausa
 Input.Name.Undo.ChangeNote: Cambiar nota
+Input.Name.Undo.ReplaceContents: Reemplazar contenido
 Input.Name.Undo.ChangeBindingTriggers: Cambiar disparadores de la asignación
 Input.Name.Undo.ChangeBindingModifiers: Cambiar modificadores de la asignación
 Input.Name.Undo.ChangePriority: Cambiar prioridad

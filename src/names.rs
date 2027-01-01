@@ -29,6 +29,7 @@ const NAMES: &[(&str, &str)] = &[
         "Input.Name.Undo.ChangeTriggerWhenPaused",
     ),
     ("Change note", "Input.Name.Undo.ChangeNote"),
+    ("Replace contents", "Input.Name.Undo.ReplaceContents"),
     (
         "Change binding triggers",
         "Input.Name.Undo.ChangeBindingTriggers",

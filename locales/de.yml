@@ -206,6 +206,7 @@ Input.Name.Undo.ChangeThreshold: Schwellenwert ändern
 Input.Name.Undo.ChangeConsumeInput: Eingabekonsum ändern
 Input.Name.Undo.ChangeTriggerWhenPaused: Auslösen bei Pause ändern
 Input.Name.Undo.ChangeNote: Notiz ändern
+Input.Name.Undo.ReplaceContents: Inhalt ersetzen
 Input.Name.Undo.ChangeBindingTriggers: Trigger der Belegung ändern
 Input.Name.Undo.ChangeBindingModifiers: Modifikatoren der Belegung ändern
 Input.Name.Undo.ChangePriority: Priorität ändern

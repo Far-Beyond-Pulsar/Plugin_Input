@@ -206,6 +206,7 @@ Input.Name.Undo.ChangeThreshold: 更改阈值
 Input.Name.Undo.ChangeConsumeInput: 更改输入消耗
 Input.Name.Undo.ChangeTriggerWhenPaused: 更改暂停时触发
 Input.Name.Undo.ChangeNote: 更改备注
+Input.Name.Undo.ReplaceContents: 替换内容
 Input.Name.Undo.ChangeBindingTriggers: 更改绑定触发器
 Input.Name.Undo.ChangeBindingModifiers: 更改绑定修改器
 Input.Name.Undo.ChangePriority: 更改优先级

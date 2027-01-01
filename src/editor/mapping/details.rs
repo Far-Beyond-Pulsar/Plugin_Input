@@ -11,6 +11,7 @@ use ui::popover::Popover;
 use ui::scroll::ScrollbarAxis;
 use ui::switch::Switch;
 use ui::{h_flex, v_flex, ActiveTheme, IconName, Sizable, StyledExt};
+use ui_common::chrome;
 
 use crate::model::behavior::{Modifier, Tolerant, Trigger};
 use crate::model::Entry;
@@ -18,7 +19,6 @@ use crate::model::Entry;
 use super::super::action_choices;
 use super::super::behavior_ui::{behavior_list, ListModel};
 use super::super::chooser::{ChoiceItem, Chooser};
-use super::super::common::chrome::empty_message;
 use super::super::fields::{Fields, NumberSpec};
 use super::super::form::{chip, note, section, setting};
 use super::super::keypicker::KeyPicker;
@@ -235,7 +235,7 @@ impl DetailsPanel {
                     div()
                         .w_full()
                         .p_2()
-                        .rounded(px(6.0))
+                        .rounded(theme.radius)
                         .bg(theme.info.opacity(0.08))
                         .border_1()
                         .border_color(theme.info.opacity(0.3))
@@ -348,7 +348,7 @@ impl DetailsPanel {
     fn category(&mut self, id: u32, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let asset = self.ctx.asset(cx);
         let Some(category) = asset.category(id).cloned() else {
-            return empty_message(
+            return chrome::empty_state(
                 IconName::Key,
                 t!("Input.Details.NothingSelected").to_string(),
                 "",

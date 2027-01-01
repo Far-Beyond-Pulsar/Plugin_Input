@@ -120,6 +120,8 @@ Input.Common.NewAction: Neue Aktion…
 Input.Common.NewActionDetail: Eine Aktionsdatei neben diesem Mapping erstellen
 Input.Common.ChooseKey: Taste wählen
 Input.Bindings.DuplicateTip: Duplizieren (Ctrl+D)
+Input.Bindings.FoldTip: Belegungen ein- oder ausklappen
+Input.Bindings.MoreTip: Weitere Aktionen
 Input.Bindings.RemoveTip: Entfernen (Delete)
 Input.Common.Binding: Belegung
 Input.Bindings.AddBindingTip: Dieser Kategorie eine Belegung hinzufügen

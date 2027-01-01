@@ -120,6 +120,8 @@ Input.Common.NewAction: Nueva acción…
 Input.Common.NewActionDetail: Crear un archivo de acción junto a este mapeo
 Input.Common.ChooseKey: Elegir una tecla
 Input.Bindings.DuplicateTip: Duplicar (Ctrl+D)
+Input.Bindings.FoldTip: Mostrar u ocultar estas asignaciones
+Input.Bindings.MoreTip: Más acciones
 Input.Bindings.RemoveTip: Quitar (Delete)
 Input.Common.Binding: Asignación
 Input.Bindings.AddBindingTip: Añadir una asignación a esta categoría

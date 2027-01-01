@@ -23,7 +23,7 @@
 //! 6. If the action consumes input and is active, its keys are hidden from
 //!    lower-priority mappings for the rest of the frame.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 use crate::keys::{catalog, Source};
@@ -122,6 +122,9 @@ struct EntryRt {
     slot: Slot,
     mods: Chain,
     triggers: Vec<TriggerRt>,
+    /// Whether the mapping's entry counts for conflicts
+    /// (`Entry::claims_its_key`).
+    claims: bool,
     /// Chorded actions (indices into the context's actions) that must fire
     /// for this entry to count; `None` is one that can't exist here.
     gates: Vec<Option<usize>>,
@@ -249,6 +252,7 @@ fn compile(
                     .collect(),
             ),
             triggers,
+            claims: entry.claims_its_key(),
             gates: Vec::new(),
         });
         entry_gates.push((action, slot, gates));
@@ -521,6 +525,42 @@ impl InputSystem {
             })
     }
 
+    /// The actions (event names, sorted) on `key` in an active mapping, with
+    /// the player's choices applied. Entries that don't count for conflicts
+    /// (`Entry::claims_its_key`) are left out.
+    pub fn key_users(&self, key: usize) -> Vec<String> {
+        let users = self
+            .contexts
+            .iter()
+            .flat_map(|c| &c.actions)
+            .filter(|a| claims(a, key));
+        names(users)
+    }
+
+    /// The other actions on a key of the action named `action` (only `key`,
+    /// when given) in a mapping that has both: what
+    /// [`MappingAsset::validate`] warns about, with the player's keys.
+    pub fn conflicts(&self, action: &str, key: Option<usize>) -> Vec<String> {
+        let users = self.contexts.iter().flat_map(|context| {
+            let mine: Vec<&ActionRt> = context
+                .actions
+                .iter()
+                .filter(|a| &*a.name == action)
+                .collect();
+            context.actions.iter().filter(move |other| {
+                mine.iter().any(|mine| {
+                    mine.id != other.id
+                        && mine
+                            .entries
+                            .iter()
+                            .filter(|e| e.claims && key.is_none_or(|key| e.key == key))
+                            .any(|e| claims(other, e.key))
+                })
+            })
+        });
+        names(users)
+    }
+
     /// The keys that drive the actions named (by event name) in any mapping,
     /// those of the actions they are chorded with included.
     pub fn keys_behind(&self, names: &[String]) -> Vec<usize> {
@@ -640,6 +680,15 @@ impl InputSystem {
         }
         events
     }
+}
+
+fn claims(action: &ActionRt, key: usize) -> bool {
+    action.entries.iter().any(|e| e.claims && e.key == key)
+}
+
+fn names<'a>(actions: impl Iterator<Item = &'a ActionRt>) -> Vec<String> {
+    let names: BTreeSet<&str> = actions.map(|a| &*a.name).collect();
+    names.into_iter().map(str::to_owned).collect()
 }
 
 /// Add `slots` to those `found` has of the same action.

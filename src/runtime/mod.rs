@@ -141,10 +141,27 @@ pub(crate) fn with_driver<R>(world: &World, use_it: impl FnOnce(&mut Driver) -> 
 /// [`Driver::bind`] names the slot.
 ///
 /// The choice is the player's: it is kept for the next run.
-pub fn rebind_action(world: &World, owner: u64, action: &str, key: &str) -> Result<(), String> {
+///
+/// The key is bound even where other actions use it. Their names come back,
+/// so a controls menu can warn or ask for another key;
+/// empty means no conflict.
+pub fn rebind_action(
+    world: &World,
+    owner: u64,
+    action: &str,
+    key: &str,
+) -> Result<Vec<String>, String> {
     let owner = (owner != 0).then_some(owner);
     with_driver(world, |driver| driver.rebind(owner, action, key))
         .unwrap_or_else(|| Err("the input session is not running".to_string()))
+}
+
+/// The actions (event names) that use the key `key` (a key id) in the active
+/// mappings, or with none active in the project's; empty when the key is free
+/// or the session is not running. An entry with a chord or gesture of its own
+/// does not count, as in the mapping editor's conflict warning.
+pub fn key_users(world: &World, key: &str) -> Vec<String> {
+    with_driver(world, |driver| driver.key_users(key)).unwrap_or_default()
 }
 
 /// The keys the action `action` (its event name) is bound to in the mapping

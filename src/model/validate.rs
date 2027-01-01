@@ -12,7 +12,7 @@ use crate::keys::{catalog, KeyKind};
 use super::action::{to_identifier, ActionAsset};
 use super::behavior::{Modifier, Tolerant, Trigger, ValueType};
 use super::id::{ActionRef, AssetId};
-use super::mapping::MappingAsset;
+use super::mapping::{Entry, MappingAsset};
 use super::{Issue, Severity};
 
 /// What a mapping needs to know about an action it binds.
@@ -72,6 +72,14 @@ pub enum MappingFix {
 pub enum ActionFix {
     SetIdentifier(String),
     UseDefaultThreshold,
+}
+
+impl Entry {
+    /// Whether the entry's key counts against other actions on that key: it is
+    /// on, and no chord or gesture of its own tells it apart.
+    pub(crate) fn claims_its_key(&self) -> bool {
+        !self.key.is_empty() && self.enabled && self.triggers.is_empty()
+    }
 }
 
 impl MappingAsset {
@@ -260,15 +268,14 @@ impl MappingAsset {
         }
     }
 
-    /// One key driving two different actions, when neither is guarded by a
-    /// chord or gesture that would tell them apart.
+    /// One key driving two different actions, when both [claim it](Entry::claims_its_key).
     fn check_conflicts(&self, actions: &dyn ActionSource, issues: &mut Vec<Issue<MappingFix>>) {
         let mut by_key: HashMap<&str, Vec<(u32, u32, &AssetId)>> = HashMap::new();
         for (category, entry) in self.entries() {
             let Some(action) = entry.action_id() else {
                 continue;
             };
-            if entry.key.is_empty() || !entry.enabled || !entry.triggers.is_empty() {
+            if !entry.claims_its_key() {
                 continue;
             }
             by_key

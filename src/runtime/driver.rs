@@ -1334,7 +1334,7 @@ mod tests {
         std::fs::write(project.root.join("input/Look.inputaction"), look.to_text()).unwrap();
         let mut map = MappingAsset::new();
         let cat = map.categories[0].id;
-        map.add_entry(cat, "Mouse.XY", Some(ActionRef::new(look.id.clone(), "")));
+        map.add_entry(cat, "Mouse.XY", Some(ActionRef::new(look.id, "")));
         std::fs::write(project.root.join("input/Mouse.inputmap"), map.to_text()).unwrap();
 
         let hub = EventHub::new();

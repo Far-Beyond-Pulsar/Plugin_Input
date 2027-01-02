@@ -237,7 +237,7 @@ mod tests {
             curve: Curve::Quadratic,
             exponent: 2.0,
         };
-        near(run(q.clone(), [-0.5, 1.0, 0.0]), [-0.25, 1.0, 0.0]);
+        near(run(q, [-0.5, 1.0, 0.0]), [-0.25, 1.0, 0.0]);
         let e = Modifier::ResponseCurve {
             curve: Curve::Exponential,
             exponent: 3.0,

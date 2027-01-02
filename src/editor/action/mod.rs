@@ -211,7 +211,7 @@ impl ActionEditor {
                     .text_sm()
                     .font_semibold()
                     .text_color(theme.foreground)
-                    .child(name.clone()),
+                    .child(name),
             )
             .child(
                 div()

@@ -1198,7 +1198,6 @@ mod tests {
         let mut rig = Rig::new();
         let ghost = rig.action("Ghost", |_| {});
         let save = rig.action("Save", {
-            let ghost = ghost.clone();
             move |a| a.triggers = vec![Tolerant::Known(Trigger::Chorded { action: ghost })]
         });
         rig.bind("Keyboard.KeyS", &save);

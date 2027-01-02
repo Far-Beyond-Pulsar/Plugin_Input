@@ -294,7 +294,6 @@ impl MappingEditor {
         // Undo and revert can remove what is selected.
         let subscriptions = vec![
             cx.observe(&doc, {
-                let sel = sel.clone();
                 move |_, doc, cx| {
                     let mapping = doc.read(cx).asset().clone();
                     sel.update(cx, |s, cx| s.retain_existing(&mapping, cx));

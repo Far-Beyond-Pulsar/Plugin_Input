@@ -132,7 +132,7 @@ impl ActionsPanel {
                     id: action.id.to_string(),
                 };
                 let menu_entity = entity.clone();
-                let menu_reference = reference.clone();
+                let menu_reference = reference;
                 let bind_action = action.clone();
                 Some(
                     h_flex()
@@ -185,7 +185,7 @@ impl ActionsPanel {
                                         .overflow_hidden()
                                         .text_ellipsis()
                                         .whitespace_nowrap()
-                                        .child(action.relative.clone()),
+                                        .child(action.relative),
                                 ),
                         )
                         .child(chip(value_type.short(), cx))
@@ -242,7 +242,6 @@ impl Render for ActionsPanel {
             .outline()
             .tooltip(t!("Input.Actions.NewTip").to_string())
             .popup_menu({
-                let ctx = ctx.clone();
                 move |menu, _, _| {
                     let mut menu = menu.label(t!("Input.Actions.NewThatReports").to_string());
                     for value_type in ValueType::ALL {
@@ -281,7 +280,7 @@ impl Render for ActionsPanel {
             )
             .into_any_element()
         } else {
-            let list_rows = rows.clone();
+            let list_rows = rows;
             uniform_list(
                 "input-actions-list",
                 count,

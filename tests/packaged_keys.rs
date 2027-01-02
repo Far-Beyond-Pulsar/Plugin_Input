@@ -3,6 +3,8 @@
 //! game takes it from there. A test of its own, as the content is the whole
 //! process's.
 
+#![expect(clippy::disallowed_methods)]
+
 use std::collections::BTreeMap;
 use std::path::Path;
 

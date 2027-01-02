@@ -13,6 +13,8 @@
 //! Nothing here touches the world, so it is tested without one; `tick` in the
 //! parent module is the thin layer that reads components and calls it.
 
+#![cfg_attr(test, expect(clippy::disallowed_methods))]
+
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

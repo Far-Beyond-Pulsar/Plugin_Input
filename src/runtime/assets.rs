@@ -1,6 +1,8 @@
 //! Finding the project's input assets while the game runs, and noticing when
 //! they change on disk.
 
+#![cfg_attr(test, expect(clippy::disallowed_methods))]
+
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};

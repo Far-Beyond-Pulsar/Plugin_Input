@@ -21,7 +21,7 @@ use ui::confirm::ConfirmHost;
 use ui::dock::PanelEvent;
 use ui::tag::Tag;
 use ui::workspace::Workspace;
-use ui::{h_flex, ActiveTheme, Icon, IconName, Sizable, StyledExt};
+use ui::{ActiveTheme, Icon, IconName, Sizable, StyledExt};
 use ui_common::{chrome, tokens};
 
 use crate::library::{self, Library};

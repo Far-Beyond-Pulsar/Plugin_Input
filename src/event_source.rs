@@ -14,6 +14,8 @@
 //! (`crate::runtime::events`); this module only says which of them a node
 //! hears and how its pins are made.
 
+#![cfg_attr(test, expect(clippy::disallowed_methods))]
+
 use std::collections::BTreeMap;
 
 use engine_backend::{

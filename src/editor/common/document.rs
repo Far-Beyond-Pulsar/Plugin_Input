@@ -1,6 +1,8 @@
 //! The input editors' document: [`ui_asset_editor::document`] with what is
 //! the input editors' own.
 
+#![cfg_attr(test, expect(clippy::disallowed_methods))]
+
 use gpui::App;
 use ui_asset_editor::document::{Kind, Text};
 

@@ -18,6 +18,8 @@
 //! same tick. A reused component belongs to the pawn's class, so possession
 //! does not detach it when it ends.
 
+#![cfg_attr(test, expect(clippy::disallowed_methods))]
+
 use std::path::Path;
 
 use engine_backend::scene::game_hooks::PossessionContext;

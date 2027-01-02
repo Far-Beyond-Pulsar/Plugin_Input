@@ -14,6 +14,8 @@
 //!
 //! Without the `gamepad` feature this is an empty stand-in.
 
+#![cfg_attr(test, expect(clippy::disallowed_methods))]
+
 use crate::keys::Pad;
 use crate::runtime::raw::RawInput;
 

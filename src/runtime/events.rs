@@ -55,6 +55,8 @@
 //! for the next run. An action with several directions needs the slot named:
 //! that is `input::bind_key` (`super::input_natives`).
 
+#![cfg_attr(test, expect(clippy::disallowed_methods))]
+
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex};

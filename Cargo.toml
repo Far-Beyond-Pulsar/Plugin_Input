@@ -1,5 +1,8 @@
 [package]
 name = "input_plugin"
+license = "MPL-2.0"
+authors = ["Far Beyond Pulsar"]
+repository = "https://github.com/Far-Beyond-Pulsar/Plugin_Input"
 version = "0.1.1"
 edition = "2021"
 description = "Input action and input mapping assets, their editors, and the input runtime that publishes actions on the Gamma event bus"

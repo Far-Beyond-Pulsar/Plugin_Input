@@ -1,10 +1,41 @@
-# Input plugin
+# Input
+
+Decide what keyboards, mice, controllers and steering wheels do in your game. You name the things a player can do, such as jumping, bind controls to them, and your Blueprints listen for those names.
+
+## Get started
+
+1. In Files, right-click and choose **New > Input > Input Action** for something the player can do.
+2. Choose **New > Input > Input Mapping**, add the action and bind a key to it.
+3. Add a **PlayerInputComponent** to an object and choose your mapping in **Mapping**.
+4. In a Blueprint, add the event of your action, for example **On input::Jump.triggered**.
+
+The guide [Input actions and mappings](https://github.com/Far-Beyond-Pulsar/docs/blob/main/public/docs/guides/game-dev/input-actions.md) walks through one example.
+
+The plugin comes with Pulsar and is on by default, so there is nothing to add to your project. To turn it off for a project, add this to the project's `Pulsar.toml`:
+
+```toml
+[plugins]
+"pulsar.input" = false
+```
+
+## What you need
+
+- The Pulsar editor.
+- A controller or steering wheel only if your game uses one. Steering wheels are read on Windows and Linux, not on macOS. On Linux your user must be in the `input` group.
+
+## Limits
+
+- There are no player numbers for controllers, so local multiplayer with one controller for each player does not work.
+- Text fields in a game cannot take text that needs an input method, such as Chinese, Japanese or Korean.
+- Only some wheel setups have been tried on hardware. Read [Steering wheels](#steering-wheels) and [Force feedback](#force-feedback) before you rely on them.
+
+## For developers
 
 Input **actions** (`.inputaction`), input **mappings** (`.inputmap`), an editor
 for each, and the runtime that turns keyboards, mice, controllers and steering wheels into
 Gamma events scripts and plugins can hear.
 
-## Assets
+### Assets
 
 **Action**: something the player can do. It says what it reports (on/off, a
 number, a 2D or 3D direction), how the value is reshaped (modifiers: dead zone,
@@ -20,7 +51,7 @@ input first, and actions that consume input hide their keys from lower ones.
 Both files carry a stable `id`. A mapping refers to an action by that id (with
 the path it was at as a hint), so renaming or moving an action breaks nothing.
 
-## Editors
+### Editors
 
 * Action editor: settings and the events scripts will hear, triggers and
   modifiers, a timeline that simulates the action against a tap, a hold, a
@@ -30,7 +61,7 @@ the path it was at as a hint), so renaming or moving an action breaks nothing.
   the project's actions (drag, double-click, or bind with a ready-made set such
   as WASD), details for the selected binding, and problems with one-click fixes.
 
-## Runtime
+### Runtime
 
 `PlayerInputComponent` puts a mapping to work on an object. Each frame the
 runtime reads keys, mouse buttons, motion and wheel from the event hub, and
@@ -51,7 +82,7 @@ publishes the actions in the `input` namespace:
 * While a game's text field has the focus (`GameplayKeyboardTaken`), keyboard keys read
   released, so typing fires no action. The mouse, controllers and wheels work as before.
 
-### The player's keys
+#### The player's keys
 
 A controls menu changes one *slot* of an action: a key, named by its device and the
 direction it gives (`Keyboard.Up`, `Gamepad`; `Keyboard.2` for a second key that does the
@@ -64,7 +95,7 @@ the action, and is kept in `player_keys.json` in the player's folder (`runtime::
 
 Edits to a mapping or action on disk take effect in the running game.
 
-### In a game
+#### In a game
 
 The game runtime (`pulsar_game`) links this crate without its `editor` feature, so a
 game carries the runtime and no GPUI. The level names a mapping (`player_input_mapping`
@@ -81,12 +112,12 @@ Blueprint handles `input::Move.triggered` with `Self` scope (`.agents/TRAITS.md`
 * `runtime::end_session(world)`: release the world's listeners on the hub and its
   controller thread when the game ends.
 
-## Text input
+### Text input
 
 This plugin reports keys, not typed text. **Beta limit:** text fields in a game's UI have no
 IME, so text that needs one (Chinese, Japanese, Korean) cannot be typed into them.
 
-## Steering wheels
+### Steering wheels
 
 Wheels, pedal sets and shifters are read by a backend of their own
 (`src/wheel/`), not by the controller library: on Windows that library reports
@@ -133,7 +164,7 @@ at once. `wheel::calibrate_center` sets the center until the game stops.
 Only one wheel is read at a time. What is read as a wheel is left out of the
 controllers.
 
-## Force feedback
+### Force feedback
 
 Wheels (DirectInput on Windows, evdev on Linux) play a constant force, a
 centering spring, a damper and a periodic vibration; gamepads rumble (XInput,
@@ -165,7 +196,7 @@ and inverting the constant force. The player's strength only lowers them.
 * An effect expires on a wheel after 0.5 s unless sent again, so a killed
   process leaves none on. XInput rumble has no such expiry.
 
-## Layout
+### Layout
 
 Everything but `editor` is GPUI-free: `keys`, `model`, `library`, `runtime`,
 `preview`. The `editor` feature (off by default; the defaults are only `gamepad`) adds

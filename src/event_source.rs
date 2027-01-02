@@ -225,7 +225,7 @@ mod tests {
         action.value_type = shape;
         let path = format!("input/{name}.inputaction");
         std::fs::write(root.join(&path), Asset::to_text(&action)).unwrap();
-        ActionRef::new(action.id.clone(), path)
+        ActionRef::new(action.id, path)
     }
 
     fn write_mapping(root: &std::path::Path, name: &str, actions: &[ActionRef]) -> String {

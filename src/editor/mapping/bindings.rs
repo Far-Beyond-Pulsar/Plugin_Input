@@ -551,24 +551,17 @@ impl BindingsPanel {
                 this.ctx.select_entry(id, cx);
                 window.focus(&this.focus_handle, cx);
             }))
-            .on_drag(
-                EntryDrag {
-                    id,
-                    label: label.clone(),
-                },
-                move |drag, _, _, cx| {
-                    cx.new(|_| DragGhost {
-                        label: drag.label.clone().into(),
-                        icon: IconName::Key,
-                    })
-                },
-            )
+            .on_drag(EntryDrag { id, label }, move |drag, _, _, cx| {
+                cx.new(|_| DragGhost {
+                    label: drag.label.clone().into(),
+                    icon: IconName::Key,
+                })
+            })
             .on_drag_move::<EntryDrag>({
                 let weak = weak.clone();
                 move |event, _, cx| row_hint(&weak, id, event.bounds, event.event.position, cx)
             })
             .on_drag_move::<ActionDrag>({
-                let weak = weak.clone();
                 move |event, _, cx| row_hint(&weak, id, event.bounds, event.event.position, cx)
             })
             .on_drop(cx.listener(|this, drag: &EntryDrag, _, cx| this.drop_entry(drag, cx)))
@@ -694,11 +687,11 @@ impl BindingsPanel {
                 .text_sm()
                 .font_semibold()
                 .text_color(theme.foreground)
-                .child(name.clone())
+                .child(name)
                 .into_any_element()
         };
 
-        let menu_entity = entity.clone();
+        let menu_entity = entity;
         let header = h_flex()
             .id(("category", id))
             .w_full()
@@ -728,7 +721,6 @@ impl BindingsPanel {
                 move |event, _, cx| category_hint(&weak, id, event.bounds, event.event.position, cx)
             })
             .on_drag_move::<ActionDrag>({
-                let weak = weak.clone();
                 move |event, _, cx| category_hint(&weak, id, event.bounds, event.event.position, cx)
             })
             .on_drop(cx.listener(|this, drag: &EntryDrag, _, cx| this.drop_entry(drag, cx)))

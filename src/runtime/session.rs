@@ -369,7 +369,7 @@ mod possession_tests {
             map.add_entry(
                 category,
                 "Keyboard.Space",
-                Some(ActionRef::new(jump.id.clone(), "input/Jump.inputaction")),
+                Some(ActionRef::new(jump.id, "input/Jump.inputaction")),
             );
             std::fs::write(root.join("input/Game.inputmap"), map.to_text()).unwrap();
             Self { root }

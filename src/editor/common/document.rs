@@ -179,7 +179,7 @@ mod tests {
         asset.actuation_threshold = 0.9;
         let change = record::<Editors, _>(&before, &asset);
         // Someone else then edits another field.
-        let mut theirs = asset.clone();
+        let mut theirs = asset;
         theirs.description = "theirs".into();
         replay::<Editors, _>(&mut theirs, &change, true);
         assert_eq!(theirs.actuation_threshold, before.actuation_threshold);

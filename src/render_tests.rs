@@ -240,7 +240,7 @@ fn commands_edit_the_mapping_and_every_state_renders(cx: &mut TestAppContext) {
     let count = |cx: &mut VisualTestContext| ctx.doc.read_with(cx, |d, _| d.asset().entry_count());
     let start = count(cx);
     let category = ctx.doc.read_with(cx, |d, _| d.asset().categories[0].id);
-    let reference = ActionRef::new(mv.id.clone(), "input/Move.inputaction");
+    let reference = ActionRef::new(mv.id, "input/Move.inputaction");
 
     let added = cx
         .update(|_, app| {
@@ -332,7 +332,7 @@ fn every_trigger_and_modifier_renders_on_a_binding(cx: &mut TestAppContext) {
 
     use crate::editor::behavior_ui::Behavior;
     let chord = Trigger::Chorded {
-        action: ActionRef::new(jump.id.clone(), "input/Jump.inputaction"),
+        action: ActionRef::new(jump.id, "input/Jump.inputaction"),
     };
     ctx.doc.update(cx, |d, cx| {
         d.edit("Add", None, cx, |m| {

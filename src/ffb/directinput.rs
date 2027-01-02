@@ -190,7 +190,6 @@ impl ForceDevice for Wheel {
 
     fn play(&mut self, output: &WheelOutput, now: Instant) -> bool {
         let mut ok = true;
-        // SAFETY (each `send`): the structure matches the effect's GUID.
         if output.constant == 0.0 {
             halt(&self.constant, &mut self.sent_constant);
         } else if let Some(effect) = &self.constant {
@@ -200,6 +199,8 @@ impl ForceDevice for Wheel {
                 let mut force = DICONSTANTFORCE {
                     lMagnitude: -scaled(output.constant),
                 };
+                // SAFETY: `constant` was made with the constant-force GUID, which takes this
+                // structure.
                 ok &= unsafe { send(effect, &mut force) };
                 self.sent_constant.record(output.constant, now);
             }
@@ -210,6 +211,7 @@ impl ForceDevice for Wheel {
             let value = (output.spring, output.spring_stiffness, output.center);
             if self.sent_spring.due(value, now) {
                 let mut spring = condition(value.0, value.1, value.2);
+                // SAFETY: `spring` was made with the spring GUID, which takes a condition.
                 ok &= unsafe { send(effect, &mut spring) };
                 self.sent_spring.record(value, now);
             }
@@ -220,6 +222,7 @@ impl ForceDevice for Wheel {
             let value = (output.damper, output.damper_stiffness);
             if self.sent_damper.due(value, now) {
                 let mut damper = condition(value.0, value.1, 0.0);
+                // SAFETY: `damper` was made with the damper GUID, which takes a condition.
                 ok &= unsafe { send(effect, &mut damper) };
                 self.sent_damper.record(value, now);
             }
@@ -239,6 +242,7 @@ impl ForceDevice for Wheel {
                     dwPhase: phase as u32,
                     dwPeriod: period,
                 };
+                // SAFETY: `vibration` was made with a periodic GUID, which takes this structure.
                 ok &= unsafe { send(effect, &mut wave) };
                 self.sent_vibration.record(value, now);
             }

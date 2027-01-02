@@ -284,12 +284,7 @@ impl MappingAsset {
                 .push((category.id, entry.id, action));
         }
         for (key, users) in by_key {
-            let distinct: Vec<_> = users
-                .iter()
-                .map(|u| u.2)
-                .collect::<std::collections::BTreeSet<_>>()
-                .into_iter()
-                .collect();
+            let distinct: std::collections::BTreeSet<_> = users.iter().map(|u| u.2).collect();
             if distinct.len() < 2 {
                 continue;
             }

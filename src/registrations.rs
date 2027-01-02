@@ -132,6 +132,11 @@ mod editor {
             create: || Arc::new(InputBuiltinProvider),
         });
 
+        // How tools read and write `.inputaction` and `.inputmap` files.
+        for contents in crate::asset_contents::registrations(p.origin()) {
+            p.add(contents);
+        }
+
         // The `.inputmap` the player controller brings to its pawn when it
         // possesses it (`runtime::session::possess` reads it from the level).
         p.add(plugin_editor_api::world_settings::WorldSettingField {

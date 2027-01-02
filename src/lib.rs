@@ -68,6 +68,8 @@ use ui::dock::PanelView;
 rust_i18n::i18n!("locales", fallback = "en");
 
 #[cfg(feature = "editor")]
+mod asset_contents;
+#[cfg(feature = "editor")]
 mod editor;
 pub mod event_source;
 mod examples;

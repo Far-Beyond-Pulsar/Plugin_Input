@@ -82,13 +82,14 @@ windows = { workspace = true, features = [
 libc = { workspace = true }
 
 [dev-dependencies]
+# Temporary projects for the file checks.
+tempfile = { workspace = true }
 # Headless rendering of the editors (`gpui::TestAppContext`, `#[gpui::test]`).
 gpui-ce = { workspace = true, features = ["test-support"] }
 # The possession tests build a level's `WorldRoles`.
 pulsar_traits = { workspace = true }
 # A packaged game's content, as its keys are kept beside it.
 pulsar_content = { workspace = true }
-tempfile = { workspace = true }
 
 [lints]
 workspace = true

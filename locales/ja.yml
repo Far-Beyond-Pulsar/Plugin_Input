@@ -210,6 +210,7 @@ Input.Name.Undo.ChangeThreshold: しきい値を変更
 Input.Name.Undo.ChangeConsumeInput: 入力の消費を変更
 Input.Name.Undo.ChangeTriggerWhenPaused: ポーズ中の発火を変更
 Input.Name.Undo.ChangeNote: メモを変更
+Input.Name.Undo.ReplaceContents: 内容を置き換える
 Input.Name.Undo.ChangeBindingTriggers: バインディングのトリガーを変更
 Input.Name.Undo.ChangeBindingModifiers: バインディングのモディファイアを変更
 Input.Name.Undo.ChangePriority: 優先度を変更

@@ -210,6 +210,7 @@ Input.Name.Undo.ChangeThreshold: Change threshold
 Input.Name.Undo.ChangeConsumeInput: Change consume input
 Input.Name.Undo.ChangeTriggerWhenPaused: Change trigger when paused
 Input.Name.Undo.ChangeNote: Change note
+Input.Name.Undo.ReplaceContents: Replace contents
 Input.Name.Undo.ChangeBindingTriggers: Change binding triggers
 Input.Name.Undo.ChangeBindingModifiers: Change binding modifiers
 Input.Name.Undo.ChangePriority: Change priority

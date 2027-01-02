@@ -9,6 +9,8 @@
 //! A choice belongs to the action, not to one mapping: *Pause* moved to `P`
 //! is `P` on foot and in the car.
 
+#![cfg_attr(test, expect(clippy::disallowed_methods))]
+
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver, TryRecvError};

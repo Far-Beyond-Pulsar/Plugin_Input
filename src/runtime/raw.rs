@@ -182,6 +182,7 @@ impl RawInput {
                 Source::MouseAxis(MouseAxis::WheelY) => Some((i, y)),
                 _ => None,
             });
+        #[expect(clippy::needless_collect, reason = "adding motion needs all of `self`")]
         for (key, amount) in axes.collect::<Vec<_>>() {
             self.add_motion(key, amount as f32);
         }
